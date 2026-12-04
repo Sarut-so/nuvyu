@@ -1,0 +1,1188 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Nuvyu — Redesigned Traveler Passport & Profile Page
+   Follows Nuvyu's warm editorial palette:
+   --nuvyu-ink (#142b35), --nuvyu-paper (#f7f6f2), --nuvyu-orange (#f37549),
+   --nuvyu-sage (#748c56), --nuvyu-line (#e0e4d9), --nuvyu-muted (#77877d)
+   ────────────────────────────────────────────────────────────────────────── */
+
+.nvp-page {
+  width: min(100%, 1060px);
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 28px) 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--nuvyu-ink);
+}
+
+/* ── Passport Hero Card ─────────────────────────────────────────────────── */
+.nvp-passport {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--nuvyu-line);
+  border-radius: 26px;
+  background:
+    radial-gradient(620px 260px at 92% -10%, rgba(243, 117, 73, 0.11), transparent 62%),
+    radial-gradient(480px 220px at 8% 105%, rgba(116, 140, 86, 0.09), transparent 64%),
+    #fffdf9;
+  box-shadow: 0 10px 32px rgba(20, 43, 53, 0.05);
+}
+
+.nvp-passport-watermark {
+  position: absolute;
+  top: -18px;
+  right: -12px;
+  width: 210px;
+  height: 210px;
+  color: var(--nuvyu-ink);
+  opacity: 0.035;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nvp-passport-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 26px 14px;
+  border-bottom: 1px solid rgba(20, 43, 53, 0.07);
+}
+
+.nvp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-kicker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nuvyu-orange);
+}
+
+.nvp-passport-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nvp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--nuvyu-line);
+  background: #f8f6f0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #465b56;
+}
+
+.nvp-status-pill.is-cloud {
+  border-color: rgba(116, 140, 86, 0.35);
+  background: rgba(116, 140, 86, 0.12);
+  color: #39542b;
+}
+
+.nvp-passport-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(18px, 3vw, 28px);
+  padding: clamp(20px, 3vw, 28px) clamp(18px, 3vw, 26px);
+}
+
+/* Character Stage */
+.nvp-avatar-stage {
+  position: relative;
+  width: 132px;
+  height: 152px;
+  border-radius: 22px;
+  border: 1px solid #e6d5c3;
+  background: radial-gradient(ellipse at 50% 68%, #fff8ea 24%, #f3d7c1 100%);
+  display: grid;
+  place-items: center;
+  padding: 8px 8px 26px;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.nvp-avatar-stage .traveler-art {
+  width: 96px;
+  height: 120px;
+}
+
+.nvp-walk-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 43, 53, 0.14);
+  background: rgba(255, 253, 249, 0.92);
+  color: var(--nuvyu-ink);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.nvp-walk-pill:hover {
+  background: #ffffff;
+  border-color: var(--nuvyu-orange);
+}
+
+.nvp-walk-pill[aria-pressed="true"] {
+  background: var(--nuvyu-ink);
+  border-color: var(--nuvyu-ink);
+  color: #fffdf9;
+}
+
+/* Identity Details */
+.nvp-identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.nvp-name-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nvp-identity h1 {
+  font-size: clamp(24px, 3.2vw, 32px);
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--nuvyu-ink);
+  word-break: break-word;
+}
+
+.nvp-home-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-bio {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #4b5d62;
+  max-width: 54ch;
+}
+
+.nvp-styles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.nvp-style-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f4efe6;
+  border: 1px solid #e5dccd;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3d4f54;
+}
+
+/* Hero Action Rail */
+.nvp-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 196px;
+}
+
+.nvp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 13px;
+  background: var(--nuvyu-ink);
+  color: #fffdf9;
+  font-size: 13.5px;
+  font-weight: 650;
+  transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  box-shadow: 0 4px 12px rgba(20, 43, 53, 0.14);
+}
+
+.nvp-btn-primary:hover:not(:disabled) {
+  background: #1d3c49;
+  transform: translateY(-1px);
+}
+
+.nvp-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nvp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.nvp-btn-secondary:hover:not(:disabled) {
+  background: #f5f2ea;
+  border-color: #cbd2c3;
+}
+
+.nvp-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nuvyu-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.nvp-btn-ghost:hover {
+  color: var(--nuvyu-ink);
+  background: rgba(20, 43, 53, 0.05);
+}
+
+/* Passport Stats Footer Strip */
+.nvp-passport-footer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid rgba(20, 43, 53, 0.08);
+  background: rgba(247, 246, 242, 0.65);
+}
+
+.nvp-stat-cell {
+  padding: 15px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid rgba(20, 43, 53, 0.07);
+}
+
+.nvp-stat-cell:last-child {
+  border-right: 0;
+}
+
+.nvp-stat-value {
+  font-size: 22px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  color: var(--nuvyu-ink);
+  line-height: 1.15;
+}
+
+.nvp-stat-label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--nuvyu-muted);
+}
+
+/* Passport Stamps Bar */
+.nvp-stamps-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px 15px;
+  border-top: 1px dashed rgba(20, 43, 53, 0.11);
+  background: #fbf9f4;
+}
+
+.nvp-stamps-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nuvyu-muted);
+  margin-right: 4px;
+}
+
+.nvp-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px dashed rgba(20, 43, 53, 0.25);
+  background: #fffdf9;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #294652;
+}
+
+.nvp-stamp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nuvyu-sage);
+}
+
+/* ── Toast / Status Feedback ────────────────────────────────────────────── */
+.nvp-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  animation: nvp-fade-in 0.22s ease;
+}
+
+.nvp-banner.is-success {
+  background: #eef4e7;
+  border: 1px solid #cddbbd;
+  color: #2f4b23;
+}
+
+.nvp-banner.is-error {
+  background: #fdf0ec;
+  border: 1px solid #f0c2b4;
+  color: #8f3218;
+}
+
+/* ── Traveler Atelier Studio (Inline Editor) ────────────────────────────── */
+.nvp-studio {
+  border: 1px solid #dfd3c2;
+  border-radius: 24px;
+  background: #fffcf6;
+  box-shadow: 0 12px 30px rgba(20, 43, 53, 0.06);
+  overflow: hidden;
+  animation: nvp-fade-in 0.22s ease;
+}
+
+.nvp-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #ece3d5;
+  background: #faf5eb;
+}
+
+.nvp-studio-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nvp-studio-title h2 {
+  font-size: 17px;
+  font-weight: 740;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-studio-title p {
+  font-size: 12.5px;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-studio-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: #efe7d8;
+  gap: 4px;
+}
+
+.nvp-studio-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: transparent;
+  color: #556665;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nvp-studio-tab.is-active {
+  background: #fffdf9;
+  color: var(--nuvyu-ink);
+  box-shadow: 0 2px 6px rgba(20, 43, 53, 0.08);
+}
+
+.nvp-studio-grid {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+  padding: 22px 24px;
+  align-items: start;
+}
+
+.nvp-studio-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #e7d7c5;
+  background: radial-gradient(ellipse at 50% 62%, #fff8ea 24%, #f2d5bd 100%);
+}
+
+.nvp-studio-preview .traveler-art {
+  width: 126px;
+  height: 162px;
+}
+
+.nvp-preview-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  width: 100%;
+}
+
+.nvp-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 43, 53, 0.15);
+  background: rgba(255, 253, 249, 0.88);
+  color: var(--nuvyu-ink);
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nvp-preview-btn:hover {
+  background: #ffffff;
+  border-color: var(--nuvyu-orange);
+}
+
+.nvp-preview-btn[aria-pressed="true"] {
+  background: var(--nuvyu-ink);
+  border-color: var(--nuvyu-ink);
+  color: #fffdf9;
+}
+
+.nvp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nvp-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.nvp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nvp-field label {
+  font-size: 12.5px;
+  font-weight: 680;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-input,
+.nvp-textarea,
+.nvp-select {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid #d9d6c9;
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nvp-input:focus,
+.nvp-textarea:focus,
+.nvp-select:focus {
+  outline: none;
+  border-color: var(--nuvyu-orange);
+  box-shadow: 0 0 0 3px rgba(243, 117, 73, 0.16);
+}
+
+.nvp-textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+.nvp-style-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nvp-style-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #dcd5c5;
+  background: #ffffff;
+  color: #46575c;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.nvp-style-chip:hover {
+  border-color: #b7a994;
+}
+
+.nvp-style-chip[aria-pressed="true"] {
+  background: var(--nuvyu-ink);
+  border-color: var(--nuvyu-ink);
+  color: #fffdf9;
+}
+
+.nvp-wardrobe-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.nvp-wardrobe-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.nvp-wardrobe-group legend {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--nuvyu-ink);
+  margin-bottom: 7px;
+}
+
+.nvp-swatch-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nvp-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  border: 1px solid #dfd3c2;
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.nvp-swatch-btn:hover {
+  border-color: #bc9a7e;
+  background: #fdf8f1;
+}
+
+.nvp-swatch-btn[aria-pressed="true"] {
+  border-color: var(--nuvyu-orange);
+  background: #fcebe3;
+  color: #6c2d17;
+  font-weight: 700;
+}
+
+.nvp-swatch-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 43, 53, 0.28);
+  flex: none;
+}
+
+.nvp-studio-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #efe7da;
+}
+
+/* ── Main Two-Column Content Workspace ──────────────────────────────────── */
+.nvp-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.nvp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Section Card Surface */
+.nvp-card {
+  border: 1px solid var(--nuvyu-line);
+  border-radius: 22px;
+  background: #ffffff;
+  padding: 20px 22px;
+  box-shadow: 0 4px 18px rgba(20, 43, 53, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nvp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nvp-card-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nvp-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f4f1e8;
+  color: var(--nuvyu-ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.nvp-card-icon.is-orange {
+  background: #fcebe3;
+  color: #c84f24;
+}
+
+.nvp-card-icon.is-sage {
+  background: #edf3e6;
+  color: #4b6533;
+}
+
+.nvp-card-head h2 {
+  font-size: 16.5px;
+  font-weight: 740;
+  letter-spacing: -0.015em;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-card-head p {
+  font-size: 12.5px;
+  color: var(--nuvyu-muted);
+  margin-top: 1px;
+}
+
+.nvp-head-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--nuvyu-orange);
+  white-space: nowrap;
+}
+
+.nvp-head-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Trips List inside Profile ──────────────────────────────────────────── */
+.nvp-trip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nvp-trip-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 11px;
+  border-radius: 16px;
+  border: 1px solid #eaece4;
+  background: #fcfbf8;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nvp-trip-row:hover {
+  border-color: #cfd5c5;
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(20, 43, 53, 0.05);
+}
+
+.nvp-trip-thumb {
+  width: 82px;
+  height: 76px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #eae6dc;
+  display: block;
+}
+
+.nvp-trip-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nvp-trip-title {
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--nuvyu-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nvp-trip-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-trip-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.nvp-progress-track {
+  flex: 1;
+  max-width: 150px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e9ece4;
+  overflow: hidden;
+}
+
+.nvp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nuvyu-sage);
+  transition: width 0.25s ease;
+}
+
+.nvp-progress-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #556a52;
+}
+
+.nvp-trip-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--nuvyu-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nvp-trip-row:hover .nvp-trip-arrow {
+  background: #f3f0e7;
+  color: var(--nuvyu-ink);
+}
+
+/* ── Saved Places Compact Grid ──────────────────────────────────────────── */
+.nvp-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nvp-saved-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px;
+  border-radius: 14px;
+  border: 1px solid #eaece4;
+  background: #fcfbf8;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.nvp-saved-item:hover {
+  border-color: #cfd5c5;
+  background: #ffffff;
+}
+
+.nvp-saved-item img {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: none;
+}
+
+.nvp-saved-item strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-saved-item span {
+  font-size: 12px;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-empty-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 15px;
+  border: 1px dashed #d7dacd;
+  background: #faf9f5;
+}
+
+.nvp-empty-box p {
+  font-size: 13px;
+  color: var(--nuvyu-muted);
+}
+
+/* ── Language & Preferences ─────────────────────────────────────────────── */
+.nvp-lang-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.nvp-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--nuvyu-line);
+  background: #fbfaf7;
+  color: var(--nuvyu-ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  transition: all 0.15s ease;
+}
+
+.nvp-lang-btn:hover {
+  border-color: #c2cab8;
+}
+
+.nvp-lang-btn.is-active {
+  background: var(--nuvyu-ink);
+  border-color: var(--nuvyu-ink);
+  color: #fffdf9;
+}
+
+.nvp-pref-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #eef0e8;
+}
+
+.nvp-pref-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--nuvyu-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.nvp-pref-link:hover {
+  background: #f5f3ec;
+}
+
+.nvp-pref-link-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ── Embedded Backup & Install Styling ──────────────────────────────────── */
+.nvp-backup-wrap .backup-panel,
+.nvp-install-wrap .settings-card {
+  margin: 0;
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(20, 43, 53, 0.03);
+}
+
+.nvp-backup-wrap .tool-heading h2,
+.nvp-install-wrap .settings-card h2 {
+  font-size: 16.5px;
+  font-weight: 740;
+}
+
+.nvp-backup-wrap .profile-storage {
+  margin: 12px 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #f6f4ee;
+  border: 1px solid #ece9df;
+}
+
+.nvp-backup-wrap .profile-storage p {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5d62;
+}
+
+.nvp-backup-wrap .tool-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.nvp-backup-wrap .tool-buttons > button,
+.nvp-backup-wrap .tool-buttons > .file-upload {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.nvp-backup-wrap .tool-buttons > .file-upload {
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.nvp-backup-wrap .tool-buttons > .file-upload:hover {
+  background: #f5f2ea;
+  border-color: #cbd2c3;
+}
+
+.nvp-help-details {
+  border-top: 1px solid #eef0e8;
+  padding-top: 12px;
+}
+
+.nvp-help-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--nuvyu-ink);
+  cursor: pointer;
+  list-style: none;
+  padding: 4px 0;
+}
+
+.nvp-help-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.nvp-help-body {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--nuvyu-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── Local-to-Cloud Import Panel ────────────────────────────────────────── */
+.nvp-migrate-box {
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid #e6d5c3;
+  background: #fff9f2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@keyframes nvp-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Responsive Breakpoints ─────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .nvp-passport-body {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .nvp-hero-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .nvp-hero-actions > * {
+    flex: 1 1 180px;
+  }
+
+  .nvp-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .nvp-page {
+    padding-bottom: 108px;
+  }
+
+  .nvp-backup-wrap .tool-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .nvp-passport-top {
+    padding: 14px 16px 12px;
+  }
+
+  .nvp-passport-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 20px 16px;
+  }
+
+  .nvp-identity {
+    align-items: center;
+  }
+
+  .nvp-name-row {
+    justify-content: center;
+  }
+
+  .nvp-styles-row {
+    justify-content: center;
+  }
+
+  .nvp-passport-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nvp-stat-cell:nth-child(2) {
+    border-right: 0;
+  }
+
+  .nvp-stat-cell:nth-child(1),
+  .nvp-stat-cell:nth-child(2) {
+    border-bottom: 1px solid rgba(20, 43, 53, 0.07);
+  }
+
+  .nvp-studio-grid {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .nvp-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nvp-saved-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nvp-trip-row {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    gap: 11px;
+  }
+
+  .nvp-trip-thumb {
+    width: 68px;
+    height: 64px;
+  }
+}
