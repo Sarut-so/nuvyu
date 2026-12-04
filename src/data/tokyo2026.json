@@ -1,0 +1,65 @@
+{
+  "id": "4265494b-5de0-475c-8564-e48a8218fd13",
+  "name": "TOKYO 2026",
+  "country": "Japan",
+  "created": "2026-01-01T00:00:00.000Z",
+  "start": "",
+  "end": "",
+  "duration": 8,
+  "travelers": null,
+  "budget": null,
+  "currency": "JPY",
+  "status": "planning",
+  "pace": "balanced",
+  "cities": ["Tokyo", "Kamakura", "Fuji", "Gala Yuzawa"],
+  "interests": ["sightseeing", "food", "shopping", "culture"],
+  "checklist": [],
+  "days": {
+    "day-1": [
+      { "id": "d1-1", "time": "00:10", "name": "Suvarnabhumi Airport", "location": "Suvarnabhumi Airport", "notes": "", "image": "", "cost": 0, "transport": "flight" },
+      { "id": "d1-2", "time": "08:05", "name": "Tokyo", "location": "Narita Airport", "notes": "ตรวจคนเข้าเมือง อาจจะต้องซื้อ Keisei skyline ที่เค้าเตอร์", "image": "", "cost": null, "transport": "other" },
+      { "id": "d1-3", "time": "", "name": "ฝากของที่โรงแรม", "location": "Comfact Ueno", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d1-4", "time": "", "name": "Ramaen", "location": "ICHIRAN Ramen", "notes": "", "image": "", "cost": null, "transport": "other" },
+      { "id": "d1-5", "time": "", "name": "Shibuya", "location": "Shibuya", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d1-6", "time": "", "name": "Harajuku", "location": "Harajuku", "notes": "", "image": "", "cost": null, "transport": "walk" },
+      { "id": "d1-7", "time": "", "name": "พักผ่อน", "location": "Comfact Ueno", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-2": [
+      { "id": "d2-1", "time": "", "name": "Tokyo DisneySea", "location": "Tokyo DisneySea", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-3": [
+      { "id": "d3-1", "time": "", "name": "Tokyo", "location": "Tsukiji Outer Market", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-2", "time": "", "name": "Sensoji temple", "location": "Sensoji Temple", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-3", "time": "", "name": "Tokyo Skytree", "location": "Tokyo Skytree", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-4", "time": "", "name": "Solamachi (shop ghibli)", "location": "Solamachi", "notes": "", "image": "", "cost": null, "transport": "walk" },
+      { "id": "d3-5", "time": "", "name": "Ikebukuro", "location": "Sunshine City", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-6", "time": "", "name": "Tokyo Tower", "location": "Tokyo Tower", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-7", "time": "", "name": "Rokusan Angel", "location": "Rokusan Angel", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d3-8", "time": "", "name": "Tempura Miya Ueno Ekimae", "location": "Tempura Miya Ueno Ekimae", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-4": [
+      { "id": "d4-1", "time": "", "name": "Kamakura", "location": "Shinjuku station.", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d4-2", "time": "", "name": "Odakyu Line", "location": "Odakyu Line", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d4-3", "time": "", "name": "Fujisawa → Kamakura", "location": "Fujisawa station", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d4-4", "time": "", "name": "Hase", "location": "Hase station", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d4-5", "time": "", "name": "ขากลับ", "location": "Enoshima Station", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d4-6", "time": "", "name": "รายละเอียด", "location": "kamakura", "notes": "", "image": "", "cost": null, "transport": "other" }
+    ],
+    "day-5": [
+      { "id": "d5-1", "time": "", "name": "Fuji", "location": "Kawaguchiko", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d5-2", "time": "", "name": "Yamanakako", "location": "Lake yamanakako", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d5-3", "time": "", "name": "Oshinohakkai", "location": "Oshinohakkai", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d5-4", "time": "", "name": "Gyukatsu Motomura Ueno", "location": "Gyukatsu Motomura Ueno", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-6": [
+      { "id": "d6-1", "time": "", "name": "Tokyo", "location": "Gotokuji Temple", "notes": "", "image": "", "cost": null, "transport": "transit" },
+      { "id": "d6-2", "time": "", "name": "Shinjuku", "location": "Shinjuku", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-7": [
+      { "id": "d7-1", "time": "", "name": "Gala Yuzawa", "location": "Gala Yuzawa", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ],
+    "day-8": [
+      { "id": "d8-1", "time": "", "name": "Tokyo", "location": "Ueno", "notes": "", "image": "", "cost": null, "transport": "transit" }
+    ]
+  }
+}
