@@ -2,10 +2,14 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/app.css";
 import "./styles/auth-collab.css";
+import "./styles/line.css";
 import { NuvyuRoot } from "./nuvyuCore.jsx";
 import { seedTokyo2026IfEmpty } from "./data/seedTokyo2026.js";
+import { initLineLiff, resolveLiffStateRedirect } from "./data/lineLiff.js";
 
+resolveLiffStateRedirect();
 seedTokyo2026IfEmpty();
+initLineLiff();
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {

@@ -33,6 +33,7 @@ jobs:
       - name: Build for GitHub Pages
         env:
           VITE_BASE: /nuvyu/
+          VITE_LIFF_ID: ${{ vars.VITE_LIFF_ID }}
         run: npm run build
 
       - name: Prepare SPA fallback and nojekyll
