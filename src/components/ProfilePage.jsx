@@ -868,7 +868,10 @@ export default function ProfilePage({
               <button
                 type="button"
                 className="nvp-btn-secondary"
-                onClick={() => setMigrateOpen(true)}
+                onClick={() => {
+                  setSelectedLocalIds(localOnlyTrips.map((tr) => tr.id));
+                  setMigrateOpen(true);
+                }}
               >
                 {isThai ? "เลือกนำเข้า" : "Choose trips"}
               </button>
@@ -877,21 +880,31 @@ export default function ProfilePage({
 
           {migrateOpen && (
             <div className="backup-review">
-              {localOnlyTrips.map((tr) => (
-                <label key={tr.id} className="tool-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedLocalIds.includes(tr.id)}
-                    disabled={busy}
-                    onChange={(e) =>
-                      setSelectedLocalIds((prev) =>
-                        e.target.checked ? [...prev, tr.id] : prev.filter((id) => id !== tr.id)
-                      )
-                    }
-                  />
-                  {tr.name}
-                </label>
-              ))}
+              {localOnlyTrips.map((tr) => {
+                const prepCount = (tr.checklist?.length || 0) + (tr.lists?.length || 0);
+                return (
+                  <label key={tr.id} className="tool-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedLocalIds.includes(tr.id)}
+                      disabled={busy}
+                      onChange={(e) =>
+                        setSelectedLocalIds((prev) =>
+                          e.target.checked ? [...prev, tr.id] : prev.filter((id) => id !== tr.id)
+                        )
+                      }
+                    />
+                    <span>
+                      {tr.name}
+                      {prepCount > 0
+                        ? isThai
+                          ? ` (${prepCount} รายการเตรียมตัว/ค่าใช้จ่าย)`
+                          : ` (${prepCount} prep/expense items)`
+                        : ""}
+                    </span>
+                  </label>
+                );
+              })}
               <div className="tool-buttons">
                 <button
                   type="button"
