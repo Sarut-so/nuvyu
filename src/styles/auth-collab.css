@@ -1,0 +1,678 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Nuvyu — Email Login, Collaborative Sharing & Shared Trip Landing Styles
+   Uses Nuvyu's warm editorial palette (--nuvyu-ink, --nuvyu-paper,
+   --nuvyu-orange, --nuvyu-sage, --nuvyu-line, --nuvyu-muted).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ── Redesigned Login / Sign-up Page ────────────────────────────────────── */
+.nva-login-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 4vw, 36px) 16px;
+  background:
+    radial-gradient(640px 300px at 85% 5%, rgba(243, 117, 73, 0.1), transparent 62%),
+    radial-gradient(540px 260px at 12% 95%, rgba(116, 140, 86, 0.1), transparent 65%),
+    var(--nuvyu-paper);
+  color: var(--nuvyu-ink);
+}
+
+.nva-login-card {
+  width: min(100%, 456px);
+  border-radius: 26px;
+  border: 1px solid var(--nuvyu-line);
+  background: #fffdf9;
+  padding: clamp(22px, 4.5vw, 34px);
+  box-shadow: 0 14px 36px rgba(20, 43, 53, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nva-login-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nva-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--nuvyu-muted);
+  transition: color 0.15s ease;
+}
+
+.nva-back-link:hover {
+  color: var(--nuvyu-ink);
+}
+
+.nva-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--nuvyu-line);
+  background: #f7f5ef;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #4a5e5a;
+}
+
+.nva-mode-pill.is-cloud {
+  background: #edf4e7;
+  border-color: #cde0bd;
+  color: #355427;
+}
+
+.nva-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.nva-login-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--nuvyu-ink);
+  color: #fffdf9;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.nva-login-brand h1 {
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.nva-login-brand p {
+  font-size: 13px;
+  color: var(--nuvyu-muted);
+  margin-top: 2px;
+}
+
+.nva-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f1ede4;
+  gap: 4px;
+}
+
+.nva-auth-tab {
+  min-height: 38px;
+  border-radius: 10px;
+  background: transparent;
+  color: #5b6c6a;
+  font-size: 13.5px;
+  font-weight: 680;
+  transition: all 0.16s ease;
+}
+
+.nva-auth-tab.is-active {
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  box-shadow: 0 2px 7px rgba(20, 43, 53, 0.08);
+}
+
+.nva-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.nva-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nva-field label {
+  font-size: 12.5px;
+  font-weight: 680;
+  color: var(--nuvyu-ink);
+}
+
+.nva-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nva-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid #d9d6c9;
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nva-input.has-toggle {
+  padding-right: 44px;
+}
+
+.nva-input:focus {
+  outline: none;
+  border-color: var(--nuvyu-orange);
+  box-shadow: 0 0 0 3px rgba(243, 117, 73, 0.16);
+}
+
+.nva-eye-btn {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--nuvyu-muted);
+}
+
+.nva-eye-btn:hover {
+  background: #f4f1e8;
+  color: var(--nuvyu-ink);
+}
+
+.nva-submit-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 2px;
+  border-radius: 13px;
+  background: var(--nuvyu-ink);
+  color: #fffdf9;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 16px rgba(20, 43, 53, 0.14);
+  transition: background 0.16s ease, transform 0.15s ease;
+}
+
+.nva-submit-btn:hover:not(:disabled) {
+  background: #1d3c49;
+  transform: translateY(-1px);
+}
+
+.nva-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nva-feedback {
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.nva-feedback.is-error {
+  background: #fdf0ec;
+  border: 1px solid #f0c2b4;
+  color: #8f3218;
+}
+
+.nva-feedback.is-info {
+  background: #eef4e7;
+  border: 1px solid #cddbbd;
+  color: #2f4b23;
+}
+
+.nva-recent-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #eceae0;
+}
+
+.nva-recent-label {
+  font-size: 12px;
+  font-weight: 680;
+  color: var(--nuvyu-muted);
+}
+
+.nva-recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nva-recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--nuvyu-line);
+  background: #faf8f2;
+  color: var(--nuvyu-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.nva-recent-chip:hover {
+  border-color: var(--nuvyu-orange);
+  background: #fff6f1;
+}
+
+.nva-google-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 13.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.nva-google-btn:hover:not(:disabled) {
+  background: #f6f4ee;
+}
+
+.nva-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--nuvyu-muted);
+}
+
+.nva-divider::before,
+.nva-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e8e6dc;
+}
+
+.nva-footnote {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--nuvyu-muted);
+  text-align: center;
+}
+
+/* ── Share Dialog Collaboration Tabs & Controls ─────────────────────────── */
+.nvc-share-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1ede4;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.nvc-share-tab {
+  min-height: 36px;
+  border-radius: 9px;
+  background: transparent;
+  color: #5b6c6a;
+  font-size: 13px;
+  font-weight: 680;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.nvc-share-tab.is-active {
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  box-shadow: 0 2px 6px rgba(20, 43, 53, 0.08);
+}
+
+.nvc-collab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nvc-box {
+  padding: 14px 15px;
+  border-radius: 16px;
+  border: 1px solid #e6e3d8;
+  background: #fbfaf6;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.nvc-box-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nvc-box-head h3 {
+  font-size: 14px;
+  font-weight: 740;
+  color: var(--nuvyu-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nvc-box-head p {
+  font-size: 12.5px;
+  color: var(--nuvyu-muted);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+.nvc-perm-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.nvc-perm-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  color: #4f6262;
+  font-size: 12.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.nvc-perm-btn.is-active {
+  border-color: var(--nuvyu-orange);
+  background: #fcebe3;
+  color: #7c3016;
+}
+
+.nvc-link-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.nvc-btn-dark {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  background: var(--nuvyu-ink);
+  color: #fffdf9;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.nvc-btn-dark:hover:not(:disabled) {
+  background: #1d3c49;
+}
+
+.nvc-btn-outline {
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--nuvyu-line);
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.nvc-btn-outline:hover:not(:disabled) {
+  background: #f5f2ea;
+}
+
+.nvc-invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 7px;
+}
+
+.nvc-invite-form input,
+.nvc-invite-form select {
+  min-height: 40px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid #d9d6c9;
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.nvc-invite-form input:focus,
+.nvc-invite-form select:focus {
+  outline: none;
+  border-color: var(--nuvyu-orange);
+}
+
+.nvc-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nvc-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid #ece9df;
+  background: #ffffff;
+}
+
+.nvc-member-info {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.nvc-member-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f1e6d8;
+  color: var(--nuvyu-ink);
+  font-size: 12px;
+  font-weight: 750;
+  display: grid;
+  place-items: center;
+  flex: none;
+  text-transform: uppercase;
+}
+
+.nvc-member-text {
+  min-width: 0;
+}
+
+.nvc-member-email {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--nuvyu-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nvc-member-sub {
+  font-size: 11.5px;
+  color: var(--nuvyu-muted);
+}
+
+.nvc-member-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.nvc-role-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef4e7;
+  color: #365228;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nvc-role-select {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--nuvyu-line);
+  background: #faf9f5;
+  color: var(--nuvyu-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nvc-remove-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nuvyu-muted);
+  display: grid;
+  place-items: center;
+}
+
+.nvc-remove-btn:hover {
+  background: #fdf0ec;
+  color: #a8391a;
+}
+
+/* ── Shared Trip Badges & Banners ───────────────────────────────────────── */
+.nvc-shared-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fcebe3;
+  border: 1px solid #f2cab8;
+  color: #8f3518;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nvc-shared-badge.is-viewer {
+  background: #eef2f3;
+  border-color: #d4dde0;
+  color: #38515c;
+}
+
+.nvc-collab-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  border-radius: 15px;
+  border: 1px solid #e5d8c8;
+  background: #fff9f2;
+  font-size: 13px;
+  color: var(--nuvyu-ink);
+}
+
+.nvc-collab-strip-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Shared Trip Landing Banner (/shared?t=...) ─────────────────────────── */
+.nvc-shared-banner-wrap {
+  width: min(100%, 1060px);
+  margin: 18px auto 0;
+  padding: 0 clamp(14px, 3vw, 24px);
+}
+
+.nvc-shared-banner {
+  border-radius: 22px;
+  border: 1px solid #dfd3c2;
+  background:
+    radial-gradient(460px 200px at 95% 0%, rgba(243, 117, 73, 0.12), transparent 65%),
+    #fffcf6;
+  padding: 18px 22px;
+  box-shadow: 0 8px 24px rgba(20, 43, 53, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.nvc-shared-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.nvc-shared-banner-copy h2 {
+  font-size: 18px;
+  font-weight: 760;
+  color: var(--nuvyu-ink);
+}
+
+.nvc-shared-banner-copy p {
+  font-size: 13.5px;
+  color: #4f6165;
+}
+
+.nvc-shared-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+@media (max-width: 560px) {
+  .nvc-invite-form {
+    grid-template-columns: 1fr;
+  }
+
+  .nvc-link-actions {
+    grid-template-columns: 1fr;
+  }
+}

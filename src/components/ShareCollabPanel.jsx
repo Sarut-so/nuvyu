@@ -1,0 +1,386 @@
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  Copy,
+  Edit3,
+  Eye,
+  Link2,
+  Mail,
+  Send,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  buildTripShareUrl,
+  encodeTripShareToken,
+  getTripShareRecord,
+  removeTripCollaborator,
+  subscribeShareRegistry,
+  updateTripLinkSettings,
+  upsertTripCollaborator,
+} from "../data/tripSharing.js";
+import { normalizeEmail } from "../data/accountAuth.js";
+
+export default function ShareCollabPanel({
+  trip,
+  user,
+  nickname,
+  locale,
+  readOnly = false,
+}) {
+  const isThai = locale === "th";
+  const ownerEmail = user?.email || "";
+  const ownerName = nickname || user?.user_metadata?.nickname || ownerEmail || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler");
+
+  const [shareRecord, setShareRecord] = useState(() => getTripShareRecord(trip.id));
+  const [linkPerm, setLinkPerm] = useState(shareRecord?.linkPermission || "editor");
+  const [shareUrl, setShareUrl] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("editor");
+  const [statusMsg, setStatusMsg] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  // Sync live updates from share registry
+  useEffect(() => {
+    const sync = () => {
+      const rec = getTripShareRecord(trip.id);
+      setShareRecord(rec);
+      if (rec?.linkPermission) setLinkPerm(rec.linkPermission);
+    };
+    sync();
+    return subscribeShareRegistry(sync);
+  }, [trip.id]);
+
+  // Regenerate compact share URL whenever trip or link permission changes
+  useEffect(() => {
+    let active = true;
+    encodeTripShareToken({
+      trip,
+      ownerEmail,
+      ownerName,
+      permission: linkPerm,
+    })
+      .then((token) => {
+        if (active) setShareUrl(buildTripShareUrl(token));
+      })
+      .catch(() => {
+        if (active) setShareUrl("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [trip, ownerEmail, ownerName, linkPerm]);
+
+  const members = shareRecord?.members || [];
+  const isOwner =
+    !shareRecord ||
+    !ownerEmail ||
+    normalizeEmail(shareRecord.ownerEmail) === normalizeEmail(ownerEmail) ||
+    shareRecord.ownerEmail === "guest@local";
+
+  function handlePermChange(nextPerm) {
+    setLinkPerm(nextPerm);
+    setCopied(false);
+    if (isOwner) {
+      try {
+        updateTripLinkSettings({
+          trip,
+          ownerEmail,
+          ownerName,
+          linkPermission: nextPerm,
+        });
+      } catch {}
+    }
+  }
+
+  async function handleCopyLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setStatusMsg({
+        type: "info",
+        text: isThai
+          ? "คัดลอกลิงก์แชร์ทริปแล้ว ส่งให้เพื่อนเปิดดูหรือร่วมวางแผนได้เลย"
+          : "Trip share link copied! Send it to friends to view or co-plan.",
+      });
+      setTimeout(() => setCopied(false), 2600);
+    } catch {
+      setStatusMsg({
+        type: "error",
+        text: isThai
+          ? "คัดลอกอัตโนมัติไม่สำเร็จ กรุณาคัดลอกลิงก์จากช่องด้านบน"
+          : "Could not copy automatically. Please copy the link manually.",
+      });
+    }
+  }
+
+  function handleInvite(event) {
+    event.preventDefault();
+    setStatusMsg(null);
+    try {
+      const updated = upsertTripCollaborator({
+        trip,
+        ownerEmail,
+        ownerName,
+        memberEmail: inviteEmail,
+        role: inviteRole,
+      });
+      setShareRecord(updated);
+      setInviteEmail("");
+      setStatusMsg({
+        type: "info",
+        text: isThai
+          ? `เพิ่ม ${normalizeEmail(inviteEmail)} เข้าร่วมทริปเรียบร้อยแล้ว`
+          : `Added ${normalizeEmail(inviteEmail)} to this trip.`,
+      });
+    } catch (err) {
+      const code = err?.code;
+      setStatusMsg({
+        type: "error",
+        text:
+          code === "self_invite"
+            ? isThai
+              ? "อีเมลนี้คือบัญชีเจ้าของทริปอยู่แล้ว"
+              : "This email is already the trip owner."
+            : isThai
+              ? "กรุณากรอกอีเมลเพื่อนให้ถูกต้อง (เช่น friend@example.com)"
+              : "Please enter a valid friend email address.",
+      });
+    }
+  }
+
+  function handleRoleUpdate(memberEmail, nextRole) {
+    try {
+      const updated = upsertTripCollaborator({
+        trip,
+        ownerEmail: shareRecord?.ownerEmail || ownerEmail,
+        ownerName: shareRecord?.ownerName || ownerName,
+        memberEmail,
+        role: nextRole,
+      });
+      setShareRecord(updated);
+    } catch {}
+  }
+
+  function handleRemoveMember(memberEmail) {
+    const updated = removeTripCollaborator(trip.id, memberEmail);
+    setShareRecord(updated);
+    setStatusMsg({
+      type: "info",
+      text: isThai ? `นำ ${memberEmail} ออกจากทริปแล้ว` : `Removed ${memberEmail} from this trip.`,
+    });
+  }
+
+  const lineShareHref = shareUrl
+    ? `https://line.me/R/share?text=${encodeURIComponent(
+        (isThai
+          ? `มาร่วมดูและวางแผนทริป "${trip.name}" บน Nuvyu ด้วยกัน: `
+          : `Join my Nuvyu trip "${trip.name}": `) + shareUrl
+      )}`
+    : "#";
+
+  return (
+    <div className="nvc-collab-stack" id="share-collab-panel">
+      {/* 1. Shareable Link (Works Cross-Device!) */}
+      <div className="nvc-box">
+        <div className="nvc-box-head">
+          <div>
+            <h3>
+              <Link2 size={15} aria-hidden="true" />
+              {isThai ? "แชร์ด้วยลิงก์เข้าทริป" : "Shareable trip link"}
+            </h3>
+            <p>
+              {isThai
+                ? "ส่งลิงก์ให้เพื่อนเปิดดูแผนทริปครบทุกวันและบันทึกร่วมวางแผนได้ทันที (ใช้ได้ข้ามมือถือและคอม)"
+                : "Send a link so friends can view the full itinerary and save/join on any device."}
+            </p>
+          </div>
+        </div>
+
+        <div className="nvc-perm-row" role="group" aria-label={isThai ? "สิทธิ์ของลิงก์" : "Link permission"}>
+          <button
+            type="button"
+            id="share-perm-editor"
+            className={`nvc-perm-btn ${linkPerm === "editor" ? "is-active" : ""}`}
+            onClick={() => handlePermChange("editor")}
+          >
+            <Edit3 size={14} aria-hidden="true" />
+            {isThai ? "ร่วมแก้ไขได้" : "Can edit"}
+          </button>
+          <button
+            type="button"
+            id="share-perm-viewer"
+            className={`nvc-perm-btn ${linkPerm === "viewer" ? "is-active" : ""}`}
+            onClick={() => handlePermChange("viewer")}
+          >
+            <Eye size={14} aria-hidden="true" />
+            {isThai ? "ดูอย่างเดียว" : "View only"}
+          </button>
+        </div>
+
+        <div className="nvc-link-actions">
+          <button
+            type="button"
+            id="share-copy-link-btn"
+            className="nvc-btn-dark"
+            disabled={!shareUrl}
+            onClick={handleCopyLink}
+          >
+            {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            <span>
+              {copied
+                ? isThai
+                  ? "คัดลอกลิงก์แล้ว"
+                  : "Link copied"
+                : isThai
+                  ? "คัดลอกลิงก์แชร์ทริป"
+                  : "Copy trip link"}
+            </span>
+          </button>
+
+          <a
+            href={lineShareHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nvc-btn-outline"
+          >
+            <Send size={14} aria-hidden="true" />
+            <span>LINE</span>
+          </a>
+        </div>
+      </div>
+
+      {/* 2. Invite Collaborators by Email */}
+      <div className="nvc-box">
+        <div className="nvc-box-head">
+          <div>
+            <h3>
+              <Users size={15} aria-hidden="true" />
+              {isThai ? "เชิญเพื่อนร่วมทริปด้วยอีเมล" : "Invite collaborators by email"}
+            </h3>
+            <p>
+              {isThai
+                ? "เมื่อเพื่อนเข้าสู่ระบบด้วยอีเมลที่เชิญ ทริปนี้จะไปขึ้นในหน้า 'ทริปของฉัน' และซิงก์การแก้ไขร่วมกันทันที"
+                : "Invited emails automatically see this trip in My Trips when signed in and co-edit live."}
+            </p>
+          </div>
+        </div>
+
+        {!readOnly && isOwner && (
+          <form className="nvc-invite-form" onSubmit={handleInvite}>
+            <input
+              id="collab-invite-email"
+              type="email"
+              placeholder={isThai ? "กรอกอีเมลเพื่อน เช่น friend@gmail.com" : "friend@example.com"}
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              required
+            />
+            <select
+              id="collab-invite-role"
+              aria-label={isThai ? "สิทธิ์ผู้ร่วมทริป" : "Collaborator role"}
+              value={inviteRole}
+              onChange={(e) => setInviteRole(e.target.value)}
+            >
+              <option value="editor">{isThai ? "ร่วมแก้ไข" : "Editor"}</option>
+              <option value="viewer">{isThai ? "ดูอย่างเดียว" : "Viewer"}</option>
+            </select>
+            <button type="submit" id="collab-invite-submit" className="nvc-btn-dark">
+              <UserPlus size={15} aria-hidden="true" />
+              <span>{isThai ? "เชิญ" : "Invite"}</span>
+            </button>
+          </form>
+        )}
+
+        {/* Member List */}
+        <div className="nvc-member-list">
+          {/* Owner Row */}
+          <div className="nvc-member-row">
+            <div className="nvc-member-info">
+              <span className="nvc-member-avatar" aria-hidden="true">
+                {(shareRecord?.ownerName || ownerName || "N").slice(0, 1)}
+              </span>
+              <div className="nvc-member-text">
+                <span className="nvc-member-email">
+                  {shareRecord?.ownerEmail && shareRecord.ownerEmail !== "guest@local"
+                    ? shareRecord.ownerEmail
+                    : ownerEmail || (isThai ? "เจ้าของทริป (ยังไม่ได้เข้าสู่ระบบ)" : "Trip owner (Guest)")}
+                </span>
+                <span className="nvc-member-sub">{shareRecord?.ownerName || ownerName}</span>
+              </div>
+            </div>
+            <span className="nvc-role-pill">{isThai ? "เจ้าของทริป" : "Owner"}</span>
+          </div>
+
+          {/* Invited Collaborators */}
+          {members.map((member) => (
+            <div key={member.email} className="nvc-member-row">
+              <div className="nvc-member-info">
+                <span className="nvc-member-avatar" aria-hidden="true">
+                  <Mail size={13} />
+                </span>
+                <div className="nvc-member-text">
+                  <span className="nvc-member-email">{member.email}</span>
+                  <span className="nvc-member-sub">
+                    {member.role === "viewer"
+                      ? isThai
+                        ? "ดูแผนและแผนที่ได้"
+                        : "Can view itinerary & map"
+                      : isThai
+                        ? "เพิ่ม/แก้ไขแผนและเช็กลิสต์ได้"
+                        : "Can edit itinerary & checklist"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="nvc-member-controls">
+                {isOwner && !readOnly ? (
+                  <>
+                    <select
+                      className="nvc-role-select"
+                      aria-label={member.email}
+                      value={member.role}
+                      onChange={(e) => handleRoleUpdate(member.email, e.target.value)}
+                    >
+                      <option value="editor">{isThai ? "ร่วมแก้ไข" : "Editor"}</option>
+                      <option value="viewer">{isThai ? "ดูอย่างเดียว" : "Viewer"}</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="nvc-remove-btn"
+                      aria-label={isThai ? `นำ ${member.email} ออก` : `Remove ${member.email}`}
+                      onClick={() => handleRemoveMember(member.email)}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  </>
+                ) : (
+                  <span className="nvc-role-pill">
+                    {member.role === "viewer"
+                      ? isThai
+                        ? "ดูอย่างเดียว"
+                        : "Viewer"
+                      : isThai
+                        ? "ร่วมแก้ไข"
+                        : "Editor"}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div
+          className={`nva-feedback ${statusMsg.type === "error" ? "is-error" : "is-info"}`}
+          role={statusMsg.type === "error" ? "alert" : "status"}
+        >
+          {statusMsg.text}
+        </div>
+      )}
+    </div>
+  );
+}

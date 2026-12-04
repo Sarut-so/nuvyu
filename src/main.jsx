@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/app.css";
+import "./styles/auth-collab.css";
 import { NuvyuRoot } from "./nuvyuCore.jsx";
 import { seedTokyo2026IfEmpty } from "./data/seedTokyo2026.js";
 

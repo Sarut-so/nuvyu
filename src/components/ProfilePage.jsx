@@ -22,8 +22,11 @@ import {
   Sparkles,
   Upload,
   User,
+  Users,
 } from "lucide-react";
 import { getAppStorage } from "../data/safeStorage.js";
+import { signOutLocal } from "../data/accountAuth.js";
+import { getTripShareRecord, getUserTripRole } from "../data/tripSharing.js";
 import "../styles/profile.css";
 
 const TRAVEL_STYLES = [
@@ -175,14 +178,14 @@ export default function ProfilePage({
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [selectedLocalIds, setSelectedLocalIds] = useState([]);
 
-  const [localSnapshot] = useState(() => {
+  const localSnapshot = useMemo(() => {
     if (!user) return { trips: [], error: false };
     try {
       return { trips: getLocalTrips(), error: false };
     } catch {
       return { trips: [], error: true };
     }
-  });
+  }, [user?.id, getLocalTrips]);
 
   const localOnlyTrips = useMemo(
     () => localSnapshot.trips.filter((lt) => !trips.some((tr) => tr.id === lt.id)),
@@ -359,12 +362,16 @@ export default function ProfilePage({
   }
 
   async function handleSignOut() {
-    if (!supabase || busy) return;
+    if (busy) return;
     setBusy(true);
     setErrorMsg("");
     try {
-      const res = await supabase.auth.signOut({ scope: "local" });
-      if (res.error) throw res.error;
+      if (user?.isLocalAuth) {
+        signOutLocal();
+      } else if (supabase) {
+        const res = await supabase.auth.signOut({ scope: "local" });
+        if (res.error) throw res.error;
+      }
     } catch {
       setErrorMsg(
         isThai
@@ -436,32 +443,32 @@ export default function ProfilePage({
           </div>
 
           <div className="nvp-passport-top-right">
-            <span className={`nvp-status-pill ${cloud ? "is-cloud" : ""}`}>
+            <span className={`nvp-status-pill ${user ? "is-cloud" : ""}`}>
               {cloud ? <Cloud size={14} aria-hidden="true" /> : <HardDrive size={14} aria-hidden="true" />}
               {user
                 ? user.email
                 : isThai
-                  ? "บันทึกบนอุปกรณ์นี้"
-                  : "Saved on this device"}
+                  ? "โหมดผู้เยี่ยมชม · บันทึกบนเครื่อง"
+                  : "Guest mode · This device"}
             </span>
 
-            {supabase &&
-              (user ? (
-                <button
-                  type="button"
-                  className="nvp-btn-ghost"
-                  onClick={handleSignOut}
-                  disabled={busy}
-                >
-                  <LogOut size={14} aria-hidden="true" />
-                  {isThai ? "ออกจากระบบ" : "Sign out"}
-                </button>
-              ) : (
-                <Link to={loginPath} className="nvp-btn-ghost">
-                  <LogIn size={14} aria-hidden="true" />
-                  {isThai ? "เข้าสู่ระบบ" : "Sign in"}
-                </Link>
-              ))}
+            {user ? (
+              <button
+                type="button"
+                id="profile-signout-btn"
+                className="nvp-btn-ghost"
+                onClick={handleSignOut}
+                disabled={busy}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                {isThai ? "ออกจากระบบ" : "Sign out"}
+              </button>
+            ) : (
+              <Link to={loginPath} id="profile-signin-link" className="nvp-btn-secondary">
+                <LogIn size={14} aria-hidden="true" />
+                {isThai ? "เข้าสู่ระบบด้วยอีเมล" : "Sign in with email"}
+              </Link>
+            )}
           </div>
         </div>
 
@@ -960,6 +967,10 @@ export default function ProfilePage({
                       ? Math.round((m.checklistDone / m.checklistTotal) * 100)
                       : 0;
 
+                  const shareRec = getTripShareRecord(trip.id);
+                  const role = user?.email ? getUserTripRole(trip.id, user.email) : "owner";
+                  const memberCount = shareRec?.members?.length || 0;
+
                   return (
                     <Link key={trip.id} to={`/trips/${trip.id}`} className="nvp-trip-row">
                       <img
@@ -969,7 +980,25 @@ export default function ProfilePage({
                         loading="lazy"
                       />
                       <div className="nvp-trip-info">
-                        <span className="nvp-trip-title">{trip.name}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                          <span className="nvp-trip-title">{trip.name}</span>
+                          {(role !== "owner" || memberCount > 0) && (
+                            <span className={`nvc-shared-badge ${role === "viewer" ? "is-viewer" : ""}`}>
+                              <Users size={11} aria-hidden="true" />
+                              {role === "viewer"
+                                ? isThai
+                                  ? "ดูอย่างเดียว"
+                                  : "View only"
+                                : role === "editor"
+                                  ? isThai
+                                    ? "แชร์ร่วมกับคุณ"
+                                    : "Shared with you"
+                                  : isThai
+                                    ? `แชร์กับ ${memberCount} คน`
+                                    : `${memberCount} invited`}
+                            </span>
+                          )}
+                        </div>
                         <div className="nvp-trip-meta">
                           <span>{subtitleParts.join(" · ")}</span>
                         </div>
