@@ -167,8 +167,8 @@ export default function LoginPage({
                   ? "สมัครบัญชีไม่สำเร็จ ตรวจสอบอีเมลและรหัสผ่านแล้วลองอีกครั้ง"
                   : "Could not create account. Check your details and try again."
                 : isThai
-                  ? "เข้าสู่ระบบไม่สำเร็จ อีเมลหรือรหัสผ่านไม่ถูกต้อง"
-                  : "Could not sign in. Check your email and password.",
+                  ? "เข้าสู่ระบบไม่สำเร็จ อีเมลหรือรหัสผ่านไม่ถูกต้อง (หากเคยเข้าด้วย Google มาก่อน ให้เข้าด้วย Google แล้วตั้งรหัสผ่านที่หน้าโปรไฟล์ หรือกดตั้งรหัสผ่านด้านล่าง)"
+                  : "Could not sign in. If you previously signed in with Google, continue with Google and set a password in Profile, or reset your password below.",
             });
           }
         } else if (isSignUp && !res.data.session) {
@@ -213,6 +213,43 @@ export default function LoginPage({
           (isThai
             ? "ดำเนินการไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน"
             : "Could not complete sign-in. Please check your email and password."),
+      });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function handleResetPassword() {
+    if (!supabase || busy) return;
+    const target = email.trim();
+    if (!target || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      setFeedback({
+        type: "error",
+        text: isThai
+          ? "กรุณากรอกอีเมลด้านบนก่อน แล้วกดตั้ง/รีเซ็ตรหัสผ่านอีกครั้ง"
+          : "Enter your email above first, then click reset/set password.",
+      });
+      return;
+    }
+    setBusy("reset");
+    setFeedback(null);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(target, {
+        redirectTo: `${safeRedirectUrl()}#account-security`,
+      });
+      if (error) throw error;
+      setFeedback({
+        type: "info",
+        text: isThai
+          ? `ส่งลิงก์ตั้ง/รีเซ็ตรหัสผ่านไปที่ ${target} แล้ว เปิดลิงก์ในอีเมลเพื่อตั้งรหัสผ่านให้บัญชีเดียวกันได้ทันที`
+          : `Password link sent to ${target}. Open it to set a password for your synced account.`,
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: isThai
+          ? "ส่งอีเมลตั้งรหัสผ่านไม่สำเร็จ กรุณารอสักครู่แล้วลองใหม่ หรือเข้าสู่ระบบด้วย Google แล้วตั้งรหัสผ่านในหน้าโปรไฟล์"
+          : "Could not send password email right now. You can also sign in with Google and set a password in Profile.",
       });
     } finally {
       setBusy("");
@@ -395,6 +432,34 @@ export default function LoginPage({
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            {supabase && !isSignUp && (
+              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
+                <button
+                  type="button"
+                  id="login-reset-pw-btn"
+                  disabled={!!busy}
+                  onClick={handleResetPassword}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: "#2b5264",
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                  }}
+                >
+                  {busy === "reset"
+                    ? isThai
+                      ? "กำลังส่งลิงก์…"
+                      : "Sending link…"
+                    : isThai
+                      ? "ลืมรหัสผ่าน / ตั้งรหัสผ่านให้บัญชี Google"
+                      : "Forgot or set password for Google account"}
+                </button>
+              </div>
+            )}
           </div>
 
           {feedback && (

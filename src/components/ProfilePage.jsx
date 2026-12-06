@@ -11,6 +11,7 @@ import {
   HardDrive,
   Heart,
   HelpCircle,
+  KeyRound,
   LogIn,
   LogOut,
   MapPin,
@@ -166,6 +167,10 @@ export default function ProfilePage({
 
   // Account & migration status
   const [busy, setBusy] = useState(false);
+  const [pw1, setPw1] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwMsg, setPwMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(() => {
     const query = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
@@ -380,6 +385,50 @@ export default function ProfilePage({
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSetPassword(event) {
+    event.preventDefault();
+    if (!supabase || !user || user.isLocalAuth || pwBusy) return;
+    setPwMsg(null);
+    if (pw1.length < 6) {
+      setPwMsg({
+        type: "error",
+        text: isThai
+          ? "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร"
+          : "Password must be at least 6 characters.",
+      });
+      return;
+    }
+    if (pw1 !== pw2) {
+      setPwMsg({
+        type: "error",
+        text: isThai ? "รหัสผ่านทั้งสองช่องไม่ตรงกัน" : "Passwords do not match.",
+      });
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pw1 });
+      if (error) throw error;
+      setPw1("");
+      setPw2("");
+      setPwMsg({
+        type: "info",
+        text: isThai
+          ? `บันทึกรหัสผ่านให้บัญชี ${user.email} เรียบร้อยแล้ว! ตอนนี้เข้าสู่ระบบด้วยอีเมลหรือ Google จะซิงก์ข้อมูลชุดเดียวกันทันที`
+          : `Password saved for ${user.email}! Email and Google sign-in now sync the exact same account.`,
+      });
+    } catch {
+      setPwMsg({
+        type: "error",
+        text: isThai
+          ? "บันทึกรหัสผ่านไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+          : "Could not save password. Please try again.",
+      });
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -1124,8 +1173,107 @@ export default function ProfilePage({
           </section>
         </div>
 
-        {/* Right Column: Language, Backup, Install & Guide */}
+        {/* Right Column: Account Security, Language, Backup, Install & Guide */}
         <div className="nvp-col">
+          {/* Cloud Account Login Methods & Password Linking Card */}
+          {supabase && user && !user.isLocalAuth && (
+            <section id="account-security" className="nvp-card" aria-labelledby="nvp-security-heading">
+              <div className="nvp-card-head">
+                <div className="nvp-card-head-title">
+                  <span className="nvp-card-icon is-orange">
+                    <KeyRound size={17} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 id="nvp-security-heading">
+                      {isThai ? "รหัสผ่านและการเชื่อมต่อบัญชี" : "Password & Linked Sign-in"}
+                    </h2>
+                    <p>
+                      {isThai
+                        ? "ตั้งรหัสผ่านให้บัญชีนี้ เพื่อให้เข้าสู่ระบบได้ทั้งอีเมล Google และ LINE ด้วยข้อมูลทริปชุดเดียวกัน"
+                        : "Set a password so you can sign in with Email, Google, or LINE using the exact same synced account."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="nvp-style-pills" style={{ marginBottom: 14 }}>
+                {(Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : []).includes("google") && (
+                  <span className="nvp-style-pill is-selected">Google ✓</span>
+                )}
+                {(Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : []).includes("email") && (
+                  <span className="nvp-style-pill is-selected">
+                    {isThai ? "อีเมล/รหัสผ่าน ✓" : "Email & Password ✓"}
+                  </span>
+                )}
+                {user.user_metadata?.line_user_id && (
+                  <span className="nvp-style-pill is-selected">LINE ✓</span>
+                )}
+              </div>
+
+              <form onSubmit={handleSetPassword} style={{ display: "grid", gap: 10 }}>
+                <div className="nvp-field" style={{ margin: 0 }}>
+                  <label htmlFor="profile-new-password">
+                    {isThai ? "ตั้ง / เปลี่ยนรหัสผ่าน (อย่างน้อย 6 ตัวอักษร)" : "Set / change password (min 6 chars)"}
+                  </label>
+                  <input
+                    id="profile-new-password"
+                    className="nvp-input"
+                    type="password"
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="••••••••"
+                    value={pw1}
+                    onChange={(e) => setPw1(e.target.value)}
+                    disabled={pwBusy}
+                    required
+                  />
+                </div>
+                <div className="nvp-field" style={{ margin: 0 }}>
+                  <label htmlFor="profile-confirm-password">
+                    {isThai ? "ยืนยันรหัสผ่านอีกครั้ง" : "Confirm password"}
+                  </label>
+                  <input
+                    id="profile-confirm-password"
+                    className="nvp-input"
+                    type="password"
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="••••••••"
+                    value={pw2}
+                    onChange={(e) => setPw2(e.target.value)}
+                    disabled={pwBusy}
+                    required
+                  />
+                </div>
+                {pwMsg && (
+                  <div
+                    className={`nva-feedback ${pwMsg.type === "error" ? "is-error" : "is-info"}`}
+                    role={pwMsg.type === "error" ? "alert" : "status"}
+                  >
+                    {pwMsg.text}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  id="profile-save-password-btn"
+                  className="nvp-btn-primary"
+                  disabled={pwBusy || pw1.length < 6 || pw2.length < 6}
+                >
+                  <KeyRound size={15} aria-hidden="true" />
+                  <span>
+                    {pwBusy
+                      ? isThai
+                        ? "กำลังบันทึก…"
+                        : "Saving…"
+                      : isThai
+                        ? "บันทึกรหัสผ่านสำหรับล็อกอินด้วยอีเมล"
+                        : "Save email password"}
+                  </span>
+                </button>
+              </form>
+            </section>
+          )}
+
           {/* Preferences & Language Card */}
           <section className="nvp-card" aria-labelledby="nvp-prefs-heading">
             <div className="nvp-card-head">
