@@ -912,8 +912,530 @@ footer {
   background: var(--tc-paper);
 }
 
+/* ── Trip Detail Tabs: เตรียมเดินทาง · ค่าใช้จ่าย · ตั๋วและเอกสาร (Itinerary-matched) ── */
+.nv-tab-head {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.nv-tab-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6b7a75;
+}
+
+.nv-tab-help {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #6b7a75;
+}
+
+.nv-tab-help summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: #5b6e67;
+  font-weight: 500;
+  padding: 2px 0;
+  user-select: none;
+}
+
+.nv-tab-help summary:hover {
+  color: var(--tc-ink);
+}
+
+.nv-tab-help p {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  background: #fffefb;
+  border: 1px solid var(--tc-line);
+  border-radius: 12px;
+  line-height: 1.65;
+  max-width: 720px;
+}
+
+/* Preparation tab (เตรียมเดินทาง) */
+.trip-preparation {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.trip-preparation .preparation-progress {
+  background: var(--tc-cream);
+  border: 1px solid #ede2c6;
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.trip-preparation .preparation-progress > strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  margin-right: auto;
+}
+
+.trip-preparation .preparation-progress > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(20, 43, 53, 0.08);
+  font-size: 12.5px;
+  color: var(--tc-ink);
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.trip-preparation .preparation-progress > a:hover {
+  background: #fff;
+  border-color: var(--tc-coral);
+}
+
+.trip-preparation .preparation-progress > a b {
+  font-weight: 700;
+  color: #3e5b43;
+  background: var(--tc-sage-soft);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-preparation .preparation-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 2px;
+}
+
+.trip-preparation .preparation-links a {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  color: #4c5d57;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.trip-preparation .preparation-links a:hover {
+  border-color: var(--tc-ink);
+  color: var(--tc-ink);
+  background: #fffefb;
+}
+
+/* Compact 2-column payment reminders inside Preparation */
+.trip-preparation section[aria-labelledby="payment-reminders-title"] {
+  background: #fffefb;
+  border: 1px solid #ece3ce;
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-heading {
+  margin-bottom: 14px;
+  gap: 10px;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-heading svg {
+  color: var(--tc-coral);
+  flex-shrink: 0;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  margin: 0;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .budget-row {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-left: 3px solid var(--tc-coral);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: none;
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .budget-row strong {
+  font-size: 13.5px;
+  color: var(--tc-ink);
+}
+
+.trip-preparation section[aria-labelledby="payment-reminders-title"] .budget-row small {
+  font-size: 11.5px;
+  color: #7b8680;
+  margin-top: 2px;
+}
+
+/* Preparation Checklist section & 2-col card rhythm like Itinerary Overview */
+.trip-preparation .preparation-section {
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+
+.trip-preparation .checklist {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.trip-preparation .checklist .trip-heading {
+  margin-bottom: 14px;
+}
+
+.trip-preparation .checklist .trip-heading h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tc-ink);
+}
+
+.trip-preparation .check-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.trip-preparation .check-progress-card,
+.trip-preparation .check-totals {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgba(20, 43, 53, 0.025);
+}
+
+.trip-preparation .check-progress-card .check-icon {
+  background: var(--tc-sage-soft);
+  color: #3e5b43;
+  border-radius: 12px;
+}
+
+.trip-preparation .check-progress {
+  background: #eceee6;
+  border-radius: 999px;
+  height: 7px;
+  overflow: hidden;
+}
+
+.trip-preparation .check-progress span {
+  background: #5c7c63;
+  border-radius: 999px;
+}
+
+.trip-preparation .check-cost-hint {
+  font-size: 11.5px;
+  color: #7d8983;
+  margin: 0 0 14px;
+}
+
+.trip-preparation .check-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  background: #fffefb;
+  border: 1px solid var(--tc-line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.trip-preparation .check-toolbar select {
+  background: var(--tc-paper);
+  border: 1px solid var(--tc-line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--tc-ink);
+}
+
+.trip-preparation .check-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trip-preparation .check-item {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 10px rgba(20, 43, 53, 0.02);
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.trip-preparation .check-item:hover {
+  border-color: #cfd4c6;
+  box-shadow: 0 6px 18px rgba(20, 43, 53, 0.05);
+}
+
+.trip-preparation .check-row-heading h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--tc-ink);
+}
+
+.trip-preparation .check-row-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-preparation .check-processes {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.trip-preparation .check-process {
+  border-radius: 999px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+}
+
+.trip-preparation .preparation-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.trip-preparation .preparation-lists .preparation-section {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+/* Budget & Documents tabs (ค่าใช้จ่าย · ตั๋วและเอกสาร) */
+.trip-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.trip-tools .tool-panel {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(20, 43, 53, 0.02);
+}
+
+.trip-tools .tool-panel > .overline {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #6c7c75;
+  margin-bottom: 10px;
+}
+
+.trip-tools .tool-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 6px 0 12px;
+}
+
+.trip-tools .tool-stats > div {
+  background: var(--tc-paper);
+  border: 1px solid #eaece4;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.trip-tools .tool-stats small {
+  display: block;
+  font-size: 11.5px;
+  color: #6d7c76;
+  margin-bottom: 4px;
+}
+
+.trip-tools .tool-stats strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.trip-tools .budget-currencies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.trip-tools .budget-currencies .tool-panel p {
+  font-size: 12px;
+  color: #6d7c76;
+  margin: 4px 0 0;
+}
+
+.trip-tools .tool-subheading {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  margin: 6px 0 0;
+  letter-spacing: -0.015em;
+}
+
+.trip-tools .tool-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trip-tools .budget-row,
+.trip-tools .document-row {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(20, 43, 53, 0.02);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.trip-tools .budget-row:hover,
+.trip-tools .document-row:hover {
+  border-color: #cfd4c6;
+  box-shadow: 0 6px 18px rgba(20, 43, 53, 0.045);
+}
+
+.trip-tools .budget-row strong,
+.trip-tools .document-row strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--tc-ink);
+}
+
+.trip-tools .budget-row small,
+.trip-tools .document-row small {
+  font-size: 12px;
+  color: #77857f;
+}
+
+.trip-tools .budget-row > span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tc-ink);
+  background: var(--tc-cream);
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-tools .document-row > svg {
+  color: #3e5b43;
+  background: var(--tc-sage-soft);
+  padding: 8px;
+  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.trip-tools .tool-panel.tool-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  background: #fffefb;
+}
+
+.trip-tools .file-upload {
+  background: var(--tc-cream);
+  border: 1.5px dashed #d8caa5;
+  color: var(--tc-ink);
+  border-radius: 14px;
+  padding: 10px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.trip-tools .file-upload:hover {
+  border-color: var(--tc-coral);
+  background: #faf0d7;
+}
+
+.nv-doc-empty {
+  grid-column: 1 / -1;
+  background: #fffefb;
+  border: 1.5px dashed #d8ddd2;
+  border-radius: 18px;
+  padding: 36px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.nv-doc-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--tc-cream);
+  color: var(--tc-ink);
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.nv-doc-empty strong {
+  font-size: 15px;
+  color: var(--tc-ink);
+}
+
+.nv-doc-empty small {
+  font-size: 12.5px;
+  color: #77857f;
+  max-width: 460px;
+  line-height: 1.6;
+}
+
 /* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
 @media (max-width: 860px) {
+  .trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list,
+  .trip-preparation .check-summary-grid,
+  .trip-preparation .check-list,
+  .trip-preparation .preparation-lists,
+  .trip-tools .tool-list {
+    grid-template-columns: 1fr;
+  }
+
   .nv-nav-links,
   .nv-navbar .header-plan {
     display: none !important;
