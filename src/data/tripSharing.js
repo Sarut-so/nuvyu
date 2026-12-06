@@ -42,11 +42,129 @@ function stripHeavyFieldsForShare(trip) {
   return copy;
 }
 
+// ── Supabase Cloud Share Cache (backed by public.trip_members) ──────────────
+let cloudShareCache = null;
+
+export function clearCloudShareCache() {
+  if (cloudShareCache !== null) {
+    cloudShareCache = null;
+    emitShareChange();
+  }
+}
+
+export function setCloudShareFromRows(rows = []) {
+  const next = {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || !row.trip_id) continue;
+    const tid = String(row.trip_id);
+    if (!next[tid]) {
+      next[tid] = {
+        tripId: tid,
+        ownerId: row.owner_id || "",
+        ownerEmail: normalizeEmail(row.owner_email || ""),
+        ownerName: String(row.owner_name || row.owner_email || "").trim(),
+        linkPermission: "editor",
+        members: [],
+        isCloud: true,
+        updatedAt: row.created_at || new Date().toISOString(),
+      };
+    }
+    const memberEmail = normalizeEmail(row.member_email || "");
+    if (memberEmail && !next[tid].members.some((m) => normalizeEmail(m.email) === memberEmail)) {
+      next[tid].members.push({
+        email: memberEmail,
+        role: row.role === "viewer" ? "viewer" : "editor",
+        addedAt: row.created_at || new Date().toISOString(),
+      });
+    }
+  }
+  cloudShareCache = next;
+  emitShareChange();
+  return next;
+}
+
+export async function fetchCloudTripMembers(supabase) {
+  if (!supabase) return {};
+  const { data, error } = await supabase
+    .from("trip_members")
+    .select("owner_id, trip_id, member_email, role, owner_email, owner_name, created_at")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return setCloudShareFromRows(data || []);
+}
+
+export async function upsertCloudCollaborator({
+  supabase,
+  trip,
+  user,
+  ownerName = "",
+  memberEmail,
+  role = "editor",
+}) {
+  if (!supabase || !user?.id) {
+    throw Object.assign(new Error("Cloud sync unavailable"), { code: "cloud_unavailable" });
+  }
+  const normMember = normalizeEmail(memberEmail);
+  const normOwner = normalizeEmail(user.email || "");
+  if (!isValidEmail(normMember)) {
+    throw Object.assign(new Error("Invalid collaborator email"), { code: "invalid_email" });
+  }
+  if (normOwner && normMember === normOwner) {
+    throw Object.assign(new Error("Cannot invite yourself"), { code: "self_invite" });
+  }
+
+  const row = {
+    owner_id: user.id,
+    trip_id: trip.id,
+    member_email: normMember,
+    role: role === "viewer" ? "viewer" : "editor",
+    owner_email: normOwner,
+    owner_name: String(ownerName || normOwner || "Nuvyu Traveler").trim().slice(0, 80),
+    invited_by: user.id,
+  };
+
+  const { error } = await supabase
+    .from("trip_members")
+    .upsert(row, { onConflict: "owner_id,trip_id,member_email" });
+  if (error) throw error;
+
+  const updated = await fetchCloudTripMembers(supabase);
+  return updated[trip.id] || null;
+}
+
+export async function removeCloudCollaborator({
+  supabase,
+  tripId,
+  ownerId,
+  memberEmail,
+}) {
+  if (!supabase) {
+    throw Object.assign(new Error("Cloud sync unavailable"), { code: "cloud_unavailable" });
+  }
+  const normMember = normalizeEmail(memberEmail);
+  let query = supabase
+    .from("trip_members")
+    .delete()
+    .eq("trip_id", tripId)
+    .eq("member_email", normMember);
+  if (ownerId) {
+    query = query.eq("owner_id", ownerId);
+  }
+  const { error } = await query;
+  if (error) throw error;
+
+  const updated = await fetchCloudTripMembers(supabase);
+  return updated[tripId] || null;
+}
+
 /**
  * Get sharing record for a given tripId.
  */
 export function getTripShareRecord(tripId) {
   if (!tripId) return null;
+  if (cloudShareCache && cloudShareCache[tripId]) {
+    return cloudShareCache[tripId];
+  }
   const reg = readRegistry();
   return reg[tripId] || null;
 }
@@ -60,7 +178,7 @@ export function getUserTripRole(tripId, userEmail) {
   if (!rec) return "owner";
   const norm = normalizeEmail(userEmail);
   if (!norm) return "owner";
-  if (normalizeEmail(rec.ownerEmail) === norm) return "owner";
+  if (rec.ownerEmail && normalizeEmail(rec.ownerEmail) === norm) return "owner";
   const member = (rec.members || []).find((m) => normalizeEmail(m.email) === norm);
   return member ? member.role : "owner";
 }

@@ -14,10 +14,13 @@ import {
 import {
   buildTripShareUrl,
   encodeTripShareToken,
+  fetchCloudTripMembers,
   getTripShareRecord,
+  removeCloudCollaborator,
   removeTripCollaborator,
   subscribeShareRegistry,
   updateTripLinkSettings,
+  upsertCloudCollaborator,
   upsertTripCollaborator,
 } from "../data/tripSharing.js";
 import { normalizeEmail } from "../data/accountAuth.js";
@@ -28,8 +31,10 @@ export default function ShareCollabPanel({
   nickname,
   locale,
   readOnly = false,
+  supabase = null,
 }) {
   const isThai = locale === "th";
+  const isCloud = Boolean(supabase && user?.id && !user?.isLocalAuth);
   const ownerEmail = user?.email || "";
   const ownerName = nickname || user?.user_metadata?.nickname || ownerEmail || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler");
 
@@ -38,10 +43,11 @@ export default function ShareCollabPanel({
   const [shareUrl, setShareUrl] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("editor");
+  const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  // Sync live updates from share registry
+  // Sync live updates from share registry (and refresh from Supabase when in cloud mode)
   useEffect(() => {
     const sync = () => {
       const rec = getTripShareRecord(trip.id);
@@ -49,8 +55,11 @@ export default function ShareCollabPanel({
       if (rec?.linkPermission) setLinkPerm(rec.linkPermission);
     };
     sync();
+    if (isCloud) {
+      fetchCloudTripMembers(supabase).then(sync).catch(() => {});
+    }
     return subscribeShareRegistry(sync);
-  }, [trip.id]);
+  }, [trip.id, isCloud, supabase]);
 
   // Regenerate compact share URL whenever trip or link permission changes
   useEffect(() => {
@@ -76,13 +85,14 @@ export default function ShareCollabPanel({
   const isOwner =
     !shareRecord ||
     !ownerEmail ||
-    normalizeEmail(shareRecord.ownerEmail) === normalizeEmail(ownerEmail) ||
+    (shareRecord.ownerId && user?.id && shareRecord.ownerId === user.id) ||
+    (shareRecord.ownerEmail && normalizeEmail(shareRecord.ownerEmail) === normalizeEmail(ownerEmail)) ||
     shareRecord.ownerEmail === "guest@local";
 
   function handlePermChange(nextPerm) {
     setLinkPerm(nextPerm);
     setCopied(false);
-    if (isOwner) {
+    if (isOwner && !isCloud) {
       try {
         updateTripLinkSettings({
           trip,
@@ -116,24 +126,40 @@ export default function ShareCollabPanel({
     }
   }
 
-  function handleInvite(event) {
+  async function handleInvite(event) {
     event.preventDefault();
+    if (busy) return;
     setStatusMsg(null);
+    const targetEmail = normalizeEmail(inviteEmail);
     try {
-      const updated = upsertTripCollaborator({
-        trip,
-        ownerEmail,
-        ownerName,
-        memberEmail: inviteEmail,
-        role: inviteRole,
-      });
+      setBusy(true);
+      const updated = isCloud
+        ? await upsertCloudCollaborator({
+            supabase,
+            trip,
+            user,
+            ownerName,
+            memberEmail: targetEmail,
+            role: inviteRole,
+          })
+        : upsertTripCollaborator({
+            trip,
+            ownerEmail,
+            ownerName,
+            memberEmail: targetEmail,
+            role: inviteRole,
+          });
       setShareRecord(updated);
       setInviteEmail("");
       setStatusMsg({
         type: "info",
         text: isThai
-          ? `เพิ่ม ${normalizeEmail(inviteEmail)} เข้าร่วมทริปเรียบร้อยแล้ว`
-          : `Added ${normalizeEmail(inviteEmail)} to this trip.`,
+          ? isCloud
+            ? `เพิ่ม ${targetEmail} เข้าร่วมทริปบนคลาวด์แล้ว — เมื่อเพื่อนล็อกอินด้วยอีเมลนี้จะเห็นทริปทันที`
+            : `เพิ่ม ${targetEmail} เข้าร่วมทริปเรียบร้อยแล้ว`
+          : isCloud
+            ? `Added ${targetEmail} on cloud — they will see this trip as soon as they sign in.`
+            : `Added ${targetEmail} to this trip.`,
       });
     } catch (err) {
       const code = err?.code;
@@ -144,33 +170,77 @@ export default function ShareCollabPanel({
             ? isThai
               ? "อีเมลนี้คือบัญชีเจ้าของทริปอยู่แล้ว"
               : "This email is already the trip owner."
-            : isThai
-              ? "กรุณากรอกอีเมลเพื่อนให้ถูกต้อง (เช่น friend@example.com)"
-              : "Please enter a valid friend email address.",
+            : code === "invalid_email"
+              ? isThai
+                ? "กรุณากรอกอีเมลเพื่อนให้ถูกต้อง (เช่น friend@example.com)"
+                : "Please enter a valid friend email address."
+              : isThai
+                ? "ไม่สามารถเพิ่มผู้ร่วมทริปบนคลาวด์ได้ในขณะนี้ กรุณาลองอีกครั้ง"
+                : "Could not add collaborator right now. Please try again.",
       });
+    } finally {
+      setBusy(false);
     }
   }
 
-  function handleRoleUpdate(memberEmail, nextRole) {
+  async function handleRoleUpdate(memberEmail, nextRole) {
+    if (busy) return;
     try {
-      const updated = upsertTripCollaborator({
-        trip,
-        ownerEmail: shareRecord?.ownerEmail || ownerEmail,
-        ownerName: shareRecord?.ownerName || ownerName,
-        memberEmail,
-        role: nextRole,
-      });
+      setBusy(true);
+      const updated = isCloud
+        ? await upsertCloudCollaborator({
+            supabase,
+            trip,
+            user,
+            ownerName: shareRecord?.ownerName || ownerName,
+            memberEmail,
+            role: nextRole,
+          })
+        : upsertTripCollaborator({
+            trip,
+            ownerEmail: shareRecord?.ownerEmail || ownerEmail,
+            ownerName: shareRecord?.ownerName || ownerName,
+            memberEmail,
+            role: nextRole,
+          });
       setShareRecord(updated);
-    } catch {}
+    } catch {
+      setStatusMsg({
+        type: "error",
+        text: isThai ? "เปลี่ยนสิทธิ์ไม่สำเร็จ กรุณาลองอีกครั้ง" : "Could not update role. Please try again.",
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function handleRemoveMember(memberEmail) {
-    const updated = removeTripCollaborator(trip.id, memberEmail);
-    setShareRecord(updated);
-    setStatusMsg({
-      type: "info",
-      text: isThai ? `นำ ${memberEmail} ออกจากทริปแล้ว` : `Removed ${memberEmail} from this trip.`,
-    });
+  async function handleRemoveMember(memberEmail) {
+    if (busy) return;
+    try {
+      setBusy(true);
+      const updated = isCloud
+        ? await removeCloudCollaborator({
+            supabase,
+            tripId: trip.id,
+            ownerId: user.id,
+            memberEmail,
+          })
+        : removeTripCollaborator(trip.id, memberEmail);
+      setShareRecord(updated);
+      setStatusMsg({
+        type: "info",
+        text: isThai
+          ? `นำ ${memberEmail} ออกจากทริปแล้ว (จะไม่สามารถเห็นทริปนี้ได้อีก)`
+          : `Removed ${memberEmail} from this trip.`,
+      });
+    } catch {
+      setStatusMsg({
+        type: "error",
+        text: isThai ? "ไม่สามารถลบสมาชิกได้ กรุณาลองอีกครั้ง" : "Could not remove member. Please try again.",
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const lineShareHref = shareUrl
@@ -287,9 +357,9 @@ export default function ShareCollabPanel({
               <option value="editor">{isThai ? "ร่วมแก้ไข" : "Editor"}</option>
               <option value="viewer">{isThai ? "ดูอย่างเดียว" : "Viewer"}</option>
             </select>
-            <button type="submit" id="collab-invite-submit" className="nvc-btn-dark">
+            <button type="submit" id="collab-invite-submit" className="nvc-btn-dark" disabled={busy}>
               <UserPlus size={15} aria-hidden="true" />
-              <span>{isThai ? "เชิญ" : "Invite"}</span>
+              <span>{busy ? (isThai ? "กำลังบันทึก…" : "Saving…") : isThai ? "เชิญ" : "Invite"}</span>
             </button>
           </form>
         )}
