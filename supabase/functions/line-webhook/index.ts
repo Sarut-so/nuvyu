@@ -16,6 +16,58 @@ import defaultTokyoTrip from "./tokyo2026.json" with { type: "json" };
 
 const LINE_REPLY_ENDPOINT = "https://api.line.me/v2/bot/message/reply";
 const DEFAULT_APP_BASE = "https://sarut-so.github.io/nuvyu/";
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+};
+
+let activeDefaultTripSig = "";
+
+async function signLiveTripId(tripId: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const keyMaterial = secret || "nuvyu-line-live-fallback";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(keyMaterial),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`live:${tripId}`));
+  return Array.from(new Uint8Array(sigBuf))
+    .slice(0, 10)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function fetchLiveTripById(tripId: string): Promise<TripPayload | null> {
+  const supabaseUrl = getEnv("SUPABASE_URL");
+  const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (supabaseUrl && serviceKey) {
+    try {
+      const res = await fetch(
+        `${supabaseUrl}/rest/v1/trips?id=eq.${encodeURIComponent(tripId)}&select=payload&limit=1`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]?.payload) {
+          return rows[0].payload as TripPayload;
+        }
+      }
+    } catch {}
+  }
+  if (tripId === defaultTokyoTrip.id) {
+    return defaultTokyoTrip as TripPayload;
+  }
+  return null;
+}
 
 interface TripActivity {
   id: string;
@@ -213,8 +265,12 @@ function buildWebOrLiffUrl(baseTripUrl: string, extraParams: Record<string, stri
   } catch {}
 
   if (!relPath) {
-    const sp = new URLSearchParams(extraParams);
-    relPath = `/trips/${encodeURIComponent(defaultTokyoTrip.id)}${sp.toString() ? `?${sp.toString()}` : ""}`;
+    const sp = new URLSearchParams({
+      live: defaultTokyoTrip.id,
+      ...(activeDefaultTripSig ? { sig: activeDefaultTripSig } : {}),
+      ...extraParams,
+    });
+    relPath = `/shared?${sp.toString()}`;
   }
 
   if (liffId && /^[0-9]+-[a-zA-Z0-9]+$/.test(liffId)) {
@@ -1260,17 +1316,66 @@ async function replyLine(replyToken: string, messages: unknown[], accessToken: s
 // ── Main Webhook HTTP Handler ───────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: CORS_HEADERS });
+  }
+
+  const channelSecret = getEnv("LINE_CHANNEL_SECRET");
+  if (!activeDefaultTripSig) {
+    activeDefaultTripSig = await signLiveTripId(defaultTokyoTrip.id, channelSecret);
+  }
+
   if (req.method === "GET") {
+    const url = new URL(req.url);
+    const action = url.searchParams.get("action") || "";
+
+    if (action === "live-trip") {
+      const tripId = (url.searchParams.get("id") || "").trim();
+      const sig = (url.searchParams.get("sig") || "").trim();
+      if (!tripId || !sig) {
+        return new Response(JSON.stringify({ ok: false, error: "Missing id or sig" }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+      const expected = await signLiveTripId(tripId, channelSecret);
+      if (sig !== expected) {
+        return new Response(JSON.stringify({ ok: false, error: "Invalid link signature" }), {
+          status: 403,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+      const trip = await fetchLiveTripById(tripId);
+      if (!trip) {
+        return new Response(JSON.stringify({ ok: false, error: "Trip not found" }), {
+          status: 404,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          trip,
+          permission: "viewer",
+          sharedByName: "Nuvyu LINE Group",
+          sharedByEmail: "",
+          sharedAt: new Date().toISOString().slice(0, 10),
+        }),
+        {
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     return new Response(JSON.stringify({ ok: true, service: "nuvyu-line-webhook" }), {
-      headers: { "Content-Type": "application/json" },
+      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }
 
   if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405 });
+    return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
   }
 
-  const channelSecret = getEnv("LINE_CHANNEL_SECRET");
   const accessToken = getEnv("LINE_CHANNEL_ACCESS_TOKEN");
   const rawBody = await req.text();
   const signature = req.headers.get("x-line-signature") || "";

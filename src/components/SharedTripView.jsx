@@ -27,6 +27,8 @@ export default function SharedTripView({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("t") || "";
+  const liveId = searchParams.get("live") || "";
+  const liveSig = searchParams.get("sig") || "";
 
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [saving, setSaving] = useState(false);
@@ -34,6 +36,46 @@ export default function SharedTripView({
 
   useEffect(() => {
     let active = true;
+
+    if (liveId && liveSig) {
+      const supaUrl = (import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co")
+        .trim()
+        .replace(/\/+$/, "");
+      const endpoint = `${supaUrl}/functions/v1/line-webhook?action=live-trip&id=${encodeURIComponent(liveId)}&sig=${encodeURIComponent(liveSig)}`;
+      setState({ status: "loading", data: null, error: "" });
+      fetch(endpoint, { headers: { Accept: "application/json" } })
+        .then(async (res) => {
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json?.ok || !json?.trip) {
+            throw new Error(json?.error || "Live trip unavailable");
+          }
+          return {
+            trip: json.trip,
+            permission: json.permission === "editor" ? "editor" : "viewer",
+            sharedByEmail: json.sharedByEmail || "",
+            sharedByName: json.sharedByName || "Nuvyu LINE Group",
+            sharedAt: json.sharedAt || "",
+          };
+        })
+        .then((data) => {
+          if (active) setState({ status: "ready", data, error: "" });
+        })
+        .catch(() => {
+          if (active) {
+            setState({
+              status: "error",
+              data: null,
+              error: isThai
+                ? "ไม่สามารถเปิดแผนทริปจากลิงก์ LINE นี้ได้ กรุณากดพิมพ์ 'แผนทริป' ในกลุ่ม LINE เพื่อขอลิงก์ล่าสุด"
+                : "Could not load this live LINE trip link. Type 'แผนทริป' in the LINE group for a fresh link.",
+            });
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }
+
     if (!token) {
       setState({
         status: "error",
@@ -60,7 +102,7 @@ export default function SharedTripView({
     return () => {
       active = false;
     };
-  }, [token, isThai]);
+  }, [token, liveId, liveSig, isThai]);
 
   if (state.status === "loading") {
     return (
