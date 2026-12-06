@@ -69,7 +69,8 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: CORS_HEADERS });
   }
 
-  const channelId = getEnv("LINE_LOGIN_CHANNEL_ID");
+  const rawChannelId = getEnv("LINE_LOGIN_CHANNEL_ID");
+  const channelId = /^[0-9]{6,20}$/.test(rawChannelId) ? rawChannelId : "";
   const channelSecret = getEnv("LINE_LOGIN_CHANNEL_SECRET");
   const configured = Boolean(channelId && channelSecret);
 
