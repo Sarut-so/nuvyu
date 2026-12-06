@@ -76,6 +76,17 @@ body.is-line-webview a {
   background: rgba(255, 255, 255, 0.18);
 }
 
+.nvl-companion-btn.is-line {
+  background: #06c755;
+  border-color: #06c755;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.nvl-companion-btn.is-line:hover {
+  background: #05b34c;
+}
+
 /* Trip Action Trigger Button ("ใช้บน LINE") */
 .nvl-trigger-btn {
   display: inline-flex;

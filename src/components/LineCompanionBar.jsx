@@ -46,6 +46,15 @@ export default function LineCompanionBar({ locale = "th" }) {
       </div>
 
       <div className="nvl-companion-actions">
+        <a
+          href="https://line.me/R/ti/p/@539gfsuq"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="nvl-companion-btn is-line"
+        >
+          <MessageCircle size={13} aria-hidden="true" />
+          <span>{isThai ? "แอด Nuvyu" : "Add Nuvyu"}</span>
+        </a>
         <button
           type="button"
           className="nvl-companion-btn"

@@ -360,11 +360,36 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
               </strong>
               <span className="nvl-liff-pill is-ready">LINE OA</span>
             </div>
-            <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#4b5e62", lineHeight: 1.5 }}>
-              {isThai
-                ? "เชิญบอท Nuvyu LINE OA เข้ากลุ่มเที่ยวกับเพื่อน แล้ววางคำสั่งนี้ในกลุ่ม ทุกคนจะกดเปิดหน้าแผนแบบเว็บเต็มจอ หรือพิมพ์ “แผนทริป / ดูแผน 1 / เตรียมตัว / ค่าใช้จ่าย” ในกลุ่มได้เลย"
-                : "Invite your Nuvyu LINE OA bot into a trip group and paste this command once. Everyone in the group can open the full web view or query days, checklists, and budget."}
-            </p>
+            <ol style={{ margin: "0 0 12px", paddingLeft: 18, fontSize: 12.5, color: "#3d5358", lineHeight: 1.65 }}>
+              <li>
+                {isThai
+                  ? <>กดปุ่มสีเขียวด้านล่างเพื่อ<strong>เพิ่มเพื่อน Nuvyu (@539gfsuq)</strong> ก่อน</>
+                  : <>Tap the green button below to <strong>add Nuvyu (@539gfsuq)</strong> as a friend first.</>}
+              </li>
+              <li>
+                {isThai
+                  ? <>เปิดกลุ่มแชทเที่ยวกับเพื่อน → กด <strong>เชิญเพื่อน</strong> → เลือก <strong>Nuvyu</strong> เข้ากลุ่ม</>
+                  : <>Open your trip group chat → tap <strong>Invite</strong> → add <strong>Nuvyu</strong> to the group.</>}
+              </li>
+              <li>
+                {isThai
+                  ? <>กดปุ่ม <strong>คัดลอกคำสั่งเชื่อมทริป</strong> แล้วส่งลงในกลุ่ม — จากนั้นพิมพ์ <code>แผนทริป</code>, <code>ดูแผน 1</code>, <code>เตรียมตัว</code>, <code>สรุปงบ</code> หรือ <code>ช่วยเหลือ</code> ได้ทันที (เพื่อนในกลุ่มไม่ต้องแอดบอทก็ใช้งานได้)</>
+                  : <>Tap <strong>Copy group link command</strong> and send it in the group — then type <code>แผนทริป</code>, <code>ดูแผน 1</code>, <code>เตรียมตัว</code>, or <code>สรุปงบ</code> anytime (other group members don’t need to add the bot).</>}
+              </li>
+            </ol>
+            <a
+              id="line-add-oa-btn"
+              href="https://line.me/R/ti/p/@539gfsuq"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nvl-btn-line"
+              style={{ marginBottom: 8, textDecoration: "none" }}
+            >
+              <MessageCircle size={15} aria-hidden="true" />
+              <span>
+                {isThai ? "1. เพิ่มเพื่อน Nuvyu บน LINE (@539gfsuq)" : "1. Add Nuvyu LINE OA (@539gfsuq)"}
+              </span>
+            </a>
             <button
               type="button"
               id="line-copy-group-cmd-btn"

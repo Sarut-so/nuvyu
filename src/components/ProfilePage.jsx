@@ -1850,6 +1850,24 @@ export default function ProfilePage({
                 </span>
                 <ChevronRight size={16} aria-hidden="true" />
               </Link>
+              <a
+                href="https://line.me/R/ti/p/@539gfsuq"
+                target="_blank"
+                rel="noopener noreferrer"
+                id="profile-add-line-oa-link"
+                className="nvp-pref-link"
+                style={{ color: "#058a3b" }}
+              >
+                <span className="nvp-pref-link-left">
+                  <Users size={16} aria-hidden="true" />
+                  <span>
+                    {isThai
+                      ? "เพิ่มเพื่อน Nuvyu บน LINE (@539gfsuq)"
+                      : "Add Nuvyu LINE OA (@539gfsuq)"}
+                  </span>
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </a>
             </div>
 
             <details className="nvp-help-details">
