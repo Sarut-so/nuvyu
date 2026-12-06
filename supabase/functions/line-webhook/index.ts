@@ -696,6 +696,82 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
   };
 }
 
+function buildPromoPosterFlex() {
+  const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
+  const posterImageUrl = `${appBase}images/line-promo-poster.jpg`;
+  const createTripUrl = buildWebOrLiffUrl(`${appBase}plan`);
+  const myTripsUrl = buildWebOrLiffUrl(`${appBase}trips`);
+  const loginUrl = buildWebOrLiffUrl(`${appBase}login`);
+
+  return {
+    type: "flex",
+    altText: "✨ จบปัญหาวางแผนเที่ยวกระจัดกระจายด้วย NUVYU — เริ่มสร้างทริปฟรีได้เลย!",
+    quickReply: {
+      items: [
+        { type: "action", action: { type: "message", label: "🗺️ ดูตัวอย่างทริป", text: "แผนทริป" } },
+        { type: "action", action: { type: "message", label: "✅ เตรียมตัว", text: "เตรียมตัว" } },
+        { type: "action", action: { type: "message", label: "💰 ค่าใช้จ่าย", text: "ค่าใช้จ่าย" } },
+        { type: "action", action: { type: "message", label: "❓ วิธีใช้ในกลุ่ม", text: "วิธีใช้" } },
+      ],
+    },
+    contents: {
+      type: "bubble",
+      size: "giga",
+      hero: {
+        type: "image",
+        url: posterImageUrl,
+        size: "full",
+        aspectRatio: "4:5",
+        aspectMode: "cover",
+        action: {
+          type: "uri",
+          label: "เริ่มสร้างทริปบน Nuvyu",
+          uri: createTripUrl,
+        },
+      },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        spacing: "sm",
+        backgroundColor: "#102530",
+        paddingAll: "14px",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#F37549",
+            height: "sm",
+            action: {
+              type: "uri",
+              label: "✨ สร้างทริปแรกบนเว็บ Nuvyu →",
+              uri: createTripUrl,
+            },
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "sm",
+            contents: [
+              {
+                type: "button",
+                style: "secondary",
+                height: "sm",
+                action: { type: "uri", label: "🧳 ทริปของฉัน", uri: myTripsUrl },
+              },
+              {
+                type: "button",
+                style: "secondary",
+                height: "sm",
+                action: { type: "uri", label: "📧 ล็อคอินเก็บทริป", uri: loginUrl },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+}
+
 async function replyLine(replyToken: string, messages: unknown[], accessToken: string) {
   if (!replyToken || !accessToken) return;
   await fetch(LINE_REPLY_ENDPOINT, {
@@ -752,8 +828,14 @@ Deno.serve(async (req: Request) => {
 
     if (!replyToken) continue;
 
-    // 1. Greet immediately when invited to a LINE Group or followed 1:1
-    if (event.type === "join" || event.type === "follow") {
+    // 1a. New 1:1 friend follow -> send full-bleed Nuvyu Promo Poster inviting them to create a trip!
+    if (event.type === "follow") {
+      await replyLine(replyToken, [buildPromoPosterFlex()], accessToken);
+      continue;
+    }
+
+    // 1b. Invited to a LINE Group -> send trip overview card immediately!
+    if (event.type === "join") {
       const saved = await loadGroupTrip(groupId);
       const trip = saved?.trip_payload || (defaultTokyoTrip as TripPayload);
       const baseUrl = saved?.share_url || "";
@@ -771,7 +853,13 @@ Deno.serve(async (req: Request) => {
       const text = String(event.message.text || "").trim();
       const lower = text.toLowerCase();
 
-      // 2a. Link a custom Nuvyu trip when someone pastes a share link or sends `เชื่อมทริป <url>`
+      // 2a. Promo / Create trip poster trigger
+      if (/^(แนะนำ\s*nuvyu|เริ่มใช้งาน|สร้างทริป|โปรโมท|promo|start)$/i.test(text)) {
+        await replyLine(replyToken, [buildPromoPosterFlex()], accessToken);
+        continue;
+      }
+
+      // 2b. Link a custom Nuvyu trip when someone pastes a share link or sends `เชื่อมทริป <url>`
       const extracted = extractShareUrlAndToken(text);
       if (extracted && (lower.includes("เชื่อมทริป") || lower.includes("/shared?t=") || lower.includes("nuvyu"))) {
         const decodedTrip = await decodeNuvyuShareToken(extracted.token);
