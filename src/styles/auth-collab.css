@@ -293,6 +293,48 @@
   background: #f6f4ee;
 }
 
+.nva-oauth-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.nva-line-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #05b34c;
+  background: #06c755;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+
+.nva-line-btn:hover:not(:disabled) {
+  background: #05b34c;
+}
+
+.nva-line-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.nva-line-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.nva-line-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 .nva-divider {
   display: flex;
   align-items: center;

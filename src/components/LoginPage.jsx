@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -16,7 +16,21 @@ import {
   signInLocal,
   signUpLocal,
 } from "../data/accountAuth.js";
+import {
+  consumeLineOAuthCallback,
+  exchangeLineCodeForSession,
+  getLineLoginConfig,
+  startLineLogin,
+} from "../data/lineAuth.js";
 import "../styles/auth-collab.css";
+
+function LineLogoIcon() {
+  return (
+    <svg className="nva-line-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+    </svg>
+  );
+}
 
 export default function LoginPage({
   user,
@@ -37,9 +51,76 @@ export default function LoginPage({
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState("");
   const [feedback, setFeedback] = useState(null);
+  const [lineConfig, setLineConfig] = useState({ loaded: false, configured: false, channelId: null });
 
   const recentAccounts = !supabase ? listRecentLocalAccounts() : [];
   const isEmbedded = window.self !== window.top;
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    getLineLoginConfig().then((cfg) => {
+      if (active) setLineConfig({ loaded: true, ...cfg });
+    });
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!supabase || user) return;
+    const cb = consumeLineOAuthCallback();
+    if (!cb) return;
+
+    if (cb.error) {
+      setFeedback({
+        type: "error",
+        text:
+          cb.error === "access_denied"
+            ? isThai
+              ? "ยกเลิกการเข้าสู่ระบบด้วย LINE"
+              : "LINE sign-in was cancelled."
+            : isThai
+              ? "เข้าสู่ระบบด้วย LINE ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+              : "LINE sign-in failed. Please try again.",
+      });
+      return;
+    }
+
+    let active = true;
+    setBusy("line");
+    setFeedback({
+      type: "info",
+      text: isThai ? "กำลังเข้าสู่ระบบด้วย LINE…" : "Signing in with LINE…",
+    });
+
+    exchangeLineCodeForSession({
+      supabase,
+      code: cb.code,
+      nonce: cb.nonce,
+      redirectUri: cb.redirectUri,
+    })
+      .then(() => {
+        if (active) {
+          navigate(cb.nextPath || nextPath, { replace: true });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setBusy("");
+          setFeedback({
+            type: "error",
+            text: isThai
+              ? "ยืนยันตัวตนกับ LINE ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+              : "Could not verify LINE sign-in. Please try again.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [supabase, user, isThai, navigate, nextPath]);
 
   if (user) {
     return <Navigate to={nextPath} replace />;
@@ -148,6 +229,36 @@ export default function LoginPage({
       setFeedback({
         type: "error",
         text: isThai ? "เปิดเข้าสู่ระบบด้วย Google ไม่สำเร็จ" : "Could not start Google sign-in.",
+      });
+      setBusy("");
+    }
+  }
+
+  async function handleLine() {
+    if (!supabase || busy) return;
+    setBusy("line");
+    setFeedback(null);
+    try {
+      let cfg = lineConfig;
+      if (!cfg.loaded || !cfg.channelId) {
+        cfg = { loaded: true, ...(await getLineLoginConfig()) };
+        setLineConfig(cfg);
+      }
+      if (!cfg.configured || !cfg.channelId) {
+        setFeedback({
+          type: "info",
+          text: isThai
+            ? "ระบบเข้าสู่ระบบด้วย LINE พร้อมแล้ว กรุณาตั้งค่า LINE Login Channel ID และ Channel Secret บน Supabase ก่อนใช้งาน"
+            : "LINE Login is ready. Please configure LINE_LOGIN_CHANNEL_ID and LINE_LOGIN_CHANNEL_SECRET on Supabase to enable it.",
+        });
+        setBusy("");
+        return;
+      }
+      startLineLogin({ channelId: cfg.channelId, nextPath });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: isThai ? "เปิดเข้าสู่ระบบด้วย LINE ไม่สำเร็จ" : "Could not start LINE sign-in.",
       });
       setBusy("");
     }
@@ -316,29 +427,65 @@ export default function LoginPage({
         {supabase && (
           <>
             <div className="nva-divider">{isThai ? "หรือ" : "or"}</div>
-            {isEmbedded ? (
-              <a
-                href={window.location.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="nva-google-btn"
-              >
-                {isThai ? "เปิดแท็บใหม่เพื่อเข้าสู่ระบบด้วย Google" : "Open in new tab for Google Sign-in"}
-              </a>
-            ) : (
-              <button
-                type="button"
-                className="nva-google-btn"
-                disabled={!!busy}
-                onClick={handleGoogle}
-              >
-                {busy === "google"
-                  ? "…"
-                  : isThai
-                    ? "ดำเนินการต่อด้วย Google"
-                    : "Continue with Google"}
-              </button>
-            )}
+            <div className="nva-oauth-stack">
+              {isEmbedded ? (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nva-line-btn"
+                >
+                  <LineLogoIcon />
+                  <span>
+                    {isThai ? "เปิดแท็บใหม่เพื่อเข้าสู่ระบบด้วย LINE" : "Open in new tab for LINE Sign-in"}
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  id="login-line-btn"
+                  className="nva-line-btn"
+                  disabled={!!busy}
+                  onClick={handleLine}
+                >
+                  <LineLogoIcon />
+                  <span>
+                    {busy === "line"
+                      ? isThai
+                        ? "กำลังเชื่อมต่อ LINE…"
+                        : "Connecting LINE…"
+                      : isThai
+                        ? "ดำเนินการต่อด้วย LINE"
+                        : "Continue with LINE"}
+                  </span>
+                </button>
+              )}
+
+              {isEmbedded ? (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nva-google-btn"
+                >
+                  {isThai ? "เปิดแท็บใหม่เพื่อเข้าสู่ระบบด้วย Google" : "Open in new tab for Google Sign-in"}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  id="login-google-btn"
+                  className="nva-google-btn"
+                  disabled={!!busy}
+                  onClick={handleGoogle}
+                >
+                  {busy === "google"
+                    ? "…"
+                    : isThai
+                      ? "ดำเนินการต่อด้วย Google"
+                      : "Continue with Google"}
+                </button>
+              )}
+            </div>
           </>
         )}
 
