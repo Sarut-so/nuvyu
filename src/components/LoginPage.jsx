@@ -331,10 +331,6 @@ export default function LoginPage({
           <div className="nva-login-brand">
             <div>
               <h1>
-                {isSignUp ? "Join Club" : "Welcome"}
-                <span className="tc-title-dot">.</span>
-              </h1>
-              <div className="nva-login-subhead">
                 {isSignUp
                   ? isThai
                     ? "สร้างบัญชี Nuvyu"
@@ -342,7 +338,8 @@ export default function LoginPage({
                   : isThai
                     ? "เข้าสู่ระบบ Nuvyu"
                     : "Sign in to Nuvyu"}
-              </div>
+                <span className="nv-coral-dot">.</span>
+              </h1>
               <p>
                 {isThai
                   ? "จำแผนการเดินทาง โปรไฟล์ และทริปที่แชร์ร่วมกันแยกตามอีเมลของคุณ"

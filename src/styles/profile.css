@@ -1811,18 +1811,18 @@
   }
 }
 
-/* ── Travel Club Dark-Teal Passport Hero Overrides ────────────────────────── */
+/* ── Boutique Travel Club Membership Card Overrides ──────────────────────── */
 .nvp-page {
-  width: min(100%, 1160px);
-  padding: 22px clamp(16px, 3vw, 32px) 92px;
+  width: min(100%, 1120px);
+  padding: 28px clamp(16px, 3vw, 32px) 92px;
 }
 
 .nvp-passport {
   border: 0;
-  border-radius: 24px;
+  border-radius: 22px;
   background: var(--tc-ink, #142b35);
   color: #ffffff;
-  box-shadow: 0 14px 36px rgba(20, 43, 53, 0.12);
+  box-shadow: 0 12px 32px rgba(20, 43, 53, 0.1);
   isolation: isolate;
 }
 
@@ -1838,8 +1838,15 @@
 }
 
 .nvp-passport-top {
-  padding: 20px 30px 0;
-  border-bottom: 0;
+  padding: 18px 26px 14px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.nvp-passport-top-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
 }
 
 .nvp-kicker {
@@ -1856,7 +1863,7 @@
 
 .nvp-rank-badge {
   background: rgba(243, 117, 73, 0.2);
-  border: 1px solid rgba(255, 166, 134, 0.45);
+  border: 1px solid rgba(255, 166, 134, 0.42);
   color: #ffe3d6;
 }
 
@@ -1866,77 +1873,62 @@
   color: #e9f1e9;
 }
 
-.nvp-passport-body {
-  padding: 20px 32px 24px;
-  gap: clamp(18px, 3vw, 28px);
+.nvp-status-pill {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #dce7e5;
 }
 
-/* Polaroid Character Stage + Coral Sun Backdrop */
-.nvp-polaroid-wrap {
-  position: relative;
-  width: 158px;
-  display: flex;
-  justify-content: center;
-  padding-top: 8px;
-  flex: none;
+.nvp-status-pill.is-cloud {
+  background: rgba(231, 238, 228, 0.16);
+  border-color: rgba(186, 224, 174, 0.4);
+  color: #dff1d8;
 }
 
-.nvp-passport-sun {
-  position: absolute;
-  top: -2px;
-  left: -10px;
-  width: 122px;
-  height: 122px;
-  border-radius: 50%;
-  background: var(--tc-coral, #f37549);
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-.nvp-polaroid-frame {
-  position: relative;
-  z-index: 1;
-  background: #fff7e6;
-  padding: 7px 7px 9px;
-  transform: rotate(-2.5deg);
-  box-shadow: 6px 8px 0 rgba(11, 33, 37, 0.34);
-  display: flex;
-  flex-direction: column;
+.nvp-btn-top-action {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 249, 233, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--tc-cream, #fff9e9);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nvp-btn-top-action:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.nvp-passport-body {
+  padding: 20px 26px;
+  gap: clamp(18px, 3vw, 26px);
 }
 
 .nvp-avatar-stage {
-  width: 126px;
-  height: 142px;
-  border-radius: 10px;
-  border: 1px solid #e5d4be;
-  box-shadow: none;
+  width: 122px;
+  height: 138px;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 249, 233, 0.3);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
 }
 
 .nvp-avatar-stage .traveler-art {
-  width: 92px;
+  width: 90px;
   height: 112px;
 }
 
-.nvp-polaroid-caption {
-  font-size: 6.5px;
-  font-weight: 700;
-  letter-spacing: 1.3px;
-  color: #344a51;
-}
-
-.nvp-identity .tc-eyebrow {
-  color: #d1dcd8;
-  margin-bottom: 2px;
-}
-
 .nvp-identity h1 {
-  font-family: var(--tc-font-serif, Georgia, serif);
-  font-weight: 400;
-  font-size: clamp(36px, 4.8vw, 56px) !important;
-  letter-spacing: -0.04em !important;
-  line-height: 0.98;
+  font-family: var(--tc-font-sans, inherit);
+  font-weight: 750;
+  font-size: clamp(24px, 3.2vw, 34px) !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.15;
   color: var(--tc-cream, #fff9e9) !important;
 }
 
@@ -1951,7 +1943,7 @@
 
 .nvp-style-tag {
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff6e2;
   font-size: 11.5px;
 }
@@ -1960,7 +1952,7 @@
   background: var(--tc-coral, #f37549);
   color: #ffffff;
   border-radius: 999px;
-  box-shadow: 0 8px 20px rgba(243, 117, 73, 0.25);
+  box-shadow: 0 8px 20px rgba(243, 117, 73, 0.24);
 }
 
 .nvp-hero-actions .nvp-btn-primary:hover:not(:disabled) {
@@ -1979,25 +1971,24 @@
   border-color: rgba(255, 249, 233, 0.5);
 }
 
-/* Cream Perforated Boarding-Pass EXP + Check-In + Metrics */
+/* Tight Warm Cream EXP + Check-In + Stats Strip */
 .nvp-boarding-pass {
-  margin: 0 24px 20px;
+  margin: 0 20px 18px;
   border-radius: 14px;
   background: var(--tc-ticket, #fcf3df);
   color: var(--tc-ink, #142b35);
-  padding: 15px 22px;
-  position: relative;
+  padding: 14px 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 216px;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
 
 .nvp-boarding-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .nvp-boarding-main .nvp-exp-info {
@@ -2015,7 +2006,7 @@
 .nvp-passport-footer {
   border-top: 1px dashed #d3c6aa;
   background: transparent;
-  padding-top: 10px;
+  padding-top: 9px;
 }
 
 .nvp-stat-cell {
@@ -2029,7 +2020,7 @@
 
 .nvp-stat-value {
   font-family: var(--tc-font-serif, Georgia, serif);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--tc-ink, #142b35);
 }
@@ -2040,38 +2031,19 @@
 }
 
 .nvp-boarding-stub {
-  position: relative;
   align-self: stretch;
   border-left: 1px dashed #c5bca8;
-  padding-left: 20px;
+  padding-left: 18px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
 }
 
-.nvp-boarding-stub::before,
-.nvp-boarding-stub::after {
-  content: "";
-  position: absolute;
-  left: -7.5px;
-  top: -22px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--tc-ink, #142b35);
-  pointer-events: none;
-}
-
-.nvp-boarding-stub::after {
-  top: auto;
-  bottom: -22px;
-}
-
 .nvp-boarding-stub .nvp-checkin-btn {
   width: 100%;
   border-radius: 999px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 8px 14px;
   white-space: normal;
   text-align: center;
@@ -2087,8 +2059,8 @@
 .nvp-studio,
 .nvp-backup-wrap .backup-panel,
 .nvp-install-wrap .settings-card {
-  background: var(--tc-surface, #fffefb);
-  border-color: var(--tc-line, #dedfd4);
+  background: var(--tc-surface, #ffffff);
+  border-color: var(--tc-line, #e2e4db);
   border-radius: 20px;
   box-shadow: none;
 }
@@ -2096,7 +2068,7 @@
 @media (max-width: 900px) {
   .nvp-passport-body {
     grid-template-columns: auto minmax(0, 1fr);
-    padding: 18px 22px 20px;
+    padding: 18px 20px;
   }
 
   .nvp-boarding-pass {
@@ -2110,16 +2082,11 @@
     padding-left: 0;
     padding-top: 12px;
   }
-
-  .nvp-boarding-stub::before,
-  .nvp-boarding-stub::after {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
   .nvp-page {
-    padding: 14px 14px 96px;
+    padding: 16px 14px 96px;
   }
 
   .nvp-passport {
@@ -2127,15 +2094,20 @@
   }
 
   .nvp-passport-top {
-    padding: 16px 18px 0;
+    padding: 16px 18px 12px;
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .nvp-passport-top-left,
+  .nvp-rank-row {
+    justify-content: flex-start;
   }
 
   .nvp-passport-body {
     grid-template-columns: 1fr;
     justify-items: center;
-    padding: 16px 18px 18px;
+    padding: 16px 18px;
   }
 
   .nvp-boarding-pass {

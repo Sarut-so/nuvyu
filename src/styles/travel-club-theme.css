@@ -1,29 +1,27 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   NUVYU · TRAVEL CLUB — Unified Editorial Design System
-   Matches the deep slate-teal (#142B35), warm ivory paper (#F7F6F2),
-   perforated cream boarding-pass (#FCF3DF), coral accent (#F37549),
-   and sage badge (#E7EEE4) aesthetic across every screen.
+   NUVYU · TRAVEL CLUB — Airy Editorial Design System
+   Signature palette: Ivory Paper (#F7F6F2), Deep Slate-Teal (#142B35),
+   Warm Cream (#FCF3DF), Coral Accent (#F37549), Sage Pill (#E7EEE4).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   --tc-ink: #142b35;
   --tc-ink-soft: #1f3c49;
   --tc-paper: #f7f6f2;
-  --tc-surface: #fffefb;
-  --tc-surface-muted: #f2f1eb;
+  --tc-surface: #ffffff;
+  --tc-surface-warm: #fffefb;
   --tc-ticket: #fcf3df;
   --tc-ticket-line: #d4c8ae;
   --tc-coral: #f37549;
   --tc-coral-soft: #ff946c;
   --tc-sage-bg: #e7eee4;
   --tc-sage-ink: #3e5b43;
-  --tc-line: #dedfd4;
-  --tc-muted: #6f8084;
+  --tc-line: #e2e4db;
+  --tc-muted: #69797d;
   --tc-cream: #fff9e9;
   --tc-font-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --tc-font-sans: "IBM Plex Sans Thai", "Noto Sans Thai", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* Map existing CSS variables so legacy modules inherit Travel Club tokens */
   --color-brand: var(--tc-ink);
   --nuvyu-ink: var(--tc-ink);
   --nuvyu-paper: var(--tc-paper);
@@ -42,32 +40,69 @@ body {
 }
 
 .web-shell {
+  min-height: 100dvh;
   background: var(--tc-paper);
   color: var(--tc-ink);
+  display: flex;
+  flex-direction: column;
 }
 
 .web-content {
+  margin-left: 0 !important;
+  flex: 1;
   min-width: 0;
   overflow-x: clip;
+  display: flex;
+  flex-direction: column;
 }
 
 .page {
-  max-width: 1220px;
-  padding: 22px clamp(16px, 3vw, 36px) 56px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 32px) 64px;
 }
 
-/* ── Global Brand Mark & Shell Navigation ────────────────────────────────── */
+.nv-coral-dot {
+  color: var(--tc-coral);
+}
+
+.nv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+}
+
+.nv-eyebrow i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tc-coral);
+  display: inline-block;
+}
+
+/* ── Single Sticky Editorial Top Navbar ──────────────────────────────────── */
 .logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .logo > span:first-child,
 .header-inner .logo > span:first-child {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--tc-ink);
   color: var(--tc-cream);
-  border-radius: 10px;
+  display: grid;
+  place-items: center;
   box-shadow: none;
 }
 
@@ -75,7 +110,7 @@ body {
 .header-inner .logo-word {
   font-family: var(--tc-font-serif);
   font-weight: 500;
-  font-size: 21px;
+  font-size: 22px;
   letter-spacing: -0.03em;
   color: var(--tc-ink);
 }
@@ -86,135 +121,71 @@ body {
   margin-left: 1px;
 }
 
-.sidebar {
-  background: #fbfaf5;
-  border-right: 1px solid var(--tc-line);
-  box-shadow: none;
-  padding: 28px 18px 22px;
-}
-
-.sidebar > .logo {
-  margin: 0 4px 10px;
-}
-
-.sidebar-brand-sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 6px 26px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 2.2px;
-  text-transform: uppercase;
-  color: var(--tc-muted);
-}
-
-.sidebar-brand-sub i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--tc-coral);
-  display: inline-block;
-}
-
-.sidebar nav {
-  gap: 5px;
-}
-
-.sidebar nav a,
-.sidebar-bottom > a {
-  border-radius: 12px;
-  color: #5b6d6f;
-  font-weight: 550;
-  padding: 11px 14px;
-  min-height: 44px;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-
-.sidebar nav a:hover,
-.sidebar-bottom > a:hover {
-  background: #eeede5;
-  color: var(--tc-ink);
-}
-
-.sidebar nav a.active {
-  background: var(--tc-ink);
-  color: var(--tc-cream);
-  font-weight: 650;
-  border-radius: 12px;
-}
-
-.sidebar nav a.active svg {
-  color: var(--tc-coral-soft);
-}
-
-.sidebar-create {
-  margin: 20px 4px 0;
-  border-radius: 999px;
-  min-height: 44px;
-  font-weight: 650;
-}
-
-.sidebar-note {
-  background: var(--tc-ticket);
-  border: 1px dashed var(--tc-ticket-line);
-  border-radius: 16px;
-  color: var(--tc-ink);
-  margin: 18px 4px;
-  padding: 16px 15px;
-}
-
-.sidebar-note > svg {
-  color: var(--tc-coral);
-  margin-bottom: 8px;
-}
-
-.sidebar-note h3 {
-  color: var(--tc-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.sidebar-note p {
-  color: #5f6f6c;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-/* Sticky Top Header */
-header {
+header.nv-navbar {
   position: sticky;
   top: 0;
-  z-index: 25;
+  z-index: 30;
   background: rgba(247, 246, 242, 0.92);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--tc-line);
 }
 
-.header-inner {
-  max-width: 1292px;
-  height: 64px;
-  padding: 0 clamp(16px, 3vw, 36px);
+.nv-navbar .header-inner {
+  width: 100%;
+  max-width: 1184px;
+  margin: 0 auto;
+  height: 66px;
+  padding: 0 clamp(16px, 3vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-.header-breadcrumb {
-  color: var(--tc-muted);
-  font-size: 13px;
-  font-weight: 600;
+.nv-navbar .header-inner > .logo {
+  display: inline-flex !important;
 }
 
-.header-breadcrumb svg {
-  color: var(--tc-coral);
+.nv-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nv-nav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 66px;
+  padding: 0 13px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: #5b6d6e;
+  border-bottom: 2.5px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.nv-nav-link:hover {
+  color: var(--tc-ink);
+}
+
+.nv-nav-link.active {
+  color: var(--tc-ink);
+  font-weight: 700;
+  border-bottom-color: var(--tc-coral);
 }
 
 .header-actions {
-  gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .header-plan {
   border-radius: 999px;
   min-height: 38px;
-  padding: 8px 16px;
+  padding: 7px 16px;
   font-size: 12.5px;
   font-weight: 650;
 }
@@ -236,7 +207,7 @@ header {
   background: var(--tc-ticket);
 }
 
-/* Primary Buttons */
+/* Primary Buttons & Pills */
 button.primary,
 a.primary,
 .primary,
@@ -246,7 +217,7 @@ a.primary,
   border: 1px solid var(--tc-ink);
   border-radius: 999px;
   font-weight: 650;
-  box-shadow: 0 4px 14px rgba(20, 43, 53, 0.12);
+  box-shadow: 0 4px 12px rgba(20, 43, 53, 0.1);
 }
 
 .primary:hover,
@@ -254,12 +225,75 @@ a.primary,
   background: var(--tc-ink-soft);
 }
 
-/* Bottom Mobile Bar */
+.nv-pill-cream {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: var(--tc-ticket);
+  border: 1px solid #e2d4b7;
+  color: var(--tc-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.14s ease;
+}
+
+.nv-pill-cream:hover {
+  background: #faeccd;
+  transform: translateY(-1px);
+}
+
+.nv-pill-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  color: var(--tc-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nv-pill-outline:hover {
+  background: #f2f1eb;
+  border-color: #c8cbc0;
+}
+
+.nv-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--tc-sage-bg);
+  color: var(--tc-sage-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* ── Desktop Footer & Mobile Nav ─────────────────────────────────────────── */
+footer {
+  max-width: 1120px;
+  width: 100%;
+  margin: auto auto 0;
+  padding: 22px clamp(16px, 3vw, 32px) 32px;
+  border-top: 1px solid var(--tc-line);
+  color: var(--tc-muted);
+}
+
 .bottom-nav {
+  display: none;
   background: rgba(255, 254, 249, 0.96);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--tc-line);
-  box-shadow: 0 -4px 20px rgba(20, 43, 53, 0.05);
+  box-shadow: 0 -4px 20px rgba(20, 43, 53, 0.06);
 }
 
 .bottom-nav a {
@@ -281,12 +315,481 @@ a.primary,
   box-shadow: 0 4px 14px rgba(20, 43, 53, 0.22);
 }
 
-footer {
-  border-top: 1px solid var(--tc-line);
+/* ── Airy Home Editorial Split Hero ──────────────────────────────────────── */
+.home-reference {
+  display: block;
+  padding-top: 28px;
+}
+
+.nv-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 44px);
+  padding: 10px 0 28px;
+  border-bottom: 1px solid var(--tc-line);
+  margin-bottom: 28px;
+}
+
+.nv-home-hero.is-searching {
+  grid-template-columns: 1fr;
+  padding-bottom: 22px;
+}
+
+.nv-home-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nv-home-title {
+  font-family: var(--tc-font-sans);
+  font-size: clamp(32px, 4.4vw, 48px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15;
+  color: var(--tc-ink);
+  margin: 10px 0 12px;
+}
+
+.nv-home-sub {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #5c6c6f;
+  max-width: 58ch;
+  margin: 0;
+}
+
+/* Pill Search Bar */
+.nv-search-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 540px);
+  margin-top: 20px;
+  padding: 5px 5px 5px 16px;
+  border-radius: 999px;
+  background: var(--tc-surface);
+  border: 1px solid #d9dcd2;
+  box-shadow: 0 6px 20px rgba(20, 43, 53, 0.05);
+}
+
+.nv-search-pill:focus-within {
+  border-color: var(--tc-coral);
+  box-shadow: 0 6px 22px rgba(243, 117, 73, 0.14);
+}
+
+.nv-search-input-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--tc-muted);
 }
 
-/* ── Trip Detail Topbar Alignment Fix & Font Upgrade ─────────────────────── */
+.nv-search-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tc-ink);
+  font: inherit;
+  font-size: 14px;
+  height: 38px;
+  outline: none;
+}
+
+.nv-search-input-wrap input::placeholder {
+  color: #84928e;
+}
+
+.nv-search-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f0efe8;
+  color: var(--tc-ink);
+  flex-shrink: 0;
+}
+
+.nv-search-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--tc-ink);
+  color: var(--tc-cream);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.nv-search-ai-btn:hover {
+  background: var(--tc-ink-soft);
+}
+
+.nv-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* Single Featured Destination Card */
+.nv-home-visual {
+  min-width: 0;
+}
+
+.nv-featured-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 250px;
+  max-height: 315px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(20, 43, 53, 0.12);
+  background: var(--tc-ink);
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 14px 34px rgba(20, 43, 53, 0.12);
+}
+
+.nv-featured-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.nv-featured-card:hover img {
+  transform: scale(1.03);
+}
+
+.nv-featured-overlay {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(20, 43, 53, 0.16) 0%, rgba(20, 43, 53, 0.08) 45%, rgba(20, 43, 53, 0.88) 100%);
+}
+
+.nv-featured-tag {
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(20, 43, 53, 0.56);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 249, 233, 0.25);
+  color: var(--tc-cream);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.nv-featured-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nv-featured-title {
+  font-family: var(--tc-font-serif);
+  font-size: 42px;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--tc-cream);
+}
+
+.nv-featured-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #e6dfd0 !important;
+}
+
+.nv-featured-go {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tc-ticket);
+  color: var(--tc-ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* ── Light Editorial Page Headers (My Trips / Explore / Saved) ───────────── */
+.nv-page-head {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--tc-line);
+}
+
+.nv-page-head h1 {
+  font-family: var(--tc-font-sans);
+  font-size: clamp(26px, 3.4vw, 36px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2;
+  color: var(--tc-ink);
+  margin: 6px 0 4px;
+}
+
+.nv-page-head p {
+  font-size: 13.5px;
+  color: #5c6c6f;
+  margin: 0;
+}
+
+.nv-page-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nv-page-head + .nv-search-pill {
+  margin-top: 0;
+  margin-bottom: 22px;
+}
+
+/* Coral-underlined Horizontal Tabs (matches Trip Detail) */
+.trip-filter.nv-underline-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 20px;
+  padding: 0;
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--tc-line);
+  scrollbar-width: none;
+}
+
+.trip-filter.nv-underline-tabs .chip {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #7c8988;
+  min-height: 44px;
+  padding: 0 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.trip-filter.nv-underline-tabs .chip span {
+  background: #eceee6;
+  color: #556660;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.trip-filter.nv-underline-tabs .chip.active {
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--tc-coral);
+  color: var(--tc-ink);
+  font-weight: 700;
+}
+
+.trip-filter.nv-underline-tabs .chip.active span {
+  background: var(--tc-ink);
+  color: var(--tc-cream);
+}
+
+/* ── Plan / Edit Centered Header & Flag Emoji ────────────────────────────── */
+.nv-plan-head {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--tc-line);
+}
+
+.nv-plan-head .trip-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #546669;
+  margin-bottom: 10px;
+}
+
+.nv-plan-head .trip-back:hover {
+  color: var(--tc-ink);
+}
+
+.nv-plan-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.nv-plan-head-row h1 {
+  font-family: var(--tc-font-sans);
+  font-size: clamp(26px, 3.2vw, 34px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.02em !important;
+  margin: 6px 0 4px;
+  color: var(--tc-ink);
+}
+
+.nv-plan-head-row p {
+  font-size: 13.5px;
+  color: #5c6c6f;
+  margin: 0;
+}
+
+.nv-plan-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nv-plan-buddy {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--tc-ticket);
+  border: 1px solid #e0d2b6;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.nv-plan-buddy .traveler-art {
+  width: 32px;
+  height: 32px;
+}
+
+.nv-plan-route-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--tc-ticket);
+  border: 1px dashed var(--tc-ticket-line);
+  color: var(--tc-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.nv-plan-route-pill svg {
+  color: var(--tc-coral);
+}
+
+.nv-flag-emoji {
+  font-size: 19px;
+  line-height: 1;
+  display: inline-block;
+}
+
+/* ── Destinations, Cards & Filter Pills ──────────────────────────────────── */
+.section-heading {
+  margin-bottom: 14px;
+}
+
+.section-heading h2 {
+  font-family: var(--tc-font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tc-ink);
+}
+
+.section-heading a {
+  color: #a65e3d;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.chip {
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  color: #5b6d6b;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.chip.active,
+.filters .chip.active {
+  background: var(--tc-ink);
+  border-color: var(--tc-ink);
+  color: var(--tc-cream);
+}
+
+.destination-card,
+.my-trip-card,
+.trip-empty,
+.home-trip-previews > a {
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 18px;
+  box-shadow: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.destination-card:hover,
+.my-trip-card:hover,
+.home-trip-previews > a:hover {
+  border-color: #c6cabd;
+  box-shadow: 0 8px 22px rgba(20, 43, 53, 0.06);
+}
+
+.trip-status {
+  background: var(--tc-sage-bg);
+  color: var(--tc-sage-ink);
+}
+
+/* ── Trip Detail Top Action Bar Alignment Fix (from image.png) ───────────── */
+.journey-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-top: 22px;
+}
+
 .journey-page .journey-cover h1 {
   font-family: var(--tc-font-serif);
   font-weight: 400;
@@ -311,7 +814,7 @@ footer {
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #4e6269;
   margin: 0;
@@ -345,7 +848,7 @@ footer {
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .trip-button svg {
@@ -375,750 +878,17 @@ footer {
   color: var(--tc-coral);
 }
 
-.journey-stop-time span,
-.trip-plan-day-line b,
-.trip-status {
-  background: var(--tc-sage-bg);
-  color: var(--tc-sage-ink);
-}
-
-/* ── Reusable Travel Club Topline & Hero Cover (.tc-*) ───────────────────── */
-.tc-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  min-height: 38px;
-}
-
-.tc-topline-left {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.tc-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #4e6269;
-  min-height: 36px;
-}
-
-.tc-back:hover {
-  color: var(--tc-ink);
-}
-
-.tc-topline-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 2.2px;
-  text-transform: uppercase;
-  color: var(--tc-muted);
-}
-
-.tc-topline-brand i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--tc-coral);
-  display: inline-block;
-}
-
-.tc-topline-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tc-cover {
-  border-radius: 24px;
-  background: var(--tc-ink);
-  color: #ffffff;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  margin-bottom: 22px;
-  box-shadow: 0 14px 36px rgba(20, 43, 53, 0.12);
-}
-
-.tc-cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.13;
-  background-image: radial-gradient(#e9dfc9 0.65px, transparent 0.65px);
-  background-size: 6px 6px;
-  pointer-events: none;
-}
-
-.tc-cover-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 20px 30px 0;
-  font-size: 10.5px;
-  letter-spacing: 0.8px;
-  color: #d0ddd9;
-}
-
-.tc-cover-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.tc-dot-pulse {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tc-coral-soft);
-  display: inline-block;
-}
-
-.tc-status-pill {
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #e9f1e9;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.tc-cover-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 244px;
-  padding: 18px 34px 24px;
-  align-items: center;
-  gap: 20px;
-  min-height: 214px;
-}
-
-.tc-cover.is-compact .tc-cover-body {
-  grid-template-columns: minmax(0, 1fr) 186px;
-  padding: 16px 30px 20px;
-  min-height: 150px;
-}
-
-.tc-cover-copy {
-  min-width: 0;
-}
-
-.tc-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: #d1dcd8;
-  font-weight: 600;
-}
-
-.tc-cover h1 {
-  font-family: var(--tc-font-serif);
-  font-weight: 400;
-  font-size: clamp(44px, 6.2vw, 76px) !important;
-  letter-spacing: -0.04em !important;
-  line-height: 0.98;
-  margin: 10px 0 6px;
-  color: var(--tc-cream) !important;
-  overflow-wrap: anywhere;
-}
-
-.tc-cover.is-compact h1 {
-  font-size: clamp(34px, 4.6vw, 56px) !important;
-  margin: 8px 0 4px;
-}
-
-.tc-title-dot {
-  color: var(--tc-coral);
-}
-
-.tc-code-line {
-  font-size: 13px;
-  font-weight: 700;
-  color: #dbe5e3;
-  letter-spacing: 0.02em;
-  margin-top: 8px;
-}
-
-.tc-subtitle {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #d8d4c8 !important;
-  margin-top: 6px;
-  max-width: 56ch;
-}
-
-.tc-cover-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.tc-cta-coral {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: var(--tc-coral);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  transition: background 0.16s ease, transform 0.14s ease;
-}
-
-.tc-cta-coral:hover {
-  background: #e16337;
-  transform: translateY(-1px);
-}
-
-.tc-cta-cream {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: var(--tc-ticket);
-  color: var(--tc-ink);
-  font-size: 13px;
-  font-weight: 700;
-  transition: background 0.16s ease, transform 0.14s ease;
-}
-
-.tc-cta-cream:hover {
-  background: #fff9ec;
-  transform: translateY(-1px);
-}
-
-.tc-cta-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 249, 233, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--tc-cream);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-
-.tc-cta-outline:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 249, 233, 0.5);
-}
-
-/* Signature Sun + Orbit + Polaroid Stamp Vignette */
-.tc-cover-art {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.tc-vignette {
-  height: 196px;
-  width: 230px;
-  position: relative;
-}
-
-.tc-cover.is-compact .tc-vignette {
-  height: 146px;
-  width: 178px;
-}
-
-.tc-sun {
-  position: absolute;
-  left: 20px;
-  top: 4px;
-  width: 158px;
-  height: 158px;
-  border-radius: 50%;
-  background: var(--tc-coral);
-  box-shadow: 0 0 70px rgba(243, 117, 73, 0.16);
-}
-
-.tc-cover.is-compact .tc-sun {
-  width: 118px;
-  height: 118px;
-  left: 16px;
-  top: 4px;
-}
-
-.tc-orbit {
-  position: absolute;
-  inset: 0;
-  border: 1px dashed rgba(247, 225, 187, 0.35);
-  border-radius: 50%;
-  transform: rotate(-28deg) scaleX(1.16) scaleY(0.65);
-}
-
-.tc-stamp {
-  width: 108px;
-  padding: 7px 7px 8px;
-  background: #fff7e6;
-  position: absolute;
-  left: 82px;
-  top: 26px;
-  transform: rotate(9deg);
-  box-shadow: 6px 8px 0 rgba(11, 33, 37, 0.32);
-}
-
-.tc-cover.is-compact .tc-stamp {
-  width: 82px;
-  padding: 5px 5px 6px;
-  left: 62px;
-  top: 18px;
-}
-
-.tc-stamp-media {
-  width: 100%;
-  aspect-ratio: 97 / 108;
-  background: #d8e1cd;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.tc-stamp-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: saturate(0.84);
-}
-
-.tc-stamp-fallback {
-  color: #5b7157;
-}
-
-.tc-stamp span {
-  display: block;
-  font-size: 5px;
-  letter-spacing: 1px;
-  color: #344a51;
-  text-align: center;
-  padding-top: 6px;
-  font-weight: 700;
-}
-
-.tc-cover.is-compact .tc-stamp span {
-  font-size: 4.5px;
-  padding-top: 4px;
-}
-
-.tc-plane {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  color: #f9e4bc;
-  transform: rotate(-24deg);
-}
-
-.tc-orbit-caption {
-  position: absolute;
-  bottom: 0;
-  left: 14px;
-  font-size: 8.5px;
-  line-height: 1.7;
-  letter-spacing: 2px;
-  color: #e4d8b8;
-  transform: rotate(-7deg);
-}
-
-.tc-cover.is-compact .tc-orbit-caption {
-  display: none;
-}
-
-/* Perforated Cream Boarding-Pass Strip */
-.tc-ticket {
-  margin: 0 24px 20px;
-  border-radius: 14px;
-  background: var(--tc-ticket);
-  color: var(--tc-ink);
-  padding: 14px 22px;
-  position: relative;
-}
-
-.tc-ticket-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px;
-  align-items: center;
-  gap: 18px;
-}
-
-.tc-ticket-flight {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr) 104px;
-  align-items: center;
-  gap: 12px;
-}
-
-.tc-ticket-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.tc-ticket-cell span {
-  font-size: 10px;
-  font-weight: 600;
-  color: #6b766c;
-}
-
-.tc-ticket-cell strong {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--tc-ink);
-  overflow-wrap: anywhere;
-}
-
-.tc-ticket-divider {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #cd7b51;
-}
-
-.tc-ticket-divider span {
-  flex: 1;
-  border-top: 1px dashed #bea78b;
-}
-
-.tc-ticket-stub {
-  position: relative;
-  align-self: stretch;
-  border-left: 1px dashed #c5bca8;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 2px;
-}
-
-.tc-ticket-stub::before,
-.tc-ticket-stub::after {
-  content: "";
-  position: absolute;
-  left: -7.5px;
-  top: -21px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--tc-ink);
-  pointer-events: none;
-}
-
-.tc-ticket-stub::after {
-  top: auto;
-  bottom: -21px;
-}
-
-.tc-ticket-stub strong {
-  font-family: var(--tc-font-serif);
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1.05;
-  color: var(--tc-ink);
-}
-
-.tc-ticket-stub span {
-  font-size: 10.5px;
-  color: #6b766c;
-  font-weight: 600;
-}
-
-/* Boarding-Pass Search Ticket (Home / Explore / Saved) */
-.tc-ticket-search-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.tc-ticket-search-box {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid #dfd3ba;
-  border-radius: 999px;
-  padding: 0 14px;
-  height: 42px;
-  color: #6e7c78;
-}
-
-.tc-ticket-search-box input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tc-ink);
-  font: inherit;
-  font-size: 13.5px;
-  outline: none;
-}
-
-.tc-ticket-search-box input::placeholder {
-  color: #7c877f;
-}
-
-.tc-ticket-clear {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #ebe4d4;
-  color: var(--tc-ink);
-}
-
-.tc-ticket-ai-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--tc-ink);
-  color: var(--tc-cream);
-  font-size: 12.5px;
-  font-weight: 650;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background 0.15s ease;
-}
-
-.tc-ticket-ai-btn:hover {
-  background: var(--tc-ink-soft);
-}
-
-/* ── Home / Explore / Saved Editorial Surfaces ───────────────────────────── */
-.home-reference {
-  display: block;
-  padding-top: 22px;
-}
-
-.home-reference .feature-grid.home-shortcuts,
-.home-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 28px;
-}
-
-.home-reference .feature-card:nth-child(n),
-.feature-card:nth-child(n) {
-  background: var(--tc-surface) !important;
-  color: var(--tc-ink) !important;
-  border: 1px solid var(--tc-line) !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
-  min-height: 76px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
-  gap: 12px;
-  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.home-reference .feature-card:hover,
-.feature-card:hover {
-  border-color: #c5c9bb !important;
-  background: #ffffff !important;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(20, 43, 53, 0.06) !important;
-}
-
-.home-reference .feature-card .feature-icon,
-.feature-card .feature-icon {
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 11px !important;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.feature-card:nth-child(1) .feature-icon {
-  background: var(--tc-sage-bg) !important;
-  color: var(--tc-sage-ink) !important;
-}
-
-.feature-card:nth-child(2) .feature-icon {
-  background: #fcebe3 !important;
-  color: var(--tc-coral) !important;
-}
-
-.feature-card:nth-child(3) .feature-icon {
-  background: var(--tc-ticket) !important;
-  color: #8f582f !important;
-}
-
-.feature-card:nth-child(4) .feature-icon {
-  background: #e9eef0 !important;
-  color: var(--tc-ink) !important;
-}
-
-.feature-card strong {
-  font-size: 13px !important;
-  font-weight: 650 !important;
-  color: var(--tc-ink);
-  flex: 1;
-}
-
-.section-heading {
-  margin-bottom: 14px;
-}
-
-.section-heading h2 {
-  font-family: var(--tc-font-sans);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--tc-ink);
-}
-
-.section-heading a {
-  color: #a65e3d;
-  font-size: 12.5px;
-  font-weight: 650;
-}
-
-.filters,
-.trip-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.chip {
-  border-radius: 999px;
-  min-height: 38px;
-  padding: 0 15px;
-  background: var(--tc-surface);
-  border: 1px solid var(--tc-line);
-  color: #5b6d6b;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.chip.active,
-.filters .chip.active,
-.trip-filter .chip.active {
-  background: var(--tc-ink);
-  border-color: var(--tc-ink);
-  color: var(--tc-cream);
-}
-
-.chip.active span,
-.trip-filter .chip.active span {
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--tc-cream);
-}
-
-.destination-card,
-.my-trip-card,
-.trip-empty,
-.home-trip-previews > a {
-  background: var(--tc-surface);
-  border: 1px solid var(--tc-line);
-  border-radius: 18px;
-  box-shadow: none;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-
-.destination-card:hover,
-.my-trip-card:hover,
-.home-trip-previews > a:hover {
-  border-color: #c6cabd;
-  box-shadow: 0 8px 22px rgba(20, 43, 53, 0.06);
-}
-
-.my-trip-card .trip-cover {
-  filter: saturate(0.88);
-}
-
-.example-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: var(--tc-ticket);
-  border: 1px dashed var(--tc-ticket-line);
-  color: var(--tc-ink);
-  font-size: 13px;
-  font-weight: 650;
-  margin-bottom: 18px;
-}
-
-.example-open:hover {
-  background: #f9ebd0;
-}
-
-/* ── Nearby & Tools Consistency ──────────────────────────────────────────── */
-.nearby-home-link {
-  margin-bottom: 16px;
-}
-
-.nearby-map-panel {
-  border-radius: 22px;
-  border: 1px solid var(--tc-line);
-  overflow: hidden;
-  background: var(--tc-surface);
-}
-
+/* ── Nearby, Builder Cards & Welcome Polish ──────────────────────────────── */
 .nearby-sheet,
 .tool-panel,
 .trip-form-panel,
-.trip-summary {
-  background: var(--tc-surface);
-  border: 1px solid var(--tc-line);
-  border-radius: 20px;
-}
-
+.trip-summary,
 .create-flow-card {
-  border-radius: 20px;
-  border: 1px solid var(--tc-line);
   background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 20px;
 }
 
-/* ── Welcome Screen Travel Club Polish ───────────────────────────────────── */
 .welcome-photo {
   background-color: var(--tc-ink);
 }
@@ -1128,12 +898,12 @@ footer {
 }
 
 .welcome-caption .eyebrow {
-  letter-spacing: 2.2px;
+  letter-spacing: 2px;
   color: var(--tc-coral-soft);
 }
 
 .welcome-caption h1 {
-  font-family: var(--tc-font-serif);
+  font-family: var(--tc-font-sans);
   font-style: normal;
   color: var(--tc-cream);
 }
@@ -1142,32 +912,34 @@ footer {
   background: var(--tc-paper);
 }
 
-/* ── Responsive Layout Rules (placed strictly after desktop rules) ─────────── */
-@media (max-width: 900px) {
-  .tc-cover-body,
-  .tc-cover.is-compact .tc-cover-body {
-    grid-template-columns: minmax(0, 1fr) 172px;
-    padding: 18px 22px 20px;
+/* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
+@media (max-width: 860px) {
+  .nv-nav-links,
+  .nv-navbar .header-plan {
+    display: none !important;
   }
 
-  .tc-ticket-flight {
-    grid-template-columns: 1fr 56px 1fr 88px;
+  .bottom-nav {
+    display: flex !important;
   }
 
-  .home-reference .feature-grid.home-shortcuts,
-  .home-shortcuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
   .page,
   .home-reference {
-    padding: 14px 14px 96px;
+    padding: 18px 16px 96px;
   }
 
-  /* Restore clean sticky editorial header on mobile Home too */
-  .screen-home header {
+  .nv-home-hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 4px 0 22px;
+  }
+
+  .nv-featured-card {
+    max-height: 250px;
+    min-height: 210px;
+  }
+
+  .screen-home header.nv-navbar {
     position: sticky;
     top: 0;
     background: rgba(247, 246, 242, 0.94);
@@ -1190,77 +962,17 @@ footer {
     background: var(--tc-surface);
     border-color: var(--tc-line);
   }
+}
 
-  .tc-cover {
-    border-radius: 20px;
-    margin-bottom: 16px;
+@media (max-width: 640px) {
+  .nv-search-pill {
+    width: 100%;
+    padding: 4px 4px 4px 12px;
   }
 
-  .tc-cover-top {
-    padding: 16px 18px 0;
-  }
-
-  .tc-cover-body,
-  .tc-cover.is-compact .tc-cover-body {
-    grid-template-columns: 1fr;
-    padding: 14px 18px 16px;
-    min-height: 0;
-    gap: 12px;
-  }
-
-  .tc-cover-art {
-    display: none;
-  }
-
-  .tc-ticket {
-    margin: 0 14px 16px;
-    padding: 12px 14px;
-  }
-
-  .tc-ticket-stub::before,
-  .tc-ticket-stub::after {
-    display: none;
-  }
-
-  .tc-ticket-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .tc-ticket-flight {
-    grid-template-columns: 1fr 48px 1fr;
-    gap: 8px;
-  }
-
-  .tc-ticket-flight .tc-ticket-stub {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px dashed #c5bca8;
-    padding-left: 0;
-    padding-top: 10px;
-    flex-direction: row;
-    gap: 8px;
-  }
-
-  .tc-ticket-row .tc-ticket-stub {
-    border-left: 0;
-    border-top: 1px dashed #c5bca8;
-    padding-left: 0;
-    padding-top: 8px;
-    flex-direction: row;
-    justify-content: space-between;
-  }
-
-  .tc-ticket-search-wrap {
-    flex-wrap: wrap;
-  }
-
-  .tc-ticket-search-box {
-    flex: 1 1 180px;
-  }
-
-  .journey-topline {
-    gap: 8px;
+  .nv-search-ai-btn {
+    padding: 0 12px;
+    font-size: 12px;
   }
 
   .journey-actions {

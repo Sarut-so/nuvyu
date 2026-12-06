@@ -47,7 +47,6 @@ import {
   saveRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
-import { TravelClubTopline } from "./TravelClubHero.jsx";
 import "../styles/profile.css";
 
 const TRAVEL_STYLES = [
@@ -656,11 +655,26 @@ export default function ProfilePage({
 
   return (
     <main className="nvp-page" id="profile-page-root">
-      <TravelClubTopline
-        backTo="/"
-        backLabel={isThai ? "หน้าหลัก" : "Home"}
-        brandLabel="TRAVEL CLUB"
-        rightSlot={
+      {/* ── Boutique Traveler Membership Card ────────────────────────────── */}
+      <section className="nvp-passport" aria-label={t("profile")}>
+        <div className="nvp-passport-top">
+          <div className="nvp-passport-top-left">
+            <div className="nvp-kicker">
+              <span className="nvp-kicker-dot" aria-hidden="true" />
+              <span>{isThai ? "สมุดพาสปอร์ตนักเดินทาง" : "TRAVELER PASSPORT"}</span>
+            </div>
+            <div className="nvp-rank-row">
+              <span className="nvp-rank-badge">
+                <Trophy size={12} aria-hidden="true" />
+                {isThai ? rpg.rankTh : rpg.rankEn}
+              </span>
+              <span className="nvp-class-badge">
+                <span>{rpg.activeClass.icon}</span>
+                <span>{isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}</span>
+              </span>
+            </div>
+          </div>
+
           <div className="nvp-passport-top-right">
             <span className={`nvp-status-pill ${user ? "is-cloud" : ""}`}>
               {cloud ? <Cloud size={13} aria-hidden="true" /> : <HardDrive size={13} aria-hidden="true" />}
@@ -675,83 +689,53 @@ export default function ProfilePage({
               <button
                 type="button"
                 id="profile-signout-btn"
-                className="trip-button"
+                className="nvp-btn-top-action"
                 onClick={handleSignOut}
                 disabled={busy}
               >
-                <LogOut size={14} aria-hidden="true" />
+                <LogOut size={13} aria-hidden="true" />
                 {isThai ? "ออกจากระบบ" : "Sign out"}
               </button>
             ) : (
-              <Link to={loginPath} id="profile-signin-link" className="trip-button">
-                <LogIn size={14} aria-hidden="true" />
+              <Link to={loginPath} id="profile-signin-link" className="nvp-btn-top-action">
+                <LogIn size={13} aria-hidden="true" />
                 {isThai ? "เข้าสู่ระบบ" : "Sign in"}
               </Link>
             )}
           </div>
-        }
-      />
-
-      {/* ── Travel Club Dark-Teal Passport Hero ──────────────────────────── */}
-      <section className="nvp-passport" aria-label={t("profile")}>
-        <div className="nvp-passport-top">
-          <div className="nvp-kicker">
-            <span className="nvp-kicker-dot" aria-hidden="true" />
-            <span>{isThai ? "สมุดพาสปอร์ตนักเดินทาง" : "NUVYU TRAVELER PASSPORT"}</span>
-          </div>
-
-          <div className="nvp-rank-row">
-            <span className="nvp-rank-badge">
-              <Trophy size={12} aria-hidden="true" />
-              {isThai ? rpg.rankTh : rpg.rankEn}
-            </span>
-            <span className="nvp-class-badge">
-              <span>{rpg.activeClass.icon}</span>
-              <span>{isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}</span>
-            </span>
-          </div>
         </div>
 
         <div className="nvp-passport-body">
-          {/* Polaroid Character Stage with Sun Backdrop & Level Pill */}
-          <div className="nvp-polaroid-wrap">
-            <div className="nvp-passport-sun" aria-hidden="true" />
-            <div className="nvp-polaroid-frame">
-              <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
-                <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
-                  Lv.{rpg.level}
-                </span>
-                <TravelerArt look={activeLook} walking={heroWalking} />
-                <button
-                  type="button"
-                  id="profile-hero-walk-toggle"
-                  className="nvp-walk-pill"
-                  aria-pressed={heroWalking}
-                  onClick={() => setHeroWalking((w) => !w)}
-                >
-                  <Footprints size={12} aria-hidden="true" />
-                  {heroWalking
-                    ? isThai
-                      ? "หยุดเดิน"
-                      : "Stop"
-                    : isThai
-                      ? "ลองเดิน"
-                      : "Walk"}
-                </button>
-              </div>
-              <span className="nvp-polaroid-caption">PASSPORT · TRAVEL CLUB</span>
-            </div>
+          {/* Clean Straight Character Stage Card */}
+          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
+            <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
+              Lv.{rpg.level}
+            </span>
+            <TravelerArt look={activeLook} walking={heroWalking} />
+            <button
+              type="button"
+              id="profile-hero-walk-toggle"
+              className="nvp-walk-pill"
+              aria-pressed={heroWalking}
+              onClick={() => setHeroWalking((w) => !w)}
+            >
+              <Footprints size={12} aria-hidden="true" />
+              {heroWalking
+                ? isThai
+                  ? "หยุดเดิน"
+                  : "Stop"
+                : isThai
+                  ? "ลองเดิน"
+                  : "Walk"}
+            </button>
           </div>
 
           {/* Traveler Identity Details */}
           <div className="nvp-identity">
-            <div className="tc-eyebrow">
-              <span>MEMBER PASSPORT · LV.{rpg.level}</span>
-            </div>
             <div className="nvp-name-row">
               <h1>
                 {displayName}
-                <span className="tc-title-dot">.</span>
+                <span className="nv-coral-dot">.</span>
               </h1>
               {meta.homeCity && (
                 <span className="nvp-home-base">
@@ -804,7 +788,7 @@ export default function ProfilePage({
           </div>
         </div>
 
-        {/* Perforated Cream Boarding-Pass EXP + Check-In + Metrics Strip */}
+        {/* Tight Cream EXP + Check-In + Stats Strip */}
         <div className="nvp-boarding-pass">
           <div className="nvp-boarding-main">
             <div className="nvp-exp-info">
