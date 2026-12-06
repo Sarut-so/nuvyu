@@ -47,6 +47,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
   const [liffInput, setLiffInput] = useState(() => getStoredLiffId());
   const [statusMsg, setStatusMsg] = useState("");
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedGroupCmd, setCopiedGroupCmd] = useState(false);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -83,6 +84,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
   const activeLiffId = lineState.liffId || getStoredLiffId();
   const sharePath = shareToken ? `/shared?t=${encodeURIComponent(shareToken)}` : `/trips/${encodeURIComponent(trip.id)}`;
   const shareUrl = buildLiffOrWebUrl(sharePath, activeLiffId);
+  const groupLinkCommand = `เชื่อมทริป ${shareUrl}`;
   const endpointUrl = getEndpointUrl();
   const stats = computeTripLineStats(trip);
   const citiesLabel =
@@ -91,6 +93,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
   function openModal() {
     setStatusMsg("");
     setCopiedUrl(false);
+    setCopiedGroupCmd(false);
     setOpen(true);
     dialogRef.current?.showModal();
   }
@@ -138,6 +141,19 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
           : "Link copied! Paste it into any LINE chat or group note."
       );
       setTimeout(() => setCopiedUrl(false), 2600);
+    }
+  }
+
+  async function handleCopyGroupCommand() {
+    const ok = await copyTextSafe(groupLinkCommand);
+    if (ok) {
+      setCopiedGroupCmd(true);
+      setStatusMsg(
+        isThai
+          ? "คัดลอกคำสั่งแล้ว! เชิญ LINE OA ของคุณเข้ากลุ่มแล้ววางส่งข้อความนี้ บอทจะจำทริปนี้และเปิดหน้าแผนแบบเว็บให้ทั้งกลุ่มทันที"
+          : "Command copied! Invite your LINE OA into the trip group and paste this message to link the trip."
+      );
+      setTimeout(() => setCopiedGroupCmd(false), 3000);
     }
   }
 
@@ -335,6 +351,39 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
               {statusMsg}
             </div>
           )}
+
+          {/* Link with LINE OA Group Bot */}
+          <div className="nvl-liff-box">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+              <strong style={{ fontSize: 13.5, color: "#142b35" }}>
+                {isThai ? "เชื่อมกับกลุ่ม LINE (เชิญบอท LINE OA เข้ากลุ่ม)" : "Link to a LINE Group (LINE OA Bot)"}
+              </strong>
+              <span className="nvl-liff-pill is-ready">LINE OA</span>
+            </div>
+            <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#4b5e62", lineHeight: 1.5 }}>
+              {isThai
+                ? "เชิญบอท Nuvyu LINE OA เข้ากลุ่มเที่ยวกับเพื่อน แล้ววางคำสั่งนี้ในกลุ่ม ทุกคนจะกดเปิดหน้าแผนแบบเว็บเต็มจอ หรือพิมพ์ “แผนทริป / ดูแผน 1 / เตรียมตัว / ค่าใช้จ่าย” ในกลุ่มได้เลย"
+                : "Invite your Nuvyu LINE OA bot into a trip group and paste this command once. Everyone in the group can open the full web view or query days, checklists, and budget."}
+            </p>
+            <button
+              type="button"
+              id="line-copy-group-cmd-btn"
+              className="nvc-btn-dark"
+              style={{ width: "100%" }}
+              onClick={handleCopyGroupCommand}
+            >
+              {copiedGroupCmd ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              <span>
+                {copiedGroupCmd
+                  ? isThai
+                    ? "คัดลอกคำสั่งเชื่อมกลุ่มแล้ว!"
+                    : "Group link command copied!"
+                  : isThai
+                    ? "คัดลอกคำสั่งเชื่อมกลุ่ม LINE OA"
+                    : "Copy LINE OA group link command"}
+              </span>
+            </button>
+          </div>
 
           {/* Optional LINE LIFF App Configuration */}
           <details className="nvl-liff-box">
