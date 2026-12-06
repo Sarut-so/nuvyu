@@ -1186,3 +1186,633 @@
     height: 64px;
   }
 }
+
+/* ── Top Header Traveler Level Badge ─────────────────────────────────────── */
+.traveler-header-link {
+  width: auto;
+  min-width: 44px;
+  height: 42px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+}
+
+.traveler-header-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #fff5eb;
+  flex: none;
+}
+
+.traveler-header-link .traveler-art {
+  width: 32px;
+  height: 32px;
+}
+
+.traveler-lv-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--nuvyu-ink);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ── RPG Stage Level, Aura Backdrops & EXP Strip ─────────────────────────── */
+.nvp-avatar-stage.is-aura-sakura,
+.nvp-studio-preview.is-aura-sakura {
+  border-color: #f3c6d3;
+  background: radial-gradient(ellipse at 50% 60%, #fff6f9 25%, #fadbe5 100%);
+}
+
+.nvp-avatar-stage.is-aura-aurora,
+.nvp-studio-preview.is-aura-aurora {
+  border-color: #9dd4cb;
+  background: radial-gradient(ellipse at 50% 55%, #ecfdf8 25%, #cce9e8 65%, #d6dcfa 100%);
+}
+
+.nvp-avatar-stage.is-aura-gold,
+.nvp-studio-preview.is-aura-gold {
+  border-color: #ebc97b;
+  background: radial-gradient(ellipse at 50% 60%, #fffbef 25%, #f7e3a8 100%);
+}
+
+.nvp-stage-lv {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--nuvyu-ink);
+  color: #fffdf9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(20, 43, 53, 0.2);
+}
+
+.nvp-studio-preview {
+  position: relative;
+}
+
+.nvp-preview-class-line {
+  font-size: 12px;
+  font-weight: 700;
+  color: #364d56;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 43, 53, 0.12);
+}
+
+.nvp-rank-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nvp-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff1e5;
+  border: 1px solid #f4cbb6;
+  color: #b44720;
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.nvp-class-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef4eb;
+  border: 1px solid #cfe0c8;
+  color: #2f4d26;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nvp-exp-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 24px;
+  border-top: 1px solid rgba(20, 43, 53, 0.08);
+  background: linear-gradient(90deg, rgba(251, 248, 241, 0.9), rgba(255, 253, 249, 0.95));
+}
+
+.nvp-exp-info {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nvp-exp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nvp-exp-head strong {
+  font-size: 13px;
+  font-weight: 780;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-exp-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-exp-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6eadf;
+  overflow: hidden;
+}
+
+.nvp-exp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #142b35 0%, #f37549 100%);
+  transition: width 0.35s ease;
+}
+
+.nvp-checkin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  border: 1px solid #f08a62;
+  background: linear-gradient(135deg, #f37549, #e56236);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(243, 117, 73, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.nvp-checkin-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(243, 117, 73, 0.28);
+}
+
+.nvp-checkin-btn.is-done,
+.nvp-checkin-btn:disabled {
+  background: #eef4e7;
+  border-color: #c8dbb4;
+  color: #355726;
+  box-shadow: none;
+  cursor: default;
+}
+
+.nvp-banner-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+/* ── Studio RPG Tabs (Class, Roadmap, Locked Notice) ────────────────────── */
+.nvp-studio-tabs {
+  flex-wrap: wrap;
+}
+
+.nvp-locked-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 1px solid #f0cba9;
+  background: #fff5eb;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #824015;
+}
+
+.nvp-locked-notice > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nvp-swatch-btn.is-locked {
+  border-style: dashed;
+  background: #faf8f4;
+  color: #627173;
+}
+
+.nvp-lock-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ede6da;
+  color: #5c4d3c;
+  font-size: 10.5px;
+  font-weight: 750;
+}
+
+.nvp-class-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nvp-class-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nvp-class-card {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 1.5px solid #e2ddd0;
+  background: #ffffff;
+  color: var(--nuvyu-ink);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.nvp-class-card:hover {
+  border-color: #bfa88d;
+  background: #fffcf7;
+}
+
+.nvp-class-card.is-active {
+  border-color: var(--nuvyu-orange);
+  background: #fff6f1;
+  box-shadow: 0 4px 14px rgba(243, 117, 73, 0.12);
+}
+
+.nvp-class-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.nvp-class-emoji {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f5efe4;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex: none;
+}
+
+.nvp-class-titles {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nvp-class-titles strong {
+  font-size: 13.5px;
+  font-weight: 760;
+}
+
+.nvp-class-titles small {
+  font-size: 11.5px;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-class-perk {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #465b61;
+}
+
+.nvp-class-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.nvp-roadmap-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nvp-exp-breakdown h3,
+.nvp-roadmap-list h3 {
+  font-size: 13.5px;
+  font-weight: 760;
+  margin-bottom: 8px;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nvp-breakdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #faf7f0;
+  border: 1px solid #ece5d8;
+  font-size: 12px;
+}
+
+.nvp-breakdown-row strong {
+  color: #2f5525;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+.nvp-roadmap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nvp-roadmap-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e6e4dc;
+  background: #fcfbf9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nvp-roadmap-item.is-reached {
+  background: #f5f9f2;
+  border-color: #d2e2c8;
+}
+
+.nvp-roadmap-item.is-current {
+  border-color: var(--nuvyu-orange);
+  box-shadow: 0 2px 10px rgba(243, 117, 73, 0.12);
+}
+
+.nvp-roadmap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.nvp-roadmap-lv {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--nuvyu-ink);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.nvp-roadmap-head small {
+  margin-left: auto;
+  color: var(--nuvyu-muted);
+  font-weight: 650;
+}
+
+.nvp-roadmap-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nvp-roadmap-chip {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e1e4da;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #3d5156;
+}
+
+.nvp-roadmap-starter {
+  font-size: 11.5px;
+  color: var(--nuvyu-muted);
+}
+
+/* ── Quests & Class Stats Card ──────────────────────────────────────────── */
+.nvp-btn-compact {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.nvp-stats4-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nvp-stat4-cell {
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid #eaede4;
+  background: #fbfaf6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nvp-stat4-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.nvp-stat4-head span {
+  color: #4f6266;
+  font-weight: 650;
+}
+
+.nvp-stat4-head strong {
+  color: var(--nuvyu-ink);
+  font-weight: 780;
+}
+
+.nvp-stat4-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e6eae1;
+  overflow: hidden;
+}
+
+.nvp-stat4-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.nvp-quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nvp-quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid #eaede4;
+  background: #fcfbf8;
+}
+
+.nvp-quest-row.is-claimable {
+  border-color: #f3b59c;
+  background: #fff8f4;
+}
+
+.nvp-quest-row.is-claimed {
+  background: #f6faf2;
+  border-color: #d6e4cc;
+}
+
+.nvp-quest-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nvp-quest-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nvp-quest-title-row strong {
+  font-size: 13px;
+  font-weight: 730;
+  color: var(--nuvyu-ink);
+}
+
+.nvp-quest-exp {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #efe7d8;
+  color: #82441b;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.nvp-quest-info small {
+  font-size: 11.5px;
+  color: var(--nuvyu-muted);
+}
+
+.nvp-quest-action {
+  flex: none;
+}
+
+.nvp-quest-claim-btn {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--nuvyu-orange);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 740;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nvp-quest-claim-btn:hover:not(:disabled) {
+  background: #e16236;
+}
+
+.nvp-quest-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3b5f2c;
+}
+
+.nvp-quest-progress {
+  font-size: 12px;
+  font-weight: 720;
+  color: var(--nuvyu-muted);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #eff1eb;
+}
+
+@media (max-width: 640px) {
+  .traveler-header-link {
+    padding: 3px 8px 3px 3px;
+    gap: 4px;
+  }
+
+  .nvp-rank-row {
+    justify-content: center;
+  }
+
+  .nvp-exp-strip {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+
+  .nvp-class-grid,
+  .nvp-breakdown-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nvp-stats4-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nvp-quest-row {
+    flex-wrap: wrap;
+  }
+
+  .nvp-rpg-card .nvp-card-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

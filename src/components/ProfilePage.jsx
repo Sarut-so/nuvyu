@@ -1,33 +1,52 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
+  Award,
   Briefcase,
   Check,
   ChevronRight,
   Cloud,
   Compass,
+  Flame,
   Footprints,
   Globe,
   HardDrive,
   Heart,
   HelpCircle,
   KeyRound,
+  Lock,
   LogIn,
   LogOut,
   MapPin,
   Palette,
   Plus,
+  RefreshCw,
+  Shield,
   Shuffle,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
+  Trophy,
   Upload,
   User,
   Users,
+  Wand2,
 } from "lucide-react";
 import { getAppStorage } from "../data/safeStorage.js";
-import { signOutLocal } from "../data/accountAuth.js";
+import { signOutLocal, updateLocalUserMetadata } from "../data/accountAuth.js";
 import { getTripShareRecord, getUserTripRole } from "../data/tripSharing.js";
+import {
+  TRAVELER_CLASSES,
+  computeTravelerProgress,
+  getItemUnlockLevel,
+  getTodayDateIso,
+  getUnlocksByLevel,
+  isLookItemUnlocked,
+  loadRpgState,
+  sanitizeLookForLevel,
+  saveRpgState,
+  subscribeRpgState,
+} from "../data/travelerRpg.js";
 import "../styles/profile.css";
 
 const TRAVEL_STYLES = [
@@ -143,6 +162,7 @@ export default function ProfilePage({
   hash,
 }) {
   const isThai = locale === "th";
+  const navigate = useNavigate();
 
   // Extra traveler passport metadata (bio, home city, travel styles)
   const [meta, setMeta] = useState(() => loadProfileMeta(user));
@@ -159,11 +179,15 @@ export default function ProfilePage({
       return "";
     }
   });
-  const [draftLook, setDraftLook] = useState(look ?? defaultLook);
+  const [draftLook, setDraftLook] = useState(() => ({ ...defaultLook, ...(look || {}) }));
   const [heroWalking, setHeroWalking] = useState(false);
   const [studioWalking, setStudioWalking] = useState(false);
   const [studioOpen, setStudioOpen] = useState(Boolean(user && !nickname));
   const [studioTab, setStudioTab] = useState("wardrobe");
+
+  // Traveler RPG progression state (Class, Quests, Daily Check-in)
+  const [rpgState, setRpgState] = useState(() => loadRpgState(user));
+  const [rpgBusy, setRpgBusy] = useState(false);
 
   // Account & migration status
   const [busy, setBusy] = useState(false);
@@ -209,6 +233,13 @@ export default function ProfilePage({
     setDraftHomeCity(nextMeta.homeCity);
     setDraftBio(nextMeta.bio);
     setDraftStyles(nextMeta.styles);
+    setRpgState(loadRpgState(user));
+  }, [user?.id, user?.user_metadata?.nuvyu_rpg]);
+
+  useEffect(() => {
+    return subscribeRpgState(() => {
+      setRpgState(loadRpgState(user));
+    });
   }, [user?.id]);
 
   useEffect(() => {
@@ -216,14 +247,15 @@ export default function ProfilePage({
   }, [nickname]);
 
   useEffect(() => {
-    if (look) setDraftLook(look);
-  }, [look]);
+    if (look) setDraftLook({ ...defaultLook, ...look });
+  }, [look, defaultLook]);
 
-  // Smooth scroll to #trip-backup when linked from quick actions
+  // Smooth scroll to #trip-backup or #account-security when linked
   useEffect(() => {
-    if (hash !== "#trip-backup") return;
+    if (hash !== "#trip-backup" && hash !== "#account-security") return;
+    const targetId = hash.slice(1);
     const raf = requestAnimationFrame(() => {
-      const el = document.getElementById("trip-backup");
+      const el = document.getElementById(targetId);
       if (el) {
         el.focus({ preventScroll: true });
         el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -246,6 +278,25 @@ export default function ProfilePage({
     () => destinations.filter((dest) => savedIds.includes(dest.id)),
     [destinations, savedIds]
   );
+
+  const sharedTripsCount = useMemo(
+    () => trips.filter((tr) => (getTripShareRecord(tr.id)?.members?.length || 0) > 0).length,
+    [trips]
+  );
+
+  const rpg = useMemo(
+    () =>
+      computeTravelerProgress({
+        trips,
+        savedCount: savedPlaces.length,
+        nickname,
+        sharedTripsCount,
+        rpgState,
+      }),
+    [trips, savedPlaces.length, nickname, sharedTripsCount, rpgState]
+  );
+
+  const unlockRoadmap = useMemo(() => getUnlocksByLevel(), []);
 
   // Passport summary metrics & destination stamps
   const stats = useMemo(() => {
@@ -274,7 +325,25 @@ export default function ProfilePage({
     };
   }, [trips, savedPlaces.length]);
 
-  const activeLook = studioOpen ? draftLook : look ?? defaultLook;
+  const activeLook = studioOpen ? draftLook : { ...defaultLook, ...(look || {}) };
+  const lockedDraftItems = useMemo(() => {
+    const locked = [];
+    for (const partKey of Object.keys(travelerParts)) {
+      const val = draftLook[partKey];
+      const reqLv = getItemUnlockLevel(partKey, val);
+      if (val && reqLv > rpg.level) {
+        const hit = (travelerParts[partKey] || []).find((x) => x[0] === val);
+        locked.push({
+          partKey,
+          value: val,
+          reqLv,
+          label: hit ? (isThai ? hit[1] : hit[2]) : val,
+        });
+      }
+    }
+    return locked;
+  }, [draftLook, rpg.level, travelerParts, isThai]);
+
   const displayName =
     nickname ||
     (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler");
@@ -287,7 +356,7 @@ export default function ProfilePage({
 
   function openStudio(defaultTab = "wardrobe") {
     setDraftNickname(nickname || draftNickname);
-    setDraftLook(look ?? defaultLook);
+    setDraftLook({ ...defaultLook, ...(look || {}) });
     setDraftHomeCity(meta.homeCity);
     setDraftBio(meta.bio);
     setDraftStyles(meta.styles);
@@ -300,7 +369,7 @@ export default function ProfilePage({
   function closeStudio() {
     setStudioOpen(false);
     setStudioWalking(false);
-    setDraftLook(look ?? defaultLook);
+    setDraftLook({ ...defaultLook, ...(look || {}) });
     setDraftNickname(nickname || "");
     setDraftHomeCity(meta.homeCity);
     setDraftBio(meta.bio);
@@ -310,11 +379,18 @@ export default function ProfilePage({
   function randomizeLook() {
     const next = { ...draftLook };
     for (const key of Object.keys(travelerParts)) {
-      const choices = travelerParts[key];
-      const pick = choices[Math.floor(Math.random() * choices.length)];
-      next[key] = pick[0];
+      const allChoices = travelerParts[key] || [];
+      const unlocked = allChoices.filter((item) => Number(item[3] || 1) <= rpg.level);
+      const pool = unlocked.length > 0 ? unlocked : allChoices;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pick) next[key] = pick[0];
     }
     setDraftLook(next);
+  }
+
+  function applyUnlockedDraft() {
+    setDraftLook((prev) => sanitizeLookForLevel(prev, rpg.level));
+    setErrorMsg("");
   }
 
   function toggleStyle(styleId) {
@@ -325,17 +401,125 @@ export default function ProfilePage({
     });
   }
 
+  async function persistRpgUpdate(updater, feedbackBuilder) {
+    if (rpgBusy) return;
+    setRpgBusy(true);
+    setErrorMsg("");
+    try {
+      const beforeLevel = rpg.level;
+      const nextRaw = updater(rpgState);
+      const saved = await saveRpgState({
+        user,
+        supabase,
+        nextState: nextRaw,
+        updateLocalUserMeta: updateLocalUserMetadata,
+      });
+      setRpgState(saved);
+      const afterProgress = computeTravelerProgress({
+        trips,
+        savedCount: savedPlaces.length,
+        nickname,
+        sharedTripsCount,
+        rpgState: saved,
+      });
+      if (afterProgress.level > beforeLevel) {
+        setSuccessMsg(
+          isThai
+            ? `🎉 เลเวลอัปเป็น Lv.${afterProgress.level} (${afterProgress.rankTh})! ปลดล็อกไอเทมใหม่แล้ว`
+            : `🎉 Leveled up to Lv.${afterProgress.level} (${afterProgress.rankEn})! New gear unlocked.`
+        );
+      } else if (feedbackBuilder) {
+        setSuccessMsg(feedbackBuilder(afterProgress));
+      }
+    } catch {
+      setErrorMsg(
+        isThai ? "บันทึกข้อมูลความก้าวหน้าไม่สำเร็จ ลองอีกครั้ง" : "Could not save progress. Please try again."
+      );
+    } finally {
+      setRpgBusy(false);
+    }
+  }
+
+  async function handleCheckIn() {
+    const today = getTodayDateIso();
+    if (rpg.todayCheckedIn || rpgBusy) return;
+    await persistRpgUpdate(
+      (prev) => ({
+        ...prev,
+        checkInDates: Array.from(new Set([...(prev.checkInDates || []), today])),
+      }),
+      (after) =>
+        isThai
+          ? `เช็กอินรายวันสำเร็จ! รับ +40 EXP (ต่อเนื่อง ${after.streak} วัน)`
+          : `Daily check-in complete! +40 EXP (${after.streak}-day streak)`
+    );
+  }
+
+  async function handleClaimQuest(quest) {
+    if (!quest || !quest.claimable || rpgBusy) return;
+    await persistRpgUpdate(
+      (prev) => ({
+        ...prev,
+        claimedQuests: Array.from(new Set([...(prev.claimedQuests || []), quest.id])),
+      }),
+      () =>
+        isThai
+          ? `รับรางวัลภารกิจ "${quest.titleTh}" +${quest.exp} EXP เรียบร้อย!`
+          : `Quest "${quest.titleEn}" claimed! +${quest.exp} EXP`
+    );
+  }
+
+  async function handleSelectClass(classId) {
+    if (classId === rpgState.classId || rpgBusy) return;
+    const picked = TRAVELER_CLASSES.find((c) => c.id === classId);
+    await persistRpgUpdate(
+      (prev) => ({ ...prev, classId }),
+      () =>
+        picked
+          ? isThai
+            ? `เปลี่ยนสายอาชีพเป็น ${picked.icon} ${picked.nameTh} แล้ว!`
+            : `Switched class to ${picked.icon} ${picked.nameEn}!`
+          : ""
+    );
+  }
+
+  function goToAiByClass(classOverride) {
+    const cls = classOverride || rpg.activeClass;
+    const styleNames = TRAVEL_STYLES.filter((s) => meta.styles.includes(s.id))
+      .map((s) => (isThai ? s.th : s.en))
+      .join(", ");
+    const basePrompt = isThai ? cls.aiPromptTh : cls.aiPromptEn;
+    const fullPrompt = styleNames
+      ? isThai
+        ? `${basePrompt} (สไตล์ที่ชอบ: ${styleNames})`
+        : `${basePrompt} (Preferred styles: ${styleNames})`
+      : basePrompt;
+    navigate(
+      `/ai?class=${encodeURIComponent(cls.id)}&pace=${encodeURIComponent(cls.defaultPace)}&preset=${encodeURIComponent(fullPrompt)}`
+    );
+  }
+
   async function handleSaveStudio(event) {
     event.preventDefault();
     const trimmedName = draftNickname.trim() || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler");
     if (busy) return;
 
+    if (studioTab === "wardrobe" && lockedDraftItems.length > 0) {
+      setErrorMsg(
+        isThai
+          ? `คุณกำลังลองสวมไอเทมที่ยังล็อกอยู่ (${lockedDraftItems.map((x) => `${x.label} · Lv.${x.reqLv}`).join(", ")}) — เก็บ EXP เพิ่ม หรือกด "สวมเฉพาะไอเทมที่ปลดล็อกแล้ว"`
+          : `You are previewing locked gear (${lockedDraftItems.map((x) => `${x.label} · Lv.${x.reqLv}`).join(", ")}). Gain more EXP or click "Use unlocked items only".`
+      );
+      return;
+    }
+
+    const safeLook = sanitizeLookForLevel(draftLook, rpg.level);
     setBusy(true);
     setErrorMsg("");
     setSuccessMsg("");
 
     try {
-      await saveProfile({ nickname: trimmedName, look: draftLook });
+      await saveProfile({ nickname: trimmedName, look: safeLook });
       const nextMeta = {
         homeCity: draftHomeCity.trim().slice(0, 60),
         bio: draftBio.trim().slice(0, 140),
@@ -348,6 +532,7 @@ export default function ProfilePage({
 
       setMeta(nextMeta);
       setDraftNickname(trimmedName);
+      setDraftLook(safeLook);
       setStudioWalking(false);
       setStudioOpen(false);
       setSuccessMsg(
@@ -522,8 +707,11 @@ export default function ProfilePage({
         </div>
 
         <div className="nvp-passport-body">
-          {/* Interactive Character Stage */}
-          <div className="nvp-avatar-stage">
+          {/* Interactive Character Stage with Aura Backdrop & Level Pill */}
+          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
+            <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
+              Lv.{rpg.level}
+            </span>
             <TravelerArt look={activeLook} walking={heroWalking} />
             <button
               type="button"
@@ -543,8 +731,19 @@ export default function ProfilePage({
             </button>
           </div>
 
-          {/* Traveler Identity */}
+          {/* Traveler Identity + Rank & Class */}
           <div className="nvp-identity">
+            <div className="nvp-rank-row">
+              <span className="nvp-rank-badge">
+                <Trophy size={12} aria-hidden="true" />
+                {isThai ? rpg.rankTh : rpg.rankEn}
+              </span>
+              <span className="nvp-class-badge">
+                <span>{rpg.activeClass.icon}</span>
+                <span>{isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}</span>
+              </span>
+            </div>
+
             <div className="nvp-name-row">
               <h1>{displayName}</h1>
               {meta.homeCity && (
@@ -582,8 +781,8 @@ export default function ProfilePage({
                   ? "ปิดสตูดิโอแก้ไข"
                   : "Close editor"
                 : isThai
-                  ? "แต่งตัวละคร & แก้ไขโปรไฟล์"
-                  : "Customize & Edit Profile"}
+                  ? "แต่งตัวละคร & สายอาชีพ"
+                  : "Customize & Class"}
             </button>
 
             <button
@@ -596,6 +795,51 @@ export default function ProfilePage({
               {isThai ? "แก้ชื่อเล่น & สไตล์เที่ยว" : "Edit bio & travel style"}
             </button>
           </div>
+        </div>
+
+        {/* Live EXP Progress Bar + Daily Check-In */}
+        <div className="nvp-exp-strip">
+          <div className="nvp-exp-info">
+            <div className="nvp-exp-head">
+              <strong id="profile-exp-summary">
+                Lv.{rpg.level} · {rpg.totalExp.toLocaleString()} / {rpg.nextLevelExp.toLocaleString()} EXP
+              </strong>
+              <span>
+                {isThai
+                  ? `อีก ${rpg.expToNext.toLocaleString()} EXP ถึง Lv.${rpg.level + 1}`
+                  : `${rpg.expToNext.toLocaleString()} EXP to Lv.${rpg.level + 1}`}
+              </span>
+            </div>
+            <div
+              className="nvp-exp-track"
+              role="progressbar"
+              aria-valuenow={rpg.progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={isThai ? "ความคืบหน้า EXP" : "EXP progress"}
+            >
+              <div className="nvp-exp-fill" style={{ width: `${rpg.progressPct}%` }} />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="profile-checkin-btn"
+            className={`nvp-checkin-btn ${rpg.todayCheckedIn ? "is-done" : ""}`}
+            disabled={rpg.todayCheckedIn || rpgBusy}
+            onClick={handleCheckIn}
+          >
+            <Flame size={15} aria-hidden="true" />
+            <span>
+              {rpg.todayCheckedIn
+                ? isThai
+                  ? `เช็กอินวันนี้แล้ว ✓ · ต่อเนื่อง ${rpg.streak} วัน`
+                  : `Checked in ✓ · ${rpg.streak}d streak`
+                : isThai
+                  ? "เช็กอินรับ +40 EXP"
+                  : "Check in +40 EXP"}
+            </span>
+          </button>
         </div>
 
         {/* Clean 4-column Passport Metrics Strip */}
@@ -647,16 +891,24 @@ export default function ProfilePage({
         </div>
       )}
       {user && tripsError && (
-        <div className="nvp-banner is-error" role="status">
+        <div className="nvp-banner is-error nvp-banner-between" role="status">
           <span>
             {isThai
               ? "โหลดหรือบันทึกข้อมูลบัญชีไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้าใหม่"
               : "Account data could not load or save. Check your connection and reload."}
           </span>
+          <button
+            type="button"
+            className="nvp-btn-secondary"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>{isThai ? "โหลดใหม่" : "Reload"}</span>
+          </button>
         </div>
       )}
 
-      {/* ── Expandable Traveler Atelier Studio ────────────────────────────── */}
+      {/* ── Expandable 4-Tab Traveler Atelier Studio ──────────────────────── */}
       {studioOpen && (
         <section
           className="nvp-studio"
@@ -668,8 +920,8 @@ export default function ProfilePage({
               <h2>{isThai ? "สตูดิโอนักเดินทาง" : "Traveler Atelier"}</h2>
               <p>
                 {isThai
-                  ? "ตัวละครของคุณจะไปแสดงที่ไอคอนโปรไฟล์และเดินนำทางบนแผนที่ทริป"
-                  : "Your traveler appears in your profile badge and walks along your trip map."}
+                  ? "แต่งลุค ปลดล็อกไอเทมตามเลเวล เลือกสายอาชีพเพื่อรับโบนัส EXP และใช้เป็นคู่หูใน AI & แผนที่"
+                  : "Customize gear, unlock level rewards, pick a Traveler Class for EXP perks & AI presets."}
               </p>
             </div>
 
@@ -683,7 +935,29 @@ export default function ProfilePage({
                 onClick={() => setStudioTab("wardrobe")}
               >
                 <Palette size={15} aria-hidden="true" />
-                {isThai ? "แต่งตัวละคร" : "Character"}
+                {isThai ? "แต่งตัว & อุปกรณ์" : "Gear & Look"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="studio-tab-class"
+                aria-selected={studioTab === "class"}
+                className={`nvp-studio-tab ${studioTab === "class" ? "is-active" : ""}`}
+                onClick={() => setStudioTab("class")}
+              >
+                <Shield size={15} aria-hidden="true" />
+                {isThai ? "อาชีพ & ค่าพลัง" : "Class & Stats"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="studio-tab-roadmap"
+                aria-selected={studioTab === "roadmap"}
+                className={`nvp-studio-tab ${studioTab === "roadmap" ? "is-active" : ""}`}
+                onClick={() => setStudioTab("roadmap")}
+              >
+                <Award size={15} aria-hidden="true" />
+                {isThai ? "เส้นทางเลเวล" : "Level Roadmap"}
               </button>
               <button
                 type="button"
@@ -701,8 +975,12 @@ export default function ProfilePage({
 
           <div className="nvp-studio-grid">
             {/* Live Preview Stage */}
-            <div className="nvp-studio-preview">
+            <div className={`nvp-studio-preview is-aura-${draftLook.aura || "warm"}`}>
+              <span className="nvp-stage-lv">Lv.{rpg.level}</span>
               <TravelerArt look={draftLook} walking={studioWalking} />
+              <div className="nvp-preview-class-line">
+                {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
+              </div>
               <div className="nvp-preview-controls">
                 <button
                   type="button"
@@ -732,9 +1010,9 @@ export default function ProfilePage({
               </div>
             </div>
 
-            {/* Form */}
+            {/* Studio Content Form */}
             <form className="nvp-form" onSubmit={handleSaveStudio}>
-              {studioTab === "wardrobe" ? (
+              {studioTab === "wardrobe" && (
                 <div className="nvp-wardrobe-groups">
                   <div className="nvp-field">
                     <label htmlFor="profile-nickname">
@@ -752,35 +1030,162 @@ export default function ProfilePage({
                     />
                   </div>
 
+                  {lockedDraftItems.length > 0 && (
+                    <div id="studio-locked-notice" className="nvp-locked-notice" role="status">
+                      <div>
+                        <Lock size={15} aria-hidden="true" />
+                        <span>
+                          {isThai
+                            ? `ลองสวมไอเทม ${lockedDraftItems.map((x) => `${x.label} (Lv.${x.reqLv})`).join(", ")} · เก็บ EXP เพิ่มเพื่อปลดล็อกถาวร`
+                            : `Previewing locked gear: ${lockedDraftItems.map((x) => `${x.label} (Lv.${x.reqLv})`).join(", ")} — gain EXP to unlock.`}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        id="studio-use-unlocked-btn"
+                        className="nvp-btn-secondary"
+                        onClick={applyUnlockedDraft}
+                      >
+                        {isThai ? "สวมเฉพาะไอเทมที่ปลดล็อกแล้ว" : "Use unlocked items only"}
+                      </button>
+                    </div>
+                  )}
+
                   {Object.keys(travelerParts).map((partKey) => (
                     <fieldset key={partKey} className="nvp-wardrobe-group" disabled={busy}>
-                      <legend>{travelerLabels[partKey][isThai ? 0 : 1]}</legend>
+                      <legend>{(travelerLabels[partKey] || [partKey, partKey])[isThai ? 0 : 1]}</legend>
                       <div className="nvp-swatch-list">
-                        {travelerParts[partKey].map(([val, thLabel, enLabel]) => (
-                          <button
-                            key={val}
-                            type="button"
-                            className="nvp-swatch-btn"
-                            aria-pressed={draftLook[partKey] === val}
-                            onClick={() =>
-                              setDraftLook((prev) => ({ ...prev, [partKey]: val }))
-                            }
-                          >
-                            {val.startsWith("#") && (
-                              <span
-                                className="nvp-swatch-dot"
-                                style={{ background: val }}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span>{isThai ? thLabel : enLabel}</span>
-                          </button>
-                        ))}
+                        {travelerParts[partKey].map(([val, thLabel, enLabel, unlockLv = 1]) => {
+                          const unlocked = isLookItemUnlocked(partKey, val, rpg.level);
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              className={`nvp-swatch-btn ${unlocked ? "" : "is-locked"}`}
+                              aria-pressed={draftLook[partKey] === val}
+                              onClick={() =>
+                                setDraftLook((prev) => ({ ...prev, [partKey]: val }))
+                              }
+                            >
+                              {val.startsWith("#") && (
+                                <span
+                                  className="nvp-swatch-dot"
+                                  style={{ background: val }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{isThai ? thLabel : enLabel}</span>
+                              {!unlocked && (
+                                <span className="nvp-lock-tag">
+                                  <Lock size={11} aria-hidden="true" />
+                                  Lv.{unlockLv}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </fieldset>
                   ))}
                 </div>
-              ) : (
+              )}
+
+              {studioTab === "class" && (
+                <div className="nvp-class-section">
+                  <div className="nvp-class-grid">
+                    {TRAVELER_CLASSES.map((cls) => {
+                      const active = rpg.activeClass.id === cls.id;
+                      return (
+                        <button
+                          key={cls.id}
+                          type="button"
+                          id={`class-card-${cls.id}`}
+                          className={`nvp-class-card ${active ? "is-active" : ""}`}
+                          disabled={rpgBusy}
+                          onClick={() => handleSelectClass(cls.id)}
+                        >
+                          <div className="nvp-class-card-top">
+                            <span className="nvp-class-emoji">{cls.icon}</span>
+                            <div className="nvp-class-titles">
+                              <strong>{isThai ? cls.nameTh : cls.nameEn}</strong>
+                              <small>{isThai ? cls.taglineTh : cls.taglineEn}</small>
+                            </div>
+                            {active && <span className="nvp-role-pill">{isThai ? "ใช้งานอยู่" : "Active"}</span>}
+                          </div>
+                          <p className="nvp-class-perk">{isThai ? cls.perkTh : cls.perkEn}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="nvp-class-footer">
+                    <button
+                      type="button"
+                      id="studio-class-ai-btn"
+                      className="nvp-btn-secondary"
+                      onClick={() => goToAiByClass()}
+                    >
+                      <Wand2 size={15} aria-hidden="true" />
+                      <span>
+                        {isThai
+                          ? `ใช้สายอาชีพ "${rpg.activeClass.nameTh}" สร้างทริปด้วย AI →`
+                          : `Plan trip with "${rpg.activeClass.nameEn}" AI →`}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {studioTab === "roadmap" && (
+                <div className="nvp-roadmap-section">
+                  <div className="nvp-exp-breakdown">
+                    <h3>{isThai ? "แหล่งที่มาของ EXP ปัจจุบัน" : "Current EXP Breakdown"}</h3>
+                    <div className="nvp-breakdown-grid">
+                      {rpg.breakdown.map((row) => (
+                        <div key={row.id} className="nvp-breakdown-row">
+                          <span>{isThai ? row.th : row.en}</span>
+                          <strong>+{row.exp.toLocaleString()} EXP</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="nvp-roadmap-list">
+                    <h3>{isThai ? "แผนที่ปลดล็อกเลเวล 1 – 10" : "Level 1–10 Unlock Roadmap"}</h3>
+                    {unlockRoadmap.map((step) => {
+                      const reached = rpg.level >= step.level;
+                      const current = rpg.level === step.level;
+                      return (
+                        <div
+                          key={step.level}
+                          className={`nvp-roadmap-item ${reached ? "is-reached" : ""} ${current ? "is-current" : ""}`}
+                        >
+                          <div className="nvp-roadmap-head">
+                            <span className="nvp-roadmap-lv">Lv.{step.level}</span>
+                            <strong>{isThai ? step.th : step.en}</strong>
+                            <small>{step.expRequired.toLocaleString()} EXP</small>
+                          </div>
+                          {step.items.length > 0 ? (
+                            <div className="nvp-roadmap-items">
+                              {step.items.map((it) => (
+                                <span key={`${it.partKey}-${it.value}`} className="nvp-roadmap-chip">
+                                  {reached ? "✓" : "🔒"} {isThai ? `${it.categoryTh}: ${it.thLabel}` : `${it.categoryEn}: ${it.enLabel}`}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="nvp-roadmap-starter">
+                              {isThai ? "ชุดเริ่มต้นครบพร้อมออกเดินทาง" : "Starter traveler wardrobe unlocked"}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {studioTab === "identity" && (
                 <>
                   <div className="nvp-field-grid">
                     <div className="nvp-field">
@@ -870,21 +1275,23 @@ export default function ProfilePage({
                 >
                   {isThai ? "ยกเลิก" : "Cancel"}
                 </button>
-                <button
-                  type="submit"
-                  id="profile-save-btn"
-                  className="nvp-btn-primary"
-                  disabled={busy}
-                >
-                  <Check size={16} aria-hidden="true" />
-                  {busy
-                    ? isThai
-                      ? "กำลังบันทึก…"
-                      : "Saving…"
-                    : isThai
-                      ? "บันทึกโปรไฟล์"
-                      : "Save profile"}
-                </button>
+                {(studioTab === "wardrobe" || studioTab === "identity") && (
+                  <button
+                    type="submit"
+                    id="profile-save-btn"
+                    className="nvp-btn-primary"
+                    disabled={busy}
+                  >
+                    <Check size={16} aria-hidden="true" />
+                    {busy
+                      ? isThai
+                        ? "กำลังบันทึก…"
+                        : "Saving…"
+                      : isThai
+                        ? "บันทึกโปรไฟล์"
+                        : "Save profile"}
+                  </button>
+                )}
               </div>
             </form>
           </div>
@@ -982,8 +1389,103 @@ export default function ProfilePage({
 
       {/* ── Main Two-Column Content Workspace ────────────────────────────── */}
       <div className="nvp-workspace">
-        {/* Left Column: Trips & Saved Destinations */}
+        {/* Left Column: Quests & RPG Stats + Trips + Saved Destinations */}
         <div className="nvp-col">
+          {/* Traveler Quests & Class Power Card */}
+          <section className="nvp-card nvp-rpg-card" id="profile-rpg-quests" aria-labelledby="nvp-rpg-heading">
+            <div className="nvp-card-head">
+              <div className="nvp-card-head-title">
+                <span className="nvp-card-icon is-sage">
+                  <Trophy size={17} aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 id="nvp-rpg-heading">
+                    {isThai ? "ภารกิจ & ค่าพลังนักเดินทาง" : "Traveler Quests & Stats"}
+                  </h2>
+                  <p>
+                    {isThai
+                      ? `${rpg.activeClass.icon} ${rpg.activeClass.nameTh} · ${rpg.activeClass.perkTh}`
+                      : `${rpg.activeClass.icon} ${rpg.activeClass.nameEn} · ${rpg.activeClass.perkEn}`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="profile-class-ai-btn"
+                className="nvp-btn-secondary nvp-btn-compact"
+                onClick={() => goToAiByClass()}
+              >
+                <Wand2 size={14} aria-hidden="true" />
+                <span>{isThai ? "ให้ AI จัดทริปตามสายอาชีพ →" : "AI trip by class →"}</span>
+              </button>
+            </div>
+
+            {/* 4 RPG Stat Bars */}
+            <div className="nvp-stats4-grid">
+              {[
+                { key: "planning", th: "วางแผน", en: "Planning", val: rpg.stats4.planning, color: "#2b5264" },
+                { key: "foodie", th: "สายกิน", en: "Foodie", val: rpg.stats4.foodie, color: "#f37549" },
+                { key: "explorer", th: "สำรวจ", en: "Explorer", val: rpg.stats4.explorer, color: "#748c56" },
+                { key: "budget", th: "คุมงบ", en: "Budget", val: rpg.stats4.budget, color: "#c99a3a" },
+              ].map((st) => (
+                <div key={st.key} className="nvp-stat4-cell">
+                  <div className="nvp-stat4-head">
+                    <span>{isThai ? st.th : st.en}</span>
+                    <strong>{st.val}</strong>
+                  </div>
+                  <div className="nvp-stat4-track">
+                    <div
+                      className="nvp-stat4-fill"
+                      style={{ width: `${st.val}%`, background: st.color }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Milestone Quests */}
+            <div className="nvp-quest-list">
+              {rpg.quests.map((q) => (
+                <div
+                  key={q.id}
+                  className={`nvp-quest-row ${q.claimed ? "is-claimed" : q.claimable ? "is-claimable" : ""}`}
+                >
+                  <div className="nvp-quest-info">
+                    <div className="nvp-quest-title-row">
+                      <strong>{isThai ? q.titleTh : q.titleEn}</strong>
+                      <span className="nvp-quest-exp">+{q.exp} EXP</span>
+                    </div>
+                    <small>{isThai ? q.descTh : q.descEn}</small>
+                  </div>
+
+                  <div className="nvp-quest-action">
+                    {q.claimed ? (
+                      <span className="nvp-quest-done">
+                        <Check size={13} aria-hidden="true" />
+                        {isThai ? "รับแล้ว" : "Claimed"}
+                      </span>
+                    ) : q.claimable ? (
+                      <button
+                        type="button"
+                        id={`quest-claim-${q.id}`}
+                        className="nvp-quest-claim-btn"
+                        disabled={rpgBusy}
+                        onClick={() => handleClaimQuest(q)}
+                      >
+                        {isThai ? `รับ +${q.exp} EXP` : `Claim +${q.exp}`}
+                      </button>
+                    ) : (
+                      <span className="nvp-quest-progress">
+                        {q.progress}/{q.target}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {/* My Trips Card */}
           <section className="nvp-card" aria-labelledby="nvp-trips-heading">
             <div className="nvp-card-head">

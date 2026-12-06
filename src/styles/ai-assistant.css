@@ -505,11 +505,121 @@
   font-weight: 600;
 }
 
+/* ── Traveler RPG Companion Bar in AI Hero ───────────────────────────────── */
+.nvai-buddy-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.nvai-buddy-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.nvai-buddy-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff4e8;
+  border: 1.5px solid rgba(243, 117, 73, 0.6);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+
+.nvai-buddy-avatar .traveler-art {
+  width: 34px;
+  height: 34px;
+}
+
+.nvai-buddy-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nvai-buddy-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nvai-buddy-top strong {
+  font-size: 13px;
+  font-weight: 760;
+  color: #ffffff;
+}
+
+.nvai-buddy-lv {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f37549;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.nvai-buddy-class {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #eef6f8;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.nvai-buddy-meta small {
+  font-size: 11.5px;
+  color: #c2d7de;
+  line-height: 1.35;
+}
+
+.nvai-buddy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 159, 122, 0.55);
+  background: rgba(243, 117, 73, 0.22);
+  color: #ffe7dc;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.nvai-buddy-btn:hover {
+  background: rgba(243, 117, 73, 0.36);
+  transform: translateY(-1px);
+}
+
 @media (max-width: 600px) {
   .nvai-msg {
     max-width: 96%;
   }
   .nvai-tabs {
     width: 100%;
+  }
+  .nvai-buddy-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nvai-buddy-btn {
+    justify-content: center;
   }
 }

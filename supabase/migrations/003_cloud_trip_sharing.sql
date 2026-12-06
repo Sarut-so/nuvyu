@@ -79,3 +79,5 @@ create policy "Editors can update shared trips"
         and m.role = 'editor'
     )
   );
+
+grant select, insert, update, delete on table public.trip_members to authenticated, service_role;

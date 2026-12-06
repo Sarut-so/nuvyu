@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Calendar,
   Check,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   Users,
   Wallet,
+  Wand2,
 } from "lucide-react";
 import {
   chatWithAi,
@@ -21,6 +22,12 @@ import {
   generateTripWithAi,
   getAiStatus,
 } from "../data/aiPlanner.js";
+import { getAppStorage } from "../data/safeStorage.js";
+import {
+  computeTravelerProgress,
+  loadRpgState,
+  subscribeRpgState,
+} from "../data/travelerRpg.js";
 
 const INSPIRATION_PROMPTS = [
   {
@@ -79,20 +86,35 @@ function renderBoldText(text) {
   );
 }
 
-export default function AiAssistantPage({ trips = [], saveTrip, locale = "th" }) {
+export default function AiAssistantPage({
+  trips = [],
+  saveTrip,
+  locale = "th",
+  user = null,
+  look = null,
+  nickname = "",
+  TravelerArt = null,
+  savedKey = "",
+}) {
   const isThai = locale === "th";
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const initialPreset = searchParams.get("preset") || "";
+  const rawPace = searchParams.get("pace") || "";
+  const initialPace = ["relaxed", "balanced", "packed"].includes(rawPace) ? rawPace : "balanced";
 
   const [mode, setMode] = useState("generate"); // 'generate' | 'chat'
   const [aiStatus, setAiStatus] = useState({ provider: "smart-engine", model: "nuvyu-smart-planner" });
+  const [rpgState, setRpgState] = useState(() => loadRpgState(user));
 
   // Generator state
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(initialPreset);
   const [days, setDays] = useState("5");
   const [travelers, setTravelers] = useState("2");
   const [budget, setBudget] = useState("");
   const [currency, setCurrency] = useState("THB");
-  const [pace, setPace] = useState("balanced");
+  const [pace, setPace] = useState(initialPace);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState("");
   const [generatedResult, setGeneratedResult] = useState(null);
@@ -121,6 +143,25 @@ export default function AiAssistantPage({ trips = [], saveTrip, locale = "th" })
   }, []);
 
   useEffect(() => {
+    setRpgState(loadRpgState(user));
+    return subscribeRpgState(() => {
+      setRpgState(loadRpgState(user));
+    });
+  }, [user?.id, user?.user_metadata?.nuvyu_rpg]);
+
+  useEffect(() => {
+    const p = searchParams.get("preset");
+    const spPace = searchParams.get("pace");
+    if (p) {
+      setPrompt(p);
+      setMode("generate");
+    }
+    if (spPace && ["relaxed", "balanced", "packed"].includes(spPace)) {
+      setPace(spPace);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (!selectedTripId && trips.length > 0) {
       setSelectedTripId(trips[0].id);
     }
@@ -129,6 +170,27 @@ export default function AiAssistantPage({ trips = [], saveTrip, locale = "th" })
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, chatLoading]);
+
+  const savedCount = useMemo(() => {
+    if (!savedKey) return 0;
+    try {
+      const parsed = JSON.parse(getAppStorage().getItem(savedKey) || "[]");
+      return Array.isArray(parsed) ? parsed.length : 0;
+    } catch {
+      return 0;
+    }
+  }, [savedKey]);
+
+  const rpg = useMemo(
+    () =>
+      computeTravelerProgress({
+        trips,
+        savedCount,
+        nickname,
+        rpgState,
+      }),
+    [trips, savedCount, nickname, rpgState]
+  );
 
   const activeTrip = trips.find((t) => t.id === selectedTripId) || null;
 
@@ -288,6 +350,43 @@ export default function AiAssistantPage({ trips = [], saveTrip, locale = "th" })
               ? "พิมพ์จุดหมายและสไตล์ที่ชอบให้ AI จัดตารางเที่ยวรายวัน + รายการเตรียมตัว + งบประมาณครบจบในคลิกเดียว หรือปรึกษาและเติมจุดแวะเข้าทริปเดิมของคุณ"
               : "Describe your dream trip to generate a complete itinerary, checklist, and budget in one click — or chat to optimize your existing trips."}
           </p>
+        </div>
+
+        {/* Traveler RPG Companion Bar */}
+        <div className="nvai-buddy-bar" id="ai-traveler-companion">
+          <div className="nvai-buddy-left">
+            {TravelerArt && (
+              <span className="nvai-buddy-avatar">
+                <TravelerArt face look={look || undefined} />
+              </span>
+            )}
+            <div className="nvai-buddy-meta">
+              <div className="nvai-buddy-top">
+                <strong>{nickname || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler")}</strong>
+                <span className="nvai-buddy-lv">Lv.{rpg.level}</span>
+                <span className="nvai-buddy-class">
+                  {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
+                </span>
+              </div>
+              <small>
+                {isThai ? rpg.activeClass.perkTh : rpg.activeClass.perkEn}
+              </small>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="ai-apply-class-preset-btn"
+            className="nvai-buddy-btn"
+            onClick={() => {
+              setMode("generate");
+              setPrompt(isThai ? rpg.activeClass.aiPromptTh : rpg.activeClass.aiPromptEn);
+              setPace(rpg.activeClass.defaultPace);
+            }}
+          >
+            <Wand2 size={14} aria-hidden="true" />
+            <span>{isThai ? "ใช้พรีเซ็ตสายอาชีพ" : "Use class preset"}</span>
+          </button>
         </div>
 
         <div className="nvai-tabs" role="tablist">
