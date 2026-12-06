@@ -466,7 +466,7 @@ export default function ProfilePage({
             ) : (
               <Link to={loginPath} id="profile-signin-link" className="nvp-btn-secondary">
                 <LogIn size={14} aria-hidden="true" />
-                {isThai ? "เข้าสู่ระบบด้วยอีเมล" : "Sign in with email"}
+                {isThai ? "เข้าสู่ระบบ" : "Sign in"}
               </Link>
             )}
           </div>

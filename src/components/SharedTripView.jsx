@@ -178,7 +178,7 @@ export default function SharedTripView({
                 className="nvc-btn-outline"
               >
                 <LogIn size={15} aria-hidden="true" />
-                <span>{isThai ? "เข้าสู่ระบบด้วยอีเมล" : "Sign in with email"}</span>
+                <span>{isThai ? "เข้าสู่ระบบ" : "Sign in"}</span>
               </Link>
             )}
 
