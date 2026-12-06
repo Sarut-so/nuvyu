@@ -718,3 +718,158 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Travel Club Login Hero Band & Shared Trip Polish ─────────────────────── */
+.nva-login-shell {
+  background: var(--tc-paper, #f7f6f2);
+}
+
+.nva-login-card {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--tc-line, #dedfd4);
+  background: var(--tc-surface, #fffefb);
+  box-shadow: 0 18px 42px rgba(20, 43, 53, 0.1);
+  gap: 0;
+}
+
+.nva-login-hero {
+  position: relative;
+  background: var(--tc-ink, #142b35);
+  color: #ffffff;
+  padding: clamp(20px, 3.8vw, 28px) clamp(20px, 4vw, 30px) 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  isolation: isolate;
+  border-bottom: 1.5px dashed rgba(252, 243, 223, 0.25);
+}
+
+.nva-login-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.13;
+  background-image: radial-gradient(#e9dfc9 0.65px, transparent 0.65px);
+  background-size: 6px 6px;
+  pointer-events: none;
+}
+
+.nva-login-hero::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  top: -28px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--tc-coral, #f37549);
+  opacity: 0.88;
+  z-index: -1;
+}
+
+.nva-login-hero .nva-back-link {
+  color: #e6dfd0;
+  font-size: 12.5px;
+}
+
+.nva-login-hero .nva-back-link:hover {
+  color: #ffffff;
+}
+
+.nva-login-hero .nva-mode-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e9f1e9;
+}
+
+.nva-login-hero .nva-mode-pill.is-cloud {
+  background: rgba(231, 238, 228, 0.18);
+  border-color: rgba(190, 224, 178, 0.45);
+  color: #e4f3dd;
+}
+
+.nva-login-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #d0ddd9;
+  margin-top: 2px;
+}
+
+.nva-login-kicker i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tc-coral-soft, #ff946c);
+  display: inline-block;
+}
+
+.nva-login-hero h1 {
+  font-family: var(--tc-font-serif, Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 46px);
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  color: var(--tc-cream, #fff9e9);
+  margin: 0;
+}
+
+.nva-login-subhead {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e4e9e6;
+  margin-top: 6px;
+}
+
+.nva-login-hero p {
+  color: #cfd8d4;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.nva-login-body {
+  padding: clamp(20px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--tc-surface, #fffefb);
+}
+
+.nva-login-body .nva-auth-tabs {
+  background: var(--tc-ticket, #fcf3df);
+  border: 1px dashed var(--tc-ticket-line, #d4c8ae);
+}
+
+.nva-login-body .nva-submit-btn {
+  border-radius: 999px;
+}
+
+.nva-login-body .nva-google-btn,
+.nva-login-body .nva-line-btn {
+  border-radius: 999px;
+}
+
+.nvc-shared-banner-wrap {
+  width: min(100%, 1220px);
+}
+
+.nvc-shared-banner {
+  border-radius: 20px;
+  border: 1px solid var(--tc-line, #dedfd4);
+  background: var(--tc-ticket, #fcf3df);
+  box-shadow: none;
+}
+
+.nvc-shared-banner .nvc-btn-dark,
+.nvc-shared-banner .nvc-btn-outline {
+  border-radius: 999px;
+}
+

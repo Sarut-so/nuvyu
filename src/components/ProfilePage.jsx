@@ -47,6 +47,7 @@ import {
   saveRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
+import { TravelClubTopline } from "./TravelClubHero.jsx";
 import "../styles/profile.css";
 
 const TRAVEL_STYLES = [
@@ -655,30 +656,14 @@ export default function ProfilePage({
 
   return (
     <main className="nvp-page" id="profile-page-root">
-      {/* ── Traveler Passport Hero ────────────────────────────────────────── */}
-      <section className="nvp-passport" aria-label={t("profile")}>
-        {/* Subtle compass watermark */}
-        <svg
-          className="nvp-passport-watermark"
-          viewBox="0 0 200 200"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="100" cy="100" r="84" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 6" />
-          <circle cx="100" cy="100" r="62" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M100 18v164M18 100h164" stroke="currentColor" strokeWidth="1" />
-          <polygon points="100,46 112,100 100,154 88,100" stroke="currentColor" strokeWidth="1.5" fill="none" />
-        </svg>
-
-        <div className="nvp-passport-top">
-          <div className="nvp-kicker">
-            <span className="nvp-kicker-dot" aria-hidden="true" />
-            <span>NUVYU TRAVELER PASSPORT</span>
-          </div>
-
+      <TravelClubTopline
+        backTo="/"
+        backLabel={isThai ? "หน้าหลัก" : "Home"}
+        brandLabel="TRAVEL CLUB"
+        rightSlot={
           <div className="nvp-passport-top-right">
             <span className={`nvp-status-pill ${user ? "is-cloud" : ""}`}>
-              {cloud ? <Cloud size={14} aria-hidden="true" /> : <HardDrive size={14} aria-hidden="true" />}
+              {cloud ? <Cloud size={13} aria-hidden="true" /> : <HardDrive size={13} aria-hidden="true" />}
               {user
                 ? user.email
                 : isThai
@@ -690,7 +675,7 @@ export default function ProfilePage({
               <button
                 type="button"
                 id="profile-signout-btn"
-                className="nvp-btn-ghost"
+                className="trip-button"
                 onClick={handleSignOut}
                 disabled={busy}
               >
@@ -698,54 +683,76 @@ export default function ProfilePage({
                 {isThai ? "ออกจากระบบ" : "Sign out"}
               </button>
             ) : (
-              <Link to={loginPath} id="profile-signin-link" className="nvp-btn-secondary">
+              <Link to={loginPath} id="profile-signin-link" className="trip-button">
                 <LogIn size={14} aria-hidden="true" />
                 {isThai ? "เข้าสู่ระบบ" : "Sign in"}
               </Link>
             )}
           </div>
+        }
+      />
+
+      {/* ── Travel Club Dark-Teal Passport Hero ──────────────────────────── */}
+      <section className="nvp-passport" aria-label={t("profile")}>
+        <div className="nvp-passport-top">
+          <div className="nvp-kicker">
+            <span className="nvp-kicker-dot" aria-hidden="true" />
+            <span>{isThai ? "สมุดพาสปอร์ตนักเดินทาง" : "NUVYU TRAVELER PASSPORT"}</span>
+          </div>
+
+          <div className="nvp-rank-row">
+            <span className="nvp-rank-badge">
+              <Trophy size={12} aria-hidden="true" />
+              {isThai ? rpg.rankTh : rpg.rankEn}
+            </span>
+            <span className="nvp-class-badge">
+              <span>{rpg.activeClass.icon}</span>
+              <span>{isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}</span>
+            </span>
+          </div>
         </div>
 
         <div className="nvp-passport-body">
-          {/* Interactive Character Stage with Aura Backdrop & Level Pill */}
-          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
-            <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
-              Lv.{rpg.level}
-            </span>
-            <TravelerArt look={activeLook} walking={heroWalking} />
-            <button
-              type="button"
-              id="profile-hero-walk-toggle"
-              className="nvp-walk-pill"
-              aria-pressed={heroWalking}
-              onClick={() => setHeroWalking((w) => !w)}
-            >
-              <Footprints size={12} aria-hidden="true" />
-              {heroWalking
-                ? isThai
-                  ? "หยุดเดิน"
-                  : "Stop"
-                : isThai
-                  ? "ลองเดิน"
-                  : "Walk"}
-            </button>
+          {/* Polaroid Character Stage with Sun Backdrop & Level Pill */}
+          <div className="nvp-polaroid-wrap">
+            <div className="nvp-passport-sun" aria-hidden="true" />
+            <div className="nvp-polaroid-frame">
+              <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
+                <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
+                  Lv.{rpg.level}
+                </span>
+                <TravelerArt look={activeLook} walking={heroWalking} />
+                <button
+                  type="button"
+                  id="profile-hero-walk-toggle"
+                  className="nvp-walk-pill"
+                  aria-pressed={heroWalking}
+                  onClick={() => setHeroWalking((w) => !w)}
+                >
+                  <Footprints size={12} aria-hidden="true" />
+                  {heroWalking
+                    ? isThai
+                      ? "หยุดเดิน"
+                      : "Stop"
+                    : isThai
+                      ? "ลองเดิน"
+                      : "Walk"}
+                </button>
+              </div>
+              <span className="nvp-polaroid-caption">PASSPORT · TRAVEL CLUB</span>
+            </div>
           </div>
 
-          {/* Traveler Identity + Rank & Class */}
+          {/* Traveler Identity Details */}
           <div className="nvp-identity">
-            <div className="nvp-rank-row">
-              <span className="nvp-rank-badge">
-                <Trophy size={12} aria-hidden="true" />
-                {isThai ? rpg.rankTh : rpg.rankEn}
-              </span>
-              <span className="nvp-class-badge">
-                <span>{rpg.activeClass.icon}</span>
-                <span>{isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}</span>
-              </span>
+            <div className="tc-eyebrow">
+              <span>MEMBER PASSPORT · LV.{rpg.level}</span>
             </div>
-
             <div className="nvp-name-row">
-              <h1>{displayName}</h1>
+              <h1>
+                {displayName}
+                <span className="tc-title-dot">.</span>
+              </h1>
               {meta.homeCity && (
                 <span className="nvp-home-base">
                   <MapPin size={14} aria-hidden="true" />
@@ -797,68 +804,71 @@ export default function ProfilePage({
           </div>
         </div>
 
-        {/* Live EXP Progress Bar + Daily Check-In */}
-        <div className="nvp-exp-strip">
-          <div className="nvp-exp-info">
-            <div className="nvp-exp-head">
-              <strong id="profile-exp-summary">
-                Lv.{rpg.level} · {rpg.totalExp.toLocaleString()} / {rpg.nextLevelExp.toLocaleString()} EXP
-              </strong>
-              <span>
-                {isThai
-                  ? `อีก ${rpg.expToNext.toLocaleString()} EXP ถึง Lv.${rpg.level + 1}`
-                  : `${rpg.expToNext.toLocaleString()} EXP to Lv.${rpg.level + 1}`}
-              </span>
+        {/* Perforated Cream Boarding-Pass EXP + Check-In + Metrics Strip */}
+        <div className="nvp-boarding-pass">
+          <div className="nvp-boarding-main">
+            <div className="nvp-exp-info">
+              <div className="nvp-exp-head">
+                <strong id="profile-exp-summary">
+                  Lv.{rpg.level} · {rpg.totalExp.toLocaleString()} / {rpg.nextLevelExp.toLocaleString()} EXP
+                </strong>
+                <span>
+                  {isThai
+                    ? `อีก ${rpg.expToNext.toLocaleString()} EXP ถึง Lv.${rpg.level + 1}`
+                    : `${rpg.expToNext.toLocaleString()} EXP to Lv.${rpg.level + 1}`}
+                </span>
+              </div>
+              <div
+                className="nvp-exp-track"
+                role="progressbar"
+                aria-valuenow={rpg.progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={isThai ? "ความคืบหน้า EXP" : "EXP progress"}
+              >
+                <div className="nvp-exp-fill" style={{ width: `${rpg.progressPct}%` }} />
+              </div>
             </div>
-            <div
-              className="nvp-exp-track"
-              role="progressbar"
-              aria-valuenow={rpg.progressPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={isThai ? "ความคืบหน้า EXP" : "EXP progress"}
+
+            <div className="nvp-passport-footer">
+              <div className="nvp-stat-cell">
+                <span className="nvp-stat-value">{stats.tripCount}</span>
+                <span className="nvp-stat-label">{isThai ? "ทริปทั้งหมด" : "Trips planned"}</span>
+              </div>
+              <div className="nvp-stat-cell">
+                <span className="nvp-stat-value">{stats.totalDays}</span>
+                <span className="nvp-stat-label">{isThai ? "วันเดินทางรวม" : "Travel days"}</span>
+              </div>
+              <div className="nvp-stat-cell">
+                <span className="nvp-stat-value">{stats.totalStops}</span>
+                <span className="nvp-stat-label">{isThai ? "จุดหมายในแผน" : "Planned stops"}</span>
+              </div>
+              <div className="nvp-stat-cell">
+                <span className="nvp-stat-value">{stats.savedCount}</span>
+                <span className="nvp-stat-label">{isThai ? "สถานที่ที่บันทึก" : "Saved places"}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="nvp-boarding-stub">
+            <button
+              type="button"
+              id="profile-checkin-btn"
+              className={`nvp-checkin-btn ${rpg.todayCheckedIn ? "is-done" : ""}`}
+              disabled={rpg.todayCheckedIn || rpgBusy}
+              onClick={handleCheckIn}
             >
-              <div className="nvp-exp-fill" style={{ width: `${rpg.progressPct}%` }} />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            id="profile-checkin-btn"
-            className={`nvp-checkin-btn ${rpg.todayCheckedIn ? "is-done" : ""}`}
-            disabled={rpg.todayCheckedIn || rpgBusy}
-            onClick={handleCheckIn}
-          >
-            <Flame size={15} aria-hidden="true" />
-            <span>
-              {rpg.todayCheckedIn
-                ? isThai
-                  ? `เช็กอินวันนี้แล้ว ✓ · ต่อเนื่อง ${rpg.streak} วัน`
-                  : `Checked in ✓ · ${rpg.streak}d streak`
-                : isThai
-                  ? "เช็กอินรับ +40 EXP"
-                  : "Check in +40 EXP"}
-            </span>
-          </button>
-        </div>
-
-        {/* Clean 4-column Passport Metrics Strip */}
-        <div className="nvp-passport-footer">
-          <div className="nvp-stat-cell">
-            <span className="nvp-stat-value">{stats.tripCount}</span>
-            <span className="nvp-stat-label">{isThai ? "ทริปทั้งหมด" : "Trips planned"}</span>
-          </div>
-          <div className="nvp-stat-cell">
-            <span className="nvp-stat-value">{stats.totalDays}</span>
-            <span className="nvp-stat-label">{isThai ? "วันเดินทางรวม" : "Travel days"}</span>
-          </div>
-          <div className="nvp-stat-cell">
-            <span className="nvp-stat-value">{stats.totalStops}</span>
-            <span className="nvp-stat-label">{isThai ? "จุดหมายในแผน" : "Planned stops"}</span>
-          </div>
-          <div className="nvp-stat-cell">
-            <span className="nvp-stat-value">{stats.savedCount}</span>
-            <span className="nvp-stat-label">{isThai ? "สถานที่ที่บันทึก" : "Saved places"}</span>
+              <Flame size={15} aria-hidden="true" />
+              <span>
+                {rpg.todayCheckedIn
+                  ? isThai
+                    ? `เช็กอินวันนี้แล้ว ✓ · ต่อเนื่อง ${rpg.streak} วัน`
+                    : `Checked in ✓ · ${rpg.streak}d streak`
+                  : isThai
+                    ? "เช็กอินรับ +40 EXP"
+                    : "Check in +40 EXP"}
+              </span>
+            </button>
           </div>
         </div>
 

@@ -115,7 +115,7 @@ export default function SharedTripView({
   if (state.status === "error" || !state.data) {
     return (
       <main className="page coming">
-        <span className="overline">NUVYU · SHARED TRIP</span>
+        <span className="overline">NUVYU · TRAVEL CLUB</span>
         <h1>{isThai ? "เปิดลิงก์ทริปไม่สำเร็จ" : "Could not open shared trip"}</h1>
         <p>{state.error}</p>
         <Link to="/trips" className="primary">

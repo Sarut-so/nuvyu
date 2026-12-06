@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Calendar,
   Check,
@@ -8,6 +8,7 @@ import {
   Loader2,
   MapPin,
   MessageSquare,
+  Plane,
   Plus,
   Send,
   Sparkles,
@@ -15,6 +16,7 @@ import {
   Wallet,
   Wand2,
 } from "lucide-react";
+import { TravelClubTopline } from "./TravelClubHero.jsx";
 import {
   chatWithAi,
   createSanitizedActivity,
@@ -324,11 +326,22 @@ export default function AiAssistantPage({
 
   return (
     <main className="nvai-page" id="ai-assistant-page">
-      {/* Hero Banner */}
+      <TravelClubTopline
+        backTo="/"
+        backLabel={isThai ? "หน้าหลัก" : "Home"}
+        brandLabel="TRAVEL CLUB"
+        rightSlot={
+          <Link to="/trips" className="trip-button">
+            <span>{isThai ? "ทริปของฉัน" : "My Trips"}</span>
+          </Link>
+        }
+      />
+
+      {/* Travel Club Cover Banner + Boarding-Pass Companion */}
       <section className="nvai-hero">
         <div className="nvai-hero-top">
           <span className="nvai-kicker">
-            <Sparkles size={15} aria-hidden="true" />
+            <i className="nvai-kicker-dot" aria-hidden="true" />
             <span>NUVYU AI · TRAVEL CONCIERGE</span>
           </span>
           <span className={`nvai-status-pill ${aiStatus.provider === "openai" ? "is-gpt" : ""}`}>
@@ -343,16 +356,41 @@ export default function AiAssistantPage({
           </span>
         </div>
 
-        <div>
-          <h1>{isThai ? "ผู้ช่วย AI วางแผนทริป" : "AI Trip Assistant"}</h1>
-          <p>
-            {isThai
-              ? "พิมพ์จุดหมายและสไตล์ที่ชอบให้ AI จัดตารางเที่ยวรายวัน + รายการเตรียมตัว + งบประมาณครบจบในคลิกเดียว หรือปรึกษาและเติมจุดแวะเข้าทริปเดิมของคุณ"
-              : "Describe your dream trip to generate a complete itinerary, checklist, and budget in one click — or chat to optimize your existing trips."}
-          </p>
+        <div className="nvai-hero-body">
+          <div className="nvai-hero-copy">
+            <div className="nvai-eyebrow">
+              <Sparkles size={12} aria-hidden="true" />
+              <span>SMART ITINERARY</span>
+            </div>
+            <h1>
+              Concierge<span className="tc-title-dot">.</span>
+            </h1>
+            <div className="nvai-code-line">
+              {isThai ? "ผู้ช่วย AI วางแผนทริป" : "AI Trip Assistant"}
+            </div>
+            <p>
+              {isThai
+                ? "พิมพ์จุดหมายและสไตล์ที่ชอบให้ AI จัดตารางเที่ยวรายวัน + รายการเตรียมตัว + งบประมาณครบจบในคลิกเดียว หรือปรึกษาและเติมจุดแวะเข้าทริปเดิมของคุณ"
+                : "Describe your dream trip to generate a complete itinerary, checklist, and budget in one click — or chat to optimize your existing trips."}
+            </p>
+          </div>
+
+          <div className="nvai-art" aria-hidden="true">
+            <div className="tc-vignette">
+              <div className="tc-sun" />
+              <div className="tc-orbit" />
+              <div className="tc-stamp">
+                <div className="tc-stamp-media nvai-stamp-card">
+                  <Sparkles size={28} />
+                </div>
+                <span>AI CONCIERGE</span>
+              </div>
+              <Plane size={20} className="tc-plane" />
+            </div>
+          </div>
         </div>
 
-        {/* Traveler RPG Companion Bar */}
+        {/* Boarding-Pass Traveler RPG Companion Ticket */}
         <div className="nvai-buddy-bar" id="ai-traveler-companion">
           <div className="nvai-buddy-left">
             {TravelerArt && (
@@ -363,7 +401,6 @@ export default function AiAssistantPage({
             <div className="nvai-buddy-meta">
               <div className="nvai-buddy-top">
                 <strong>{nickname || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler")}</strong>
-                <span className="nvai-buddy-lv">Lv.{rpg.level}</span>
                 <span className="nvai-buddy-class">
                   {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
                 </span>
@@ -374,46 +411,52 @@ export default function AiAssistantPage({
             </div>
           </div>
 
-          <button
-            type="button"
-            id="ai-apply-class-preset-btn"
-            className="nvai-buddy-btn"
-            onClick={() => {
-              setMode("generate");
-              setPrompt(isThai ? rpg.activeClass.aiPromptTh : rpg.activeClass.aiPromptEn);
-              setPace(rpg.activeClass.defaultPace);
-            }}
-          >
-            <Wand2 size={14} aria-hidden="true" />
-            <span>{isThai ? "ใช้พรีเซ็ตสายอาชีพ" : "Use class preset"}</span>
-          </button>
-        </div>
-
-        <div className="nvai-tabs" role="tablist">
-          <button
-            type="button"
-            id="ai-tab-generate"
-            role="tab"
-            aria-selected={mode === "generate"}
-            className={`nvai-tab ${mode === "generate" ? "is-active" : ""}`}
-            onClick={() => setMode("generate")}
-          >
-            <Compass size={16} aria-hidden="true" />
-            <span>{isThai ? "สร้างทริปด้วย AI" : "Generate Trip"}</span>
-          </button>
-          <button
-            type="button"
-            id="ai-tab-chat"
-            role="tab"
-            aria-selected={mode === "chat"}
-            className={`nvai-tab ${mode === "chat" ? "is-active" : ""}`}
-            onClick={() => setMode("chat")}
-          >
-            <MessageSquare size={16} aria-hidden="true" />
-            <span>{isThai ? "แชทปรับทริปเดิม" : "Trip Copilot Chat"}</span>
-          </button>
+          <div className="nvai-buddy-stub">
+            <div className="nvai-buddy-lv-wrap">
+              <span className="nvai-buddy-lv">Lv.{rpg.level}</span>
+            </div>
+            <button
+              type="button"
+              id="ai-apply-class-preset-btn"
+              className="nvai-buddy-btn"
+              onClick={() => {
+                setMode("generate");
+                setPrompt(isThai ? rpg.activeClass.aiPromptTh : rpg.activeClass.aiPromptEn);
+                setPace(rpg.activeClass.defaultPace);
+              }}
+            >
+              <Wand2 size={14} aria-hidden="true" />
+              <span>{isThai ? "ใช้พรีเซ็ตสายอาชีพ" : "Use class preset"}</span>
+            </button>
+          </div>
         </div>
       </section>
+
+      {/* Editorial Coral-Underlined Tabs matching Trip Detail */}
+      <div className="nvai-tabs" role="tablist">
+        <button
+          type="button"
+          id="ai-tab-generate"
+          role="tab"
+          aria-selected={mode === "generate"}
+          className={`nvai-tab ${mode === "generate" ? "is-active" : ""}`}
+          onClick={() => setMode("generate")}
+        >
+          <Compass size={16} aria-hidden="true" />
+          <span>{isThai ? "สร้างทริปด้วย AI" : "Generate Trip"}</span>
+        </button>
+        <button
+          type="button"
+          id="ai-tab-chat"
+          role="tab"
+          aria-selected={mode === "chat"}
+          className={`nvai-tab ${mode === "chat" ? "is-active" : ""}`}
+          onClick={() => setMode("chat")}
+        >
+          <MessageSquare size={16} aria-hidden="true" />
+          <span>{isThai ? "แชทปรับทริปเดิม" : "Trip Copilot Chat"}</span>
+        </button>
+      </div>
 
       {/* TAB 1: GENERATE COMPLETE TRIP */}
       {mode === "generate" && (

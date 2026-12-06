@@ -304,39 +304,56 @@ export default function LoginPage({
   return (
     <main className="nva-login-shell">
       <div className="nva-login-card">
-        <div className="nva-login-top">
-          <Link to="/profile" className="nva-back-link">
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>{isThai ? "กลับหน้าโปรไฟล์" : "Back to Profile"}</span>
-          </Link>
+        <div className="nva-login-hero">
+          <div className="nva-login-top">
+            <Link to="/profile" className="nva-back-link">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>{isThai ? "กลับหน้าโปรไฟล์" : "Back to Profile"}</span>
+            </Link>
 
-          <span className={`nva-mode-pill ${supabase ? "is-cloud" : ""}`}>
-            {supabase ? <Cloud size={13} aria-hidden="true" /> : <HardDrive size={13} aria-hidden="true" />}
-            {supabase
-              ? isThai
-                ? "ซิงก์บนคลาวด์"
-                : "Cloud Sync"
-              : isThai
-                ? "แยกแผนตามอีเมล"
-                : "Per-Email Space"}
-          </span>
-        </div>
+            <span className={`nva-mode-pill ${supabase ? "is-cloud" : ""}`}>
+              {supabase ? <Cloud size={13} aria-hidden="true" /> : <HardDrive size={13} aria-hidden="true" />}
+              {supabase
+                ? isThai
+                  ? "ซิงก์บนคลาวด์"
+                  : "Cloud Sync"
+                : isThai
+                  ? "แยกแผนตามอีเมล"
+                  : "Per-Email Space"}
+            </span>
+          </div>
 
-        <div className="nva-login-brand">
-          <span className="nva-login-logo" aria-hidden="true">
-            <Plane size={20} />
-          </span>
-          <div>
-            <h1>{isSignUp ? (isThai ? "สร้างบัญชี Nuvyu" : "Create Nuvyu account") : isThai ? "เข้าสู่ระบบ Nuvyu" : "Sign in to Nuvyu"}</h1>
-            <p>
-              {isThai
-                ? "จำแผนการเดินทาง โปรไฟล์ และทริปที่แชร์ร่วมกันแยกตามอีเมลของคุณ"
-                : "Keep your trip plans, traveler profile, and shared trips organized by email."}
-            </p>
+          <div className="nva-login-kicker">
+            <i aria-hidden="true" />
+            <span>NUVYU · TRAVEL CLUB</span>
+          </div>
+
+          <div className="nva-login-brand">
+            <div>
+              <h1>
+                {isSignUp ? "Join Club" : "Welcome"}
+                <span className="tc-title-dot">.</span>
+              </h1>
+              <div className="nva-login-subhead">
+                {isSignUp
+                  ? isThai
+                    ? "สร้างบัญชี Nuvyu"
+                    : "Create Nuvyu account"
+                  : isThai
+                    ? "เข้าสู่ระบบ Nuvyu"
+                    : "Sign in to Nuvyu"}
+              </div>
+              <p>
+                {isThai
+                  ? "จำแผนการเดินทาง โปรไฟล์ และทริปที่แชร์ร่วมกันแยกตามอีเมลของคุณ"
+                  : "Keep your trip plans, traveler profile, and shared trips organized by email."}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="nva-auth-tabs" role="tablist">
+        <div className="nva-login-body">
+          <div className="nva-auth-tabs" role="tablist">
           <button
             type="button"
             role="tab"
@@ -578,15 +595,16 @@ export default function LoginPage({
           </div>
         )}
 
-        <p className="nva-footnote">
-          {supabase
-            ? isThai
-              ? "ข้อมูลแผนการเดินทางของคุณจะซิงก์กับบัญชีคลาวด์โดยอัตโนมัติ"
-              : "Your trip plans sync automatically across devices with your cloud account."
-            : isThai
-              ? "ข้อมูลทริป โปรไฟล์ และรายการแชร์จะถูกบันทึกแยกตามอีเมลบนเบราว์เซอร์นี้ และแชร์ลิงก์ข้ามเครื่องให้เพื่อนได้ทันที"
-              : "Trips, profile, and collaborator settings are saved per email in this browser, and share links work across any device."}
-        </p>
+          <p className="nva-footnote">
+            {supabase
+              ? isThai
+                ? "ข้อมูลแผนการเดินทางของคุณจะซิงก์กับบัญชีคลาวด์โดยอัตโนมัติ"
+                : "Your trip plans sync automatically across devices with your cloud account."
+              : isThai
+                ? "ข้อมูลทริป โปรไฟล์ และรายการแชร์จะถูกบันทึกแยกตามอีเมลบนเบราว์เซอร์นี้ และแชร์ลิงก์ข้ามเครื่องให้เพื่อนได้ทันที"
+                : "Trips, profile, and collaborator settings are saved per email in this browser, and share links work across any device."}
+          </p>
+        </div>
       </div>
     </main>
   );
