@@ -1,0 +1,562 @@
+{
+  "id": "4265494b-5de0-475c-8564-e48a8218fd13",
+  "name": "TOKYO 2026",
+  "country": "Japan",
+  "created": "2026-01-01T00:00:00.000Z",
+  "start": "",
+  "end": "",
+  "duration": 8,
+  "travelers": null,
+  "budget": null,
+  "currency": "THB",
+  "status": "planning",
+  "pace": "balanced",
+  "cities": [
+    "Tokyo",
+    "Kamakura",
+    "Fuji",
+    "Gala Yuzawa"
+  ],
+  "interests": [
+    "sightseeing",
+    "food",
+    "shopping",
+    "culture"
+  ],
+  "checklist": [
+    {
+      "id": "tk-flight",
+      "title": "ตั๋วเครื่องบิน",
+      "category": "flights",
+      "status": "booked",
+      "price": 21587.5,
+      "currency": "THB",
+      "priceType": "confirmed",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-08-07",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ไฟล์ระบุ Done และราคา 21,587.50 บาท; คอลัมน์วันที่เป็น Due Date ไม่ใช่วันที่จองจริง เวลาที่บันทึก 00:10–08:05"
+    },
+    {
+      "id": "tk-hotel",
+      "title": "Hotel Comfact · Ueno",
+      "category": "hotel",
+      "status": "booked",
+      "price": 7874,
+      "currency": "THB",
+      "priceType": "confirmed",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-08-15",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "Book Hotel ระบุ Done แต่ Reserve hotel ช่วงทริปยัง In Progress (8 days, 7 nights); ยังต้องตรวจช่วงเข้าพัก"
+    },
+    {
+      "id": "tk-skiaddict",
+      "title": "Skiaddict · 3 Hr.",
+      "category": "tickets",
+      "status": "booked",
+      "price": 2975,
+      "currency": "THB",
+      "priceType": "confirmed",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-10-10",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "Done ตามไฟล์เดิม ยังไม่ระบุวันใช้บริการจริง"
+    },
+    {
+      "id": "tk-clothes",
+      "title": "ชุดเล่นบอร์ด",
+      "category": "rentalClothes",
+      "status": "notBooked",
+      "price": 2950,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-10-31",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "Not Started ตามไฟล์เดิม; ยังไม่ชัดว่าเช่าหรือซื้อ ต้องยืนยัน"
+    },
+    {
+      "id": "tk-gear",
+      "title": "เช่าอุปกรณ์เล่นบอร์ด",
+      "category": "rentalGear",
+      "status": "notBooked",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-10-31",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ไฟล์เดิมยังไม่ระบุราคา"
+    },
+    {
+      "id": "tk-luggage",
+      "title": "ซื้อกระเป๋าเดินทาง",
+      "category": "other",
+      "status": "completed",
+      "price": 3045,
+      "currency": "THB",
+      "priceType": "confirmed",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-09-26",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ไฟล์เดิมระบุ Done; หมวด Packing"
+    },
+    {
+      "id": "tk-skyliner",
+      "title": "Keisei Skyliner · ไป–กลับ",
+      "category": "train",
+      "status": "notBooked",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "Waiting for information; รอตรวจเวลาและซื้อตั๋ว"
+    },
+    {
+      "id": "tk-pass",
+      "title": "JR Tokyo Wide Pass",
+      "category": "train",
+      "status": "unknown",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ยังไม่ระบุสถานะในไฟล์ ยังต้องกำหนดช่วงใช้ Pass"
+    },
+    {
+      "id": "tk-disney",
+      "title": "Tokyo DisneySea tickets",
+      "category": "tickets",
+      "status": "notBooked",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ตารางวันเที่ยวระบุ Not Started; รอข้อมูลการจอง"
+    },
+    {
+      "id": "tk-insurance",
+      "title": "ประกันการเดินทาง",
+      "category": "insurance",
+      "status": "unknown",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ไฟล์ระบุ Shubb; ยังไม่ยืนยันชื่อผู้ให้บริการ แผนประกัน ราคา และสถานะ"
+    },
+    {
+      "id": "tk-visitjapan",
+      "title": "Visit Japan",
+      "category": "documents",
+      "status": "inProgress",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-12-12",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "ในไฟล์เดิม In Progress"
+    },
+    {
+      "id": "tk-hotelcheck",
+      "title": "ตรวจสอบที่พักครบช่วงทริป",
+      "category": "hotel",
+      "status": "inProgress",
+      "price": null,
+      "currency": "THB",
+      "priceType": "estimate",
+      "payment": "unknown",
+      "serviceDate": "",
+      "endDate": "",
+      "bookingDate": "",
+      "dueDate": "2026-12-15",
+      "provider": "",
+      "reference": "",
+      "url": "",
+      "notes": "รายการ Reserve hotel ในไฟล์เดิม In Progress: 8 days, 7 nights; เป็นงานติดตามโรงแรมรายการเดิม ไม่ใช่ค่าที่พักเพิ่ม"
+    }
+  ],
+  "days": {
+    "day-1": [
+      {
+        "id": "d1-1",
+        "time": "00:10",
+        "name": "Suvarnabhumi Airport",
+        "location": "Suvarnabhumi Airport",
+        "notes": "",
+        "image": "",
+        "cost": 0,
+        "transport": "flight"
+      },
+      {
+        "id": "d1-2",
+        "time": "08:05",
+        "name": "Tokyo",
+        "location": "Narita Airport",
+        "notes": "ตรวจคนเข้าเมือง อาจจะต้องซื้อ Keisei skyline ที่เค้าเตอร์",
+        "image": "",
+        "cost": null,
+        "transport": "other"
+      },
+      {
+        "id": "d1-3",
+        "time": "",
+        "name": "ฝากของที่โรงแรม",
+        "location": "Comfact Ueno",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d1-4",
+        "time": "",
+        "name": "Ramaen",
+        "location": "ICHIRAN Ramen",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "other"
+      },
+      {
+        "id": "d1-5",
+        "time": "",
+        "name": "Shibuya",
+        "location": "Shibuya",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d1-6",
+        "time": "",
+        "name": "Harajuku",
+        "location": "Harajuku",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "walk"
+      },
+      {
+        "id": "d1-7",
+        "time": "",
+        "name": "พักผ่อน",
+        "location": "Comfact Ueno",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-2": [
+      {
+        "id": "d2-1",
+        "time": "",
+        "name": "Tokyo DisneySea",
+        "location": "Tokyo DisneySea",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-3": [
+      {
+        "id": "d3-1",
+        "time": "",
+        "name": "Tokyo",
+        "location": "Tsukiji Outer Market",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-2",
+        "time": "",
+        "name": "Sensoji temple",
+        "location": "Sensoji Temple",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-3",
+        "time": "",
+        "name": "Tokyo Skytree",
+        "location": "Tokyo Skytree",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-4",
+        "time": "",
+        "name": "Solamachi (shop ghibli)",
+        "location": "Solamachi",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "walk"
+      },
+      {
+        "id": "d3-5",
+        "time": "",
+        "name": "Ikebukuro",
+        "location": "Sunshine City",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-6",
+        "time": "",
+        "name": "Tokyo Tower",
+        "location": "Tokyo Tower",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-7",
+        "time": "",
+        "name": "Rokusan Angel",
+        "location": "Rokusan Angel",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d3-8",
+        "time": "",
+        "name": "Tempura Miya Ueno Ekimae",
+        "location": "Tempura Miya Ueno Ekimae",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-4": [
+      {
+        "id": "d4-1",
+        "time": "",
+        "name": "Kamakura",
+        "location": "Shinjuku station.",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d4-2",
+        "time": "",
+        "name": "Odakyu Line",
+        "location": "Odakyu Line",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d4-3",
+        "time": "",
+        "name": "Fujisawa → Kamakura",
+        "location": "Fujisawa station",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d4-4",
+        "time": "",
+        "name": "Hase",
+        "location": "Hase station",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d4-5",
+        "time": "",
+        "name": "ขากลับ",
+        "location": "Enoshima Station",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d4-6",
+        "time": "",
+        "name": "รายละเอียด",
+        "location": "kamakura",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "other"
+      }
+    ],
+    "day-5": [
+      {
+        "id": "d5-1",
+        "time": "",
+        "name": "Fuji",
+        "location": "Kawaguchiko",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d5-2",
+        "time": "",
+        "name": "Yamanakako",
+        "location": "Lake yamanakako",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d5-3",
+        "time": "",
+        "name": "Oshinohakkai",
+        "location": "Oshinohakkai",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d5-4",
+        "time": "",
+        "name": "Gyukatsu Motomura Ueno",
+        "location": "Gyukatsu Motomura Ueno",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-6": [
+      {
+        "id": "d6-1",
+        "time": "",
+        "name": "Tokyo",
+        "location": "Gotokuji Temple",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      },
+      {
+        "id": "d6-2",
+        "time": "",
+        "name": "Shinjuku",
+        "location": "Shinjuku",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-7": [
+      {
+        "id": "d7-1",
+        "time": "",
+        "name": "Gala Yuzawa",
+        "location": "Gala Yuzawa",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ],
+    "day-8": [
+      {
+        "id": "d8-1",
+        "time": "",
+        "name": "Tokyo",
+        "location": "Ueno",
+        "notes": "",
+        "image": "",
+        "cost": null,
+        "transport": "transit"
+      }
+    ]
+  }
+}

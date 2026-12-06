@@ -12,7 +12,7 @@
 //   SUPABASE_URL               — Provided automatically by Supabase Edge Functions
 //   SUPABASE_SERVICE_ROLE_KEY  — Provided automatically by Supabase Edge Functions
 
-import defaultTokyoTrip from "../../../src/data/tokyo2026.json" with { type: "json" };
+import defaultTokyoTrip from "./tokyo2026.json" with { type: "json" };
 
 const LINE_REPLY_ENDPOINT = "https://api.line.me/v2/bot/message/reply";
 const DEFAULT_APP_BASE = "https://sarut-so.github.io/nuvyu/";
