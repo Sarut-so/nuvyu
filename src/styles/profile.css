@@ -1811,78 +1811,72 @@
   }
 }
 
-/* ── Boutique Travel Club Membership Card Overrides ──────────────────────── */
+/* ── Light Boutique Travel Club Passport Card ────────────────────────────── */
 .nvp-page {
   width: min(100%, 1120px);
   padding: 28px clamp(16px, 3vw, 32px) 92px;
 }
 
 .nvp-passport {
-  border: 0;
+  border: 1px solid var(--tc-line, #e2e4db);
   border-radius: 22px;
-  background: var(--tc-ink, #142b35);
-  color: #ffffff;
-  box-shadow: 0 12px 32px rgba(20, 43, 53, 0.1);
+  background: #ffffff;
+  color: var(--tc-ink, #142b35);
+  box-shadow: 0 8px 26px rgba(20, 43, 53, 0.04);
   isolation: isolate;
 }
 
 .nvp-passport::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.13;
-  background-image: radial-gradient(#e9dfc9 0.65px, transparent 0.65px);
-  background-size: 6px 6px;
-  pointer-events: none;
+  display: none;
 }
 
 .nvp-passport-top {
-  padding: 18px 26px 14px;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+  padding: 15px 24px;
+  background: #faf7f0;
+  border-bottom: 1px dashed #e2dac9;
 }
 
 .nvp-passport-top-left {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 8px 12px;
 }
 
 .nvp-kicker {
   font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: #d0ddd9;
+  letter-spacing: 0.12em;
+  color: var(--tc-muted, #69797d);
 }
 
 .nvp-kicker-dot {
   width: 6px;
   height: 6px;
-  background: var(--tc-coral-soft, #ff946c);
+  background: var(--tc-coral, #f37549);
 }
 
 .nvp-rank-badge {
-  background: rgba(243, 117, 73, 0.2);
-  border: 1px solid rgba(255, 166, 134, 0.42);
-  color: #ffe3d6;
+  background: #fff0e8;
+  border: 1px solid #f4cab5;
+  color: #a4411d;
 }
 
 .nvp-class-badge {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #e9f1e9;
+  background: var(--tc-sage-bg, #e7eee4);
+  border: 1px solid #d1e0ca;
+  color: var(--tc-sage-ink, #3e5b43);
 }
 
 .nvp-status-pill {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #dce7e5;
+  background: #ffffff;
+  border-color: var(--tc-line, #e2e4db);
+  color: #556668;
 }
 
 .nvp-status-pill.is-cloud {
-  background: rgba(231, 238, 228, 0.16);
-  border-color: rgba(186, 224, 174, 0.4);
-  color: #dff1d8;
+  background: var(--tc-sage-bg, #e7eee4);
+  border-color: #cde0c6;
+  color: var(--tc-sage-ink, #3e5b43);
 }
 
 .nvp-btn-top-action {
@@ -1890,23 +1884,24 @@
   align-items: center;
   gap: 5px;
   min-height: 32px;
-  padding: 5px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 249, 233, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--tc-cream, #fff9e9);
+  border: 1px solid var(--tc-line, #e2e4db);
+  background: #ffffff;
+  color: var(--tc-ink, #142b35);
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .nvp-btn-top-action:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: #f2f1eb;
+  border-color: #c8cbc0;
 }
 
 .nvp-passport-body {
-  padding: 20px 26px;
+  padding: 22px 26px;
   gap: clamp(18px, 3vw, 26px);
 }
 
@@ -1914,8 +1909,8 @@
   width: 122px;
   height: 138px;
   border-radius: 18px;
-  border: 2px solid rgba(255, 249, 233, 0.3);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+  border: 1px solid #e6d8c3;
+  box-shadow: 0 6px 18px rgba(20, 43, 53, 0.06);
 }
 
 .nvp-avatar-stage .traveler-art {
@@ -1929,22 +1924,22 @@
   font-size: clamp(24px, 3.2vw, 34px) !important;
   letter-spacing: -0.02em !important;
   line-height: 1.15;
-  color: var(--tc-cream, #fff9e9) !important;
+  color: var(--tc-ink, #142b35) !important;
 }
 
 .nvp-home-base {
-  color: #cddad7;
+  color: var(--tc-muted, #69797d);
 }
 
 .nvp-bio {
-  color: #dcd6c9;
+  color: #5b6c6f;
   font-size: 13.5px;
 }
 
 .nvp-style-tag {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff6e2;
+  background: #f6f3eb;
+  border: 1px solid #e5ded0;
+  color: #3f5256;
   font-size: 11.5px;
 }
 
@@ -1952,7 +1947,7 @@
   background: var(--tc-coral, #f37549);
   color: #ffffff;
   border-radius: 999px;
-  box-shadow: 0 8px 20px rgba(243, 117, 73, 0.24);
+  box-shadow: 0 6px 16px rgba(243, 117, 73, 0.22);
 }
 
 .nvp-hero-actions .nvp-btn-primary:hover:not(:disabled) {
@@ -1960,22 +1955,23 @@
 }
 
 .nvp-hero-actions .nvp-btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 249, 233, 0.28);
-  color: var(--tc-cream, #fff9e9);
+  background: #ffffff;
+  border: 1px solid var(--tc-line, #e2e4db);
+  color: var(--tc-ink, #142b35);
   border-radius: 999px;
 }
 
 .nvp-hero-actions .nvp-btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 249, 233, 0.5);
+  background: #f5f3ec;
+  border-color: #c8cbc0;
 }
 
 /* Tight Warm Cream EXP + Check-In + Stats Strip */
 .nvp-boarding-pass {
-  margin: 0 20px 18px;
-  border-radius: 14px;
+  margin: 0 20px 20px;
+  border-radius: 16px;
   background: var(--tc-ticket, #fcf3df);
+  border: 1px dashed var(--tc-ticket-line, #d4c8ae);
   color: var(--tc-ink, #142b35);
   padding: 14px 20px;
   display: grid;

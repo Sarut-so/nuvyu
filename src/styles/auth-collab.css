@@ -736,46 +736,38 @@
 
 .nva-login-hero {
   position: relative;
-  background: var(--tc-ink, #142b35);
-  color: #ffffff;
-  padding: clamp(20px, 3.8vw, 28px) clamp(20px, 4vw, 30px) 22px;
+  background: linear-gradient(180deg, #fcf6e8 0%, #f8f2e4 100%);
+  color: var(--tc-ink, #142b35);
+  padding: clamp(20px, 3.8vw, 26px) clamp(20px, 4vw, 28px) 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  isolation: isolate;
-  border-bottom: 1.5px dashed rgba(252, 243, 223, 0.25);
+  gap: 11px;
+  border-bottom: 1px dashed #dcd1ba;
 }
 
 .nva-login-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.13;
-  background-image: radial-gradient(#e9dfc9 0.65px, transparent 0.65px);
-  background-size: 6px 6px;
-  pointer-events: none;
+  display: none;
 }
 
 .nva-login-hero .nva-back-link {
-  color: #e6dfd0;
+  color: #5b6d6e;
   font-size: 12.5px;
 }
 
 .nva-login-hero .nva-back-link:hover {
-  color: #ffffff;
+  color: var(--tc-ink, #142b35);
 }
 
 .nva-login-hero .nva-mode-pill {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #e9f1e9;
+  background: #ffffff;
+  border-color: #e2dac9;
+  color: #4b5d60;
 }
 
 .nva-login-hero .nva-mode-pill.is-cloud {
-  background: rgba(231, 238, 228, 0.18);
-  border-color: rgba(190, 224, 178, 0.45);
-  color: #e4f3dd;
+  background: var(--tc-sage-bg, #e7eee4);
+  border-color: #cce0c4;
+  color: var(--tc-sage-ink, #3e5b43);
 }
 
 .nva-login-kicker {
@@ -786,7 +778,7 @@
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #d0ddd9;
+  color: var(--tc-muted, #69797d);
   margin-top: 2px;
 }
 
@@ -794,25 +786,25 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--tc-coral-soft, #ff946c);
+  background: var(--tc-coral, #f37549);
   display: inline-block;
 }
 
 .nva-login-hero h1 {
   font-family: var(--tc-font-sans, inherit);
   font-weight: 750;
-  font-size: clamp(24px, 3.8vw, 30px);
+  font-size: clamp(24px, 3.8vw, 29px);
   letter-spacing: -0.02em;
   line-height: 1.2;
-  color: var(--tc-cream, #fff9e9);
+  color: var(--tc-ink, #142b35);
   margin: 0;
 }
 
 .nva-login-hero p {
-  color: #cfd8d4;
+  color: #5b6c6f;
   font-size: 13px;
   line-height: 1.5;
-  margin-top: 6px;
+  margin-top: 5px;
 }
 
 .nva-login-body {
@@ -820,7 +812,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: var(--tc-surface, #fffefb);
+  background: #ffffff;
 }
 
 .nva-login-body .nva-auth-tabs {
