@@ -21,6 +21,7 @@ import {
   createSanitizedChecklistItem,
   generateTripWithAi,
   getAiStatus,
+  refineTripWithAi,
 } from "../data/aiPlanner.js";
 import { getAppStorage } from "../data/safeStorage.js";
 import {
@@ -32,28 +33,35 @@ import {
 const INSPIRATION_PROMPTS = [
   {
     label: "โอซาก้า–เกียวโต 5 วัน 🍜",
-    prompt: "จัดทริปโอซาก้า เกียวโต นารา 5 วัน 2 คน งบ 35,000 บาท เน้นของกินอร่อย คาเฟ่ และ USJ",
+    prompt: "จัดทริปโอซาก้า เกียวโต นารา 5 วัน 2 คน เน้นของกินอร่อย คาเฟ่ และ USJ",
     days: 5,
-    budget: "35000",
+    budget: "",
   },
   {
     label: "โซล 4 วัน คาเฟ่+ช้อปปิ้ง ☕",
     prompt: "จัดทริปโซล เกาหลีใต้ 4 วัน 2 คน เน้นคาเฟ่ย่านซองซู ฮงแด และช้อปปิ้งเมียงดง",
     days: 4,
-    budget: "28000",
+    budget: "",
   },
   {
-    label: "ไทเป 4 วัน สายกิน 🧋",
-    prompt: "จัดทริปไทเป จิ่วเฟิ่น ไต้หวัน 4 วัน เน้นตลาดกลางคืน อาหารอร่อย เดินทางด้วย MRT ง่ายๆ",
-    days: 4,
-    budget: "22000",
+    label: "สวิตเซอร์แลนด์ 6 วัน ภูเขา+รถไฟ 🏔️",
+    prompt: "จัดทริปสวิตเซอร์แลนด์ ซูริก ลูเซิร์น เลาเทอร์บรุนเนน เซอร์แมท 6 วัน เดินทางด้วยรถไฟ Swiss Travel Pass",
+    days: 6,
+    budget: "",
   },
   {
     label: "เชียงใหม่ 3 วัน สโลว์ไลฟ์ 🌿",
     prompt: "จัดทริปเชียงใหม่ 3 วัน 2 คน แบบชิลล์ๆ เน้นคาเฟ่ นิมมาน บ้านข้างวัด และแม่กำปอง",
     days: 3,
-    budget: "12000",
+    budget: "",
   },
+];
+
+const REFINE_QUICK_PROMPTS = [
+  "ลดความแน่นลง ให้มีเวลาพักคาเฟ่มากขึ้น",
+  "เพิ่มร้านอาหารท้องถิ่นชื่อดังพร้อมเมนูเด็ดในแต่ละวัน",
+  "จัดเรียงสถานที่ใหม่ให้ใกล้กัน ไม่ย้อนไปมา",
+  "ปรับให้ประหยัดงบขึ้น เน้นที่เที่ยวฟรีและสตรีทฟู้ด",
 ];
 
 const CHAT_QUICK_PROMPTS = [
@@ -112,12 +120,17 @@ export default function AiAssistantPage({
   const [prompt, setPrompt] = useState(initialPreset);
   const [days, setDays] = useState("5");
   const [travelers, setTravelers] = useState("2");
+  const [groupType, setGroupType] = useState("couple");
+  const [season, setSeason] = useState("");
   const [budget, setBudget] = useState("");
   const [currency, setCurrency] = useState("THB");
   const [pace, setPace] = useState(initialPace);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState("");
   const [generatedResult, setGeneratedResult] = useState(null);
+  const [refineInput, setRefineInput] = useState("");
+  const [refining, setRefining] = useState(false);
+  const [refineSummary, setRefineSummary] = useState("");
   const [savingTrip, setSavingTrip] = useState(false);
 
   // Chat Copilot state
@@ -200,11 +213,14 @@ export default function AiAssistantPage({
     if (!clean || generating) return;
     setGenerating(true);
     setGenError("");
+    setRefineSummary("");
     try {
       const res = await generateTripWithAi({
         prompt: clean,
         days: Number(days) || 4,
         travelers: Number(travelers) || 2,
+        groupType,
+        season: season.trim(),
         budget: budget ? Number(budget) : null,
         currency,
         pace,
@@ -220,6 +236,34 @@ export default function AiAssistantPage({
       );
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleRefine(customInstruction) {
+    const instruction = String(customInstruction ?? refineInput).trim();
+    if (!instruction || !generatedResult?.trip || refining) return;
+    setRefining(true);
+    setGenError("");
+    try {
+      const res = await refineTripWithAi({
+        trip: {
+          ...generatedResult.trip,
+          strategy: generatedResult.strategy || undefined,
+        },
+        instruction,
+        currency,
+      });
+      setGeneratedResult(res);
+      setRefineSummary(res.changeSummary || (isThai ? "ปรับแผนให้เรียบร้อยแล้วครับ" : "Trip plan updated."));
+      setRefineInput("");
+      setAiStatus({ provider: res.provider, model: res.model });
+    } catch (err) {
+      setGenError(
+        err?.message ||
+          (isThai ? "ปรับแผนไม่สำเร็จ กรุณาลองอีกครั้ง" : "Could not refine plan.")
+      );
+    } finally {
+      setRefining(false);
     }
   }
 
@@ -331,14 +375,16 @@ export default function AiAssistantPage({
             <i className="nvai-kicker-dot" aria-hidden="true" />
             <span>NUVYU AI · CONCIERGE</span>
           </span>
-          <span className={`nvai-status-pill ${aiStatus.provider === "openai" ? "is-gpt" : ""}`}>
+          <span className={`nvai-status-pill ${aiStatus.provider === "gemini" || aiStatus.provider === "openai" ? "is-gpt" : ""}`}>
             <Sparkles size={13} aria-hidden="true" />
             <span>
-              {aiStatus.provider === "openai"
-                ? `GPT (${aiStatus.model})`
-                : isThai
-                  ? "พร้อมช่วยวางแผนทริป"
-                  : "Smart Planner Ready"}
+              {aiStatus.provider === "gemini"
+                ? `Gemini (${aiStatus.model})`
+                : aiStatus.provider === "openai"
+                  ? `GPT (${aiStatus.model})`
+                  : isThai
+                    ? "โหมดสำรอง (รอเชื่อม AI Key)"
+                    : "Fallback Mode"}
             </span>
           </span>
         </div>
@@ -449,8 +495,8 @@ export default function AiAssistantPage({
               className="nvai-textarea"
               placeholder={
                 isThai
-                  ? "เช่น อยากไปโอซาก้า-เกียวโต 5 วัน 2 คน งบ 35,000 บาท ชอบกินราเม็ง คาเฟ่ ถ่ายรูป และไป USJ 1 วัน..."
-                  : "e.g., 5 days in Osaka and Kyoto for 2 travelers, budget 35,000 THB, love street food, cafes, and USJ..."
+                  ? "เช่น อยากไปโตเกียว-คาวากุจิโกะ 5 วัน ช่วง พ.ย. ใบไม้เปลี่ยนสี ชอบร้านราเม็งโลคอล คาเฟ่สวย ๆ ไม่อยากเดินย้อนไปมา ไม่เข้าสวนสนุก..."
+                  : "e.g., 5 days in Tokyo & Kawaguchiko in Nov for autumn leaves, love local ramen and quiet cafes, no theme parks..."
               }
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -481,11 +527,31 @@ export default function AiAssistantPage({
               </label>
 
               <label className="nvai-field">
+                <span>{isThai ? "สไตล์กลุ่ม" : "Group"}</span>
+                <select value={groupType} onChange={(e) => setGroupType(e.target.value)}>
+                  <option value="solo">{isThai ? "🧳 ไปคนเดียว" : "Solo"}</option>
+                  <option value="couple">{isThai ? "💑 คู่รัก" : "Couple"}</option>
+                  <option value="friends">{isThai ? "🎉 แก๊งเพื่อน" : "Friends"}</option>
+                  <option value="family">{isThai ? "👨‍👩‍👧 ครอบครัว" : "Family"}</option>
+                </select>
+              </label>
+
+              <label className="nvai-field">
+                <span>{isThai ? "ช่วงเดือน / ฤดู (ไม่บังคับ)" : "Month / Season"}</span>
+                <input
+                  type="text"
+                  placeholder={isThai ? "เช่น เม.ย. ซากุระ / ธ.ค. หิมะ" : "e.g. Apr cherry blossom"}
+                  value={season}
+                  onChange={(e) => setSeason(e.target.value)}
+                />
+              </label>
+
+              <label className="nvai-field">
                 <span>{isThai ? "งบประมาณ (ไม่บังคับ)" : "Budget (optional)"}</span>
                 <input
                   type="number"
                   min="0"
-                  placeholder="35000"
+                  placeholder={isThai ? "ว่างไว้ได้" : "Optional"}
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                 />
@@ -503,7 +569,7 @@ export default function AiAssistantPage({
               </label>
 
               <label className="nvai-field">
-                <span>{isThai ? "สไตล์การเที่ยว" : "Pace"}</span>
+                <span>{isThai ? "ความแน่นของแผน" : "Pace"}</span>
                 <select value={pace} onChange={(e) => setPace(e.target.value)}>
                   <option value="relaxed">{isThai ? "☕ ชิลล์ ๆ ไม่รีบ" : "Relaxed"}</option>
                   <option value="balanced">{isThai ? "☀️ สมดุลกำลังดี" : "Balanced"}</option>
@@ -521,8 +587,8 @@ export default function AiAssistantPage({
             <div className="nvai-submit-row">
               <span style={{ fontSize: 12.5, color: "#5e7275" }}>
                 {isThai
-                  ? "สร้างครบทั้งตารางรายวัน + รายการเตรียมตัว + ประมาณการค่าใช้จ่าย บันทึกเข้าบัญชีของคุณได้ทันที"
-                  : "Generates full daily itinerary, booking checklist, and budget estimate ready to save."}
+                  ? "จัดเส้นทางเรียงตามย่านไม่ย้อนไปมา พร้อมชื่อร้านจริง สายรถไฟ ทริกเลี่ยงคิว และสั่งปรับแก้ต่อได้ก่อนบันทึก"
+                  : "Generates route-optimized daily stops with real venues, transit lines, local tips, and iterative refinement."}
               </span>
               <button
                 type="submit"
@@ -567,12 +633,14 @@ export default function AiAssistantPage({
                       <Users size={13} aria-hidden="true" />
                       {genTrip.travelers} {isThai ? "คน" : "travelers"}
                     </span>
-                    {genTrip.budget !== null && (
-                      <span className="nvai-meta-pill">
-                        <Wallet size={13} aria-hidden="true" />
-                        {formatMoney(genTrip.budget, genTrip.currency)}
-                      </span>
-                    )}
+                    <span className="nvai-meta-pill">
+                      <Wallet size={13} aria-hidden="true" />
+                      {genTrip.budget !== null
+                        ? formatMoney(genTrip.budget, genTrip.currency)
+                        : isThai
+                          ? "ยังไม่กำหนดงบ"
+                          : "Flexible budget"}
+                    </span>
                   </div>
                 </div>
 
@@ -596,6 +664,117 @@ export default function AiAssistantPage({
                 </button>
               </div>
 
+              {/* AI Route Strategy & Local Intel Strip */}
+              {generatedResult?.strategy &&
+                (generatedResult.strategy.overview ||
+                  generatedResult.strategy.hotelArea ||
+                  generatedResult.strategy.transitTip) && (
+                  <div
+                    style={{
+                      background: "#fcf3df",
+                      border: "1px solid #ede2c6",
+                      borderRadius: 16,
+                      padding: "14px 16px",
+                      display: "grid",
+                      gap: 8,
+                      fontSize: 13,
+                      color: "#142b35",
+                    }}
+                  >
+                    {generatedResult.strategy.overview && (
+                      <div>
+                        <strong>{isThai ? "🗺️ แนวทางเส้นทาง:" : "🗺️ Route strategy:"}</strong>{" "}
+                        {generatedResult.strategy.overview}
+                      </div>
+                    )}
+                    {generatedResult.strategy.hotelArea && (
+                      <div>
+                        <strong>{isThai ? "🏨 ย่านที่พักแนะนำ:" : "🏨 Best area to stay:"}</strong>{" "}
+                        {generatedResult.strategy.hotelArea}
+                      </div>
+                    )}
+                    {generatedResult.strategy.transitTip && (
+                      <div>
+                        <strong>{isThai ? "🚆 การเดินทาง & Pass:" : "🚆 Transit & pass:"}</strong>{" "}
+                        {generatedResult.strategy.transitTip}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+              {/* Inline Iterative Refine Bar */}
+              <div
+                style={{
+                  background: "#f7f6f2",
+                  border: "1px solid #e2e4db",
+                  borderRadius: 16,
+                  padding: "14px 16px",
+                  display: "grid",
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <strong style={{ fontSize: 13.5, color: "#142b35" }}>
+                    {isThai ? "✨ สั่ง AI ปรับแผนนี้ต่อก่อนบันทึก" : "✨ Refine this draft before saving"}
+                  </strong>
+                  {refineSummary && (
+                    <span style={{ fontSize: 12, color: "#3e5b43", background: "#e7eee4", padding: "3px 10px", borderRadius: 999, fontWeight: 600 }}>
+                      ✓ {refineSummary}
+                    </span>
+                  )}
+                </div>
+                <div className="nvai-chips">
+                  {REFINE_QUICK_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="nvai-chip"
+                      disabled={refining}
+                      onClick={() => handleRefine(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    value={refineInput}
+                    onChange={(e) => setRefineInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleRefine();
+                      }
+                    }}
+                    placeholder={
+                      isThai
+                        ? "เช่น วันที่ 2 แน่นไปตัด 1 ที่ออก, เปลี่ยนมื้อเย็นวันแรกเป็นปิ้งย่าง, เพิ่มวันไปคามาคุระ..."
+                        : "e.g. Make day 2 lighter, swap day 1 dinner for yakiniku..."
+                    }
+                    style={{
+                      flex: 1,
+                      minHeight: 40,
+                      padding: "8px 12px",
+                      borderRadius: 12,
+                      border: "1px solid #d5d9ce",
+                      background: "#fff",
+                      fontSize: 13,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="nvai-btn-coral"
+                    style={{ minHeight: 40, padding: "0 16px", fontSize: 13 }}
+                    disabled={refining || !refineInput.trim()}
+                    onClick={() => handleRefine()}
+                  >
+                    {refining ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Wand2 size={15} aria-hidden="true" />}
+                    <span>{refining ? (isThai ? "กำลังปรับ…" : "Updating…") : isThai ? "ปรับแผน" : "Refine"}</span>
+                  </button>
+                </div>
+              </div>
+
               <div className="nvai-days-grid">
                 {genDayKeys.map((dk, idx) => (
                   <article key={dk} className="nvai-day-card">
@@ -610,11 +789,18 @@ export default function AiAssistantPage({
                     {(genTrip.days[dk] || []).map((st) => (
                       <div key={st.id} className="nvai-stop-item">
                         <span className="nvai-stop-time">{st.time || "•"}</span>
-                        <div style={{ minWidth: 0 }}>
-                          <strong style={{ color: "#142b35", display: "block" }}>{st.name}</strong>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                            <strong style={{ color: "#142b35" }}>{st.name}</strong>
+                            {st.cost !== null && (
+                              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#142b35", background: "#fcf3df", padding: "1px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>
+                                {formatMoney(st.cost, genTrip.currency)}
+                              </span>
+                            )}
+                          </div>
                           <span style={{ fontSize: 12, color: "#5e7275" }}>{st.location}</span>
                           {st.notes && (
-                            <p style={{ margin: "3px 0 0", fontSize: 12, color: "#7c5b3f" }}>
+                            <p style={{ margin: "3px 0 0", fontSize: 12, color: "#5e503f", lineHeight: 1.55 }}>
                               {st.notes}
                             </p>
                           )}

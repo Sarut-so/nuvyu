@@ -187,7 +187,28 @@ export async function generateTripWithAi(params) {
   return {
     provider: data.provider || "smart-engine",
     model: data.model || "nuvyu-smart-planner",
+    needsKey: Boolean(data.needsKey),
+    strategy: data.strategy || data.trip?.strategy || null,
     trip: sanitizeGeneratedTrip(data.trip, params.currency || "THB"),
+  };
+}
+
+export async function refineTripWithAi({ trip, instruction, currency }) {
+  const res = await fetch(AI_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "refine", trip, instruction }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.ok || !data?.trip) {
+    throw new Error(data?.error || "AI trip refine failed");
+  }
+  return {
+    provider: data.provider || "smart-engine",
+    model: data.model || "nuvyu-smart-planner",
+    strategy: data.strategy || data.trip?.strategy || null,
+    changeSummary: String(data.changeSummary || ""),
+    trip: sanitizeGeneratedTrip(data.trip, currency || trip?.currency || "THB"),
   };
 }
 
@@ -204,6 +225,7 @@ export async function chatWithAi({ message, trip, history }) {
   return {
     provider: data.provider || "smart-engine",
     model: data.model || "nuvyu-smart-planner",
+    needsKey: Boolean(data.needsKey),
     reply: String(data.reply || ""),
     suggestedStops: Array.isArray(data.suggestedStops) ? data.suggestedStops : [],
     suggestedChecklist: Array.isArray(data.suggestedChecklist) ? data.suggestedChecklist : [],
