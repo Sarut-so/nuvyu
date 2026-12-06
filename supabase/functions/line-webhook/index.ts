@@ -288,12 +288,27 @@ function getDayHighlightTitle(stops: TripActivity[]): string {
   return label || "วันยืดหยุ่น";
 }
 
-// ── Rich Flex Message Builders (matching Nuvyu web design) ──────────────────
+function getPlacePhotoUrl(stops: TripActivity[], fallback = "fuji.jpg"): string {
+  const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
+  const joined = stops.map((s) => `${s.name || ""} ${s.location || ""}`).join(" ").toLowerCase();
+  let file = fallback;
+  if (/disneysea|ดิสนีย์/.test(joined)) file = "disneysea.jpg";
+  else if (/gala|yuzawa|กาล่า/.test(joined)) file = "gala.jpg";
+  else if (/kamakura|enoshima|hase|คามาคุระ/.test(joined)) file = "kamakura.jpg";
+  else if (/fuji|kawaguchiko|yamanakako|oshino|ฟูจิ/.test(joined)) file = "fuji.jpg";
+  else if (/sensoji|asakusa|skytree|tsukiji|เซนโซจิ/.test(joined)) file = "sensoji.jpg";
+  else if (/shibuya|ชิบูย่า/.test(joined)) file = "shibuya.jpg";
+  else if (/harajuku|shinjuku|gotokuji|ฮาราจูกุ/.test(joined)) file = "harajuku.jpg";
+  return `${appBase}images/places/${file}`;
+}
+
+// ── Rich Editorial Flex Message Builders (matching Nuvyu web design) ────────
 
 function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText = "") {
   const stats = computeStats(trip);
   const cities = (trip.cities && trip.cities.length ? trip.cities.join(" · ") : trip.country) || "Travel Plan";
   const budgetText = stats.totalBudget > 0 ? formatMoney(stats.totalBudget, stats.currency) : "ยังไม่ระบุ";
+  const heroPhoto = getPlacePhotoUrl([], "fuji.jpg");
 
   const openWebUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "overview" });
   const checklistUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "checklist" });
@@ -306,9 +321,13 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
     return {
       type: "box",
       layout: "horizontal",
-      spacing: "sm",
-      paddingTop: "4px",
-      paddingBottom: "4px",
+      alignItems: "center",
+      spacing: "md",
+      backgroundColor: "#FFFFFF",
+      cornerRadius: "10px",
+      borderWidth: "1px",
+      borderColor: "#EFE8DA",
+      paddingAll: "9px",
       action: {
         type: "message",
         label: `ดูวันที่ ${idx + 1}`,
@@ -316,26 +335,40 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
       },
       contents: [
         {
-          type: "text",
-          text: `D${idx + 1}`,
-          size: "xs",
-          weight: "bold",
-          color: "#F37549",
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#FCEBE3",
+          cornerRadius: "7px",
+          paddingStart: "8px",
+          paddingEnd: "8px",
+          paddingTop: "3px",
+          paddingBottom: "3px",
           flex: 0,
+          contents: [
+            {
+              type: "text",
+              text: `DAY ${idx + 1}`,
+              size: "xxs",
+              weight: "bold",
+              color: "#C44E23",
+              align: "center",
+            },
+          ],
         },
         {
           type: "text",
-          text: `${title}${stops.length > 1 ? ` (${stops.length} จุด)` : ""}`,
+          text: title,
           size: "xs",
+          weight: "bold",
           color: "#142B35",
           flex: 1,
           wrap: true,
         },
         {
           type: "text",
-          text: "›",
-          size: "sm",
-          color: "#9AA9AC",
+          text: `${stops.length} จุด ›`,
+          size: "xxs",
+          color: "#7A8C8E",
           flex: 0,
         },
       ],
@@ -352,33 +385,108 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
       header: {
         type: "box",
         layout: "vertical",
+        paddingAll: "0px",
         backgroundColor: "#142B35",
-        paddingAll: "18px",
         contents: [
           {
-            type: "text",
-            text: bannerText || "NUVYU · TRAVEL CLUB",
-            color: "#F37549",
-            size: "xs",
-            weight: "bold",
-            wrap: true,
+            type: "image",
+            url: heroPhoto,
+            size: "full",
+            aspectRatio: "16:9",
+            aspectMode: "cover",
           },
           {
-            type: "text",
-            text: trip.name.slice(0, 60),
-            color: "#FFFDF9",
-            size: "xl",
-            weight: "bold",
-            wrap: true,
-            margin: "sm",
-          },
-          {
-            type: "text",
-            text: cities.slice(0, 80),
-            color: "#C4D3D8",
-            size: "xs",
-            wrap: true,
-            margin: "xs",
+            type: "box",
+            layout: "vertical",
+            position: "absolute",
+            offsetTop: "0px",
+            offsetBottom: "0px",
+            offsetStart: "0px",
+            offsetEnd: "0px",
+            paddingAll: "18px",
+            justifyContent: "space-between",
+            background: {
+              type: "linearGradient",
+              angle: "0deg",
+              startColor: "#10242EF2",
+              centerColor: "#10242E85",
+              endColor: "#10242E30",
+              centerPosition: "48%",
+            },
+            contents: [
+              {
+                type: "box",
+                layout: "horizontal",
+                justifyContent: "space-between",
+                alignItems: "center",
+                contents: [
+                  {
+                    type: "box",
+                    layout: "vertical",
+                    backgroundColor: "#F37549",
+                    cornerRadius: "99px",
+                    paddingStart: "10px",
+                    paddingEnd: "10px",
+                    paddingTop: "4px",
+                    paddingBottom: "4px",
+                    flex: 0,
+                    contents: [
+                      {
+                        type: "text",
+                        text: bannerText || "✈ NUVYU TRAVEL CLUB",
+                        size: "xxs",
+                        weight: "bold",
+                        color: "#FFFFFF",
+                      },
+                    ],
+                  },
+                  {
+                    type: "box",
+                    layout: "vertical",
+                    backgroundColor: "#142B35CC",
+                    borderWidth: "1px",
+                    borderColor: "#FFFFFF44",
+                    cornerRadius: "99px",
+                    paddingStart: "10px",
+                    paddingEnd: "10px",
+                    paddingTop: "3px",
+                    paddingBottom: "3px",
+                    flex: 0,
+                    contents: [
+                      {
+                        type: "text",
+                        text: `${stats.dayCount} วัน`,
+                        size: "xxs",
+                        weight: "bold",
+                        color: "#FFFDF9",
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                type: "box",
+                layout: "vertical",
+                spacing: "xs",
+                contents: [
+                  {
+                    type: "text",
+                    text: trip.name.slice(0, 60),
+                    size: "xxl",
+                    weight: "bold",
+                    color: "#FFFFFF",
+                    wrap: true,
+                  },
+                  {
+                    type: "text",
+                    text: `📍 ${cities.slice(0, 80)}`,
+                    size: "xs",
+                    color: "#DCE8EC",
+                    wrap: true,
+                  },
+                ],
+              },
+            ],
           },
         ],
       },
@@ -386,41 +494,62 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
         type: "box",
         layout: "vertical",
         spacing: "md",
-        backgroundColor: "#FFFCF6",
+        backgroundColor: "#FBF8F1",
         paddingAll: "16px",
         contents: [
+          // Boarding Pass Ticket Summary Strip
           {
             type: "box",
             layout: "horizontal",
+            backgroundColor: "#F6ECD7",
+            cornerRadius: "14px",
+            borderWidth: "1px",
+            borderColor: "#E7D7B9",
+            paddingAll: "12px",
+            spacing: "sm",
             contents: [
               {
                 type: "box",
                 layout: "vertical",
                 flex: 1,
+                alignItems: "center",
                 contents: [
-                  { type: "text", text: "ระยะเวลา / จุดหมาย", size: "xxs", color: "#6A7C7E" },
-                  {
-                    type: "text",
-                    text: `${stats.dayCount} วัน · ${stats.stopCount} จุด`,
-                    size: "sm",
-                    weight: "bold",
-                    color: "#142B35",
-                    margin: "xs",
-                  },
+                  { type: "text", text: "จุดหมาย", size: "xxs", color: "#6D7C7E" },
+                  { type: "text", text: `${stats.stopCount} จุด`, size: "sm", weight: "bold", color: "#142B35", margin: "xs" },
                 ],
               },
+              { type: "separator", color: "#DFCFAF" },
               {
                 type: "box",
                 layout: "vertical",
                 flex: 1,
+                alignItems: "center",
                 contents: [
-                  { type: "text", text: "เตรียมตัว / งบตามแผน", size: "xxs", color: "#6A7C7E" },
+                  { type: "text", text: "เตรียมตัว", size: "xxs", color: "#6D7C7E" },
                   {
                     type: "text",
-                    text: `${stats.readyCount}/${stats.activeChecklist.length} · ${budgetText}`,
+                    text: `${stats.readyCount}/${stats.activeChecklist.length}`,
                     size: "sm",
                     weight: "bold",
-                    color: "#D4582E",
+                    color: "#0A8742",
+                    margin: "xs",
+                  },
+                ],
+              },
+              { type: "separator", color: "#DFCFAF" },
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 2,
+                alignItems: "center",
+                contents: [
+                  { type: "text", text: "งบตามแผน", size: "xxs", color: "#6D7C7E" },
+                  {
+                    type: "text",
+                    text: budgetText,
+                    size: "sm",
+                    weight: "bold",
+                    color: "#C84B20",
                     margin: "xs",
                     wrap: true,
                   },
@@ -428,17 +557,21 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
               },
             ],
           },
-          { type: "separator", color: "#EAE4D7" },
+          // Day-by-Day Interactive Mini Cards
           {
             type: "box",
             layout: "vertical",
             spacing: "xs",
             contents: [
               {
-                type: "text",
-                text: "แตะแต่ละวันเพื่อดูรายละเอียดในแชท",
-                size: "xxs",
-                color: "#7B8C8E",
+                type: "box",
+                layout: "horizontal",
+                justifyContent: "space-between",
+                margin: "xs",
+                contents: [
+                  { type: "text", text: "ตารางเที่ยวทั้งหมด", size: "xs", weight: "bold", color: "#142B35" },
+                  { type: "text", text: "แตะแต่ละวันเพื่อดูรายละเอียด", size: "xxs", color: "#809093" },
+                ],
               },
               ...dayPreviewRows,
             ],
@@ -449,17 +582,18 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
         type: "box",
         layout: "vertical",
         spacing: "sm",
-        backgroundColor: "#FFFCF6",
+        backgroundColor: "#FBF8F1",
         paddingAll: "14px",
+        paddingTop: "4px",
         contents: [
           {
             type: "button",
             style: "primary",
-            color: "#06C755",
+            color: "#F37549",
             height: "sm",
             action: {
               type: "uri",
-              label: "🗺️ เปิดหน้าแผนแบบเว็บ (เต็มจอ)",
+              label: "🗺️ เปิดหน้าแผนแบบเว็บเต็มจอ",
               uri: openWebUrl,
             },
           },
@@ -471,12 +605,14 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
               {
                 type: "button",
                 style: "secondary",
+                color: "#EFE9DC",
                 height: "sm",
                 action: { type: "uri", label: "✅ เตรียมเดินทาง", uri: checklistUrl },
               },
               {
                 type: "button",
                 style: "secondary",
+                color: "#EFE9DC",
                 height: "sm",
                 action: { type: "uri", label: "💰 ค่าใช้จ่าย", uri: budgetUrl },
               },
@@ -490,14 +626,16 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
               {
                 type: "button",
                 style: "secondary",
+                color: "#EFE9DC",
                 height: "sm",
                 action: { type: "uri", label: "📍 แผนที่เส้นทาง", uri: mapUrl },
               },
               {
                 type: "button",
                 style: "secondary",
+                color: "#EFE9DC",
                 height: "sm",
-                action: { type: "message", label: "📅 ดูรายวัน (วันที่ 1)", text: "ดูแผน 1" },
+                action: { type: "message", label: "📅 เริ่มดูวันที่ 1", text: "ดูแผน 1" },
               },
             ],
           },
@@ -513,33 +651,73 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
   const dayKey = stats.dayKeys[idx];
   const stops = trip.days[dayKey] || [];
   const openDayUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "itinerary", day: dayKey });
+  const dayPhoto = getPlacePhotoUrl(stops, "shibuya.jpg");
+  const highlightTitle = getDayHighlightTitle(stops);
 
   const stopRows =
     stops.length > 0
       ? stops.slice(0, 20).map((st, i) => ({
           type: "box",
           layout: "horizontal",
-          spacing: "sm",
+          spacing: "md",
+          backgroundColor: "#FFFFFF",
+          cornerRadius: "11px",
+          borderWidth: "1px",
+          borderColor: "#EFE8DA",
+          paddingAll: "10px",
+          alignItems: "flex-start",
           contents: [
             {
-              type: "text",
-              text: st.time ? st.time : `#${i + 1}`,
-              size: "xs",
-              weight: "bold",
-              color: "#F37549",
+              type: "box",
+              layout: "vertical",
+              backgroundColor: st.time ? "#142B35" : "#FCEBE3",
+              cornerRadius: "8px",
+              paddingStart: "8px",
+              paddingEnd: "8px",
+              paddingTop: "4px",
+              paddingBottom: "4px",
               flex: 0,
+              contents: [
+                {
+                  type: "text",
+                  text: st.time ? st.time : String(i + 1).padStart(2, "0"),
+                  size: "xxs",
+                  weight: "bold",
+                  color: st.time ? "#FFFDF9" : "#C44E23",
+                  align: "center",
+                },
+              ],
             },
             {
               type: "box",
               layout: "vertical",
               flex: 1,
+              spacing: "xs",
               contents: [
-                { type: "text", text: st.name.slice(0, 80), size: "sm", weight: "bold", color: "#142B35", wrap: true },
+                {
+                  type: "text",
+                  text: (st.name || "สถานที่").slice(0, 80),
+                  size: "sm",
+                  weight: "bold",
+                  color: "#142B35",
+                  wrap: true,
+                },
                 ...(st.location && st.location !== st.name
-                  ? [{ type: "text", text: `📍 ${st.location.slice(0, 70)}`, size: "xs", color: "#5E7275", wrap: true }]
+                  ? [{ type: "text", text: `📍 ${st.location.slice(0, 70)}`, size: "xs", color: "#5C7175", wrap: true }]
                   : []),
                 ...(st.notes
-                  ? [{ type: "text", text: st.notes.slice(0, 120), size: "xxs", color: "#7C5B3F", wrap: true }]
+                  ? [
+                      {
+                        type: "box",
+                        layout: "vertical",
+                        backgroundColor: "#FFF7EC",
+                        cornerRadius: "6px",
+                        paddingAll: "6px",
+                        contents: [
+                          { type: "text", text: st.notes.slice(0, 120), size: "xxs", color: "#805A3B", wrap: true },
+                        ],
+                      },
+                    ]
                   : []),
               ],
             },
@@ -552,6 +730,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
     navButtons.push({
       type: "button",
       style: "secondary",
+      color: "#EFE9DC",
       height: "sm",
       action: { type: "message", label: `◀ วันที่ ${idx}`, text: `ดูแผน ${idx}` },
     });
@@ -559,6 +738,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
     navButtons.push({
       type: "button",
       style: "secondary",
+      color: "#EFE9DC",
       height: "sm",
       action: { type: "message", label: "🗺️ ภาพรวมทริป", text: "แผนทริป" },
     });
@@ -567,6 +747,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
     navButtons.push({
       type: "button",
       style: "secondary",
+      color: "#EFE9DC",
       height: "sm",
       action: { type: "message", label: `วันที่ ${idx + 2} ▶`, text: `ดูแผน ${idx + 2}` },
     });
@@ -574,6 +755,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
     navButtons.push({
       type: "button",
       style: "secondary",
+      color: "#EFE9DC",
       height: "sm",
       action: { type: "message", label: "🗺️ ภาพรวมทริป", text: "แผนทริป" },
     });
@@ -581,7 +763,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
 
   return {
     type: "flex",
-    altText: `📅 วันที่ ${idx + 1} · ${trip.name} (${stops.length} จุดหมาย)`,
+    altText: `📅 วันที่ ${idx + 1} · ${highlightTitle} (${stops.length} จุดหมาย)`,
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
@@ -589,34 +771,83 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
       header: {
         type: "box",
         layout: "vertical",
+        paddingAll: "0px",
         backgroundColor: "#142B35",
-        paddingAll: "16px",
         contents: [
-          { type: "text", text: `DAY ${String(idx + 1).padStart(2, "0")} / ${String(stats.dayCount).padStart(2, "0")} · ${trip.name}`, color: "#F37549", size: "xs", weight: "bold" },
-          { type: "text", text: `วันที่ ${idx + 1} (${stops.length} จุดหมาย)`, color: "#FFFDF9", size: "lg", weight: "bold", margin: "xs" },
+          {
+            type: "image",
+            url: dayPhoto,
+            size: "full",
+            aspectRatio: "20:9",
+            aspectMode: "cover",
+          },
+          {
+            type: "box",
+            layout: "vertical",
+            position: "absolute",
+            offsetTop: "0px",
+            offsetBottom: "0px",
+            offsetStart: "0px",
+            offsetEnd: "0px",
+            paddingAll: "16px",
+            justifyContent: "flex-end",
+            background: {
+              type: "linearGradient",
+              angle: "0deg",
+              startColor: "#10242EF2",
+              centerColor: "#10242E80",
+              endColor: "#10242E25",
+              centerPosition: "50%",
+            },
+            contents: [
+              {
+                type: "text",
+                text: `DAY ${String(idx + 1).padStart(2, "0")} / ${String(stats.dayCount).padStart(2, "0")} · ${trip.name}`,
+                color: "#FF9F7A",
+                size: "xs",
+                weight: "bold",
+              },
+              {
+                type: "text",
+                text: `วันที่ ${idx + 1} · ${highlightTitle}`,
+                color: "#FFFFFF",
+                size: "xl",
+                weight: "bold",
+                wrap: true,
+                margin: "xs",
+              },
+              {
+                type: "text",
+                text: `ทั้งหมด ${stops.length} จุดหมาย`,
+                color: "#D3E2E7",
+                size: "xs",
+              },
+            ],
+          },
         ],
       },
       body: {
         type: "box",
         layout: "vertical",
         spacing: "sm",
-        backgroundColor: "#FFFCF6",
-        paddingAll: "16px",
+        backgroundColor: "#FBF8F1",
+        paddingAll: "14px",
         contents: stopRows,
       },
       footer: {
         type: "box",
         layout: "vertical",
         spacing: "sm",
-        backgroundColor: "#FFFCF6",
+        backgroundColor: "#FBF8F1",
         paddingAll: "14px",
+        paddingTop: "4px",
         contents: [
           {
             type: "button",
             style: "primary",
-            color: "#06C755",
+            color: "#F37549",
             height: "sm",
-            action: { type: "uri", label: `เปิดวันที่ ${idx + 1} แบบเว็บ (เต็มจอ)`, uri: openDayUrl },
+            action: { type: "uri", label: `🗺️ เปิดวันที่ ${idx + 1} แบบเว็บเต็มจอ`, uri: openDayUrl },
           },
           {
             type: "box",
@@ -633,25 +864,55 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
 function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
   const stats = computeStats(trip);
   const checklistUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "checklist" });
+  const total = stats.activeChecklist.length;
+  const pct = total > 0 ? Math.round((stats.readyCount / total) * 100) : 0;
 
   const rows =
-    stats.activeChecklist.length > 0
+    total > 0
       ? stats.activeChecklist.slice(0, 20).map((item) => {
-          const icon =
-            item.status === "booked" || item.status === "completed"
-              ? "✅"
-              : item.status === "inProgress"
-                ? "⏳"
-                : "⬜";
+          const isDone = item.status === "booked" || item.status === "completed";
+          const isProg = item.status === "inProgress";
+          const badgeBg = isDone ? "#E3F8EC" : isProg ? "#FEF3C7" : "#F1EEE6";
+          const badgeColor = isDone ? "#097A3B" : isProg ? "#B45309" : "#68787B";
+          const badgeText = isDone ? "พร้อมแล้ว" : isProg ? "กำลังทำ" : "รอจัดการ";
           const priceStr = typeof item.price === "number" ? formatMoney(item.price, item.currency || stats.currency) : "";
+
           return {
             type: "box",
             layout: "horizontal",
+            alignItems: "center",
             spacing: "sm",
+            backgroundColor: "#FFFFFF",
+            cornerRadius: "10px",
+            borderWidth: "1px",
+            borderColor: "#EFE8DA",
+            paddingAll: "9px",
             contents: [
-              { type: "text", text: `${icon} ${item.title}`, size: "xs", color: "#142B35", flex: 1, wrap: true },
+              {
+                type: "box",
+                layout: "vertical",
+                backgroundColor: badgeBg,
+                cornerRadius: "6px",
+                paddingStart: "7px",
+                paddingEnd: "7px",
+                paddingTop: "2px",
+                paddingBottom: "2px",
+                flex: 0,
+                contents: [
+                  { type: "text", text: badgeText, size: "xxs", weight: "bold", color: badgeColor },
+                ],
+              },
+              {
+                type: "text",
+                text: item.title,
+                size: "xs",
+                weight: isDone ? "regular" : "bold",
+                color: isDone ? "#5A6C70" : "#142B35",
+                flex: 1,
+                wrap: true,
+              },
               ...(priceStr
-                ? [{ type: "text", text: priceStr, size: "xs", weight: "bold", color: "#D4582E", flex: 0 }]
+                ? [{ type: "text", text: priceStr, size: "xs", weight: "bold", color: "#C84B20", flex: 0 }]
                 : []),
             ],
           };
@@ -660,7 +921,7 @@ function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
 
   return {
     type: "flex",
-    altText: `✅ เตรียมเดินทาง ${trip.name} (${stats.readyCount}/${stats.activeChecklist.length})`,
+    altText: `✅ เตรียมเดินทาง ${trip.name} (${stats.readyCount}/${total})`,
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
@@ -669,16 +930,54 @@ function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
         type: "box",
         layout: "vertical",
         backgroundColor: "#142B35",
-        paddingAll: "16px",
+        paddingAll: "18px",
+        spacing: "sm",
         contents: [
-          { type: "text", text: `PREPARATION · ${trip.name}`, color: "#F37549", size: "xs", weight: "bold" },
+          { type: "text", text: `PREPARATION CHECKLIST · ${trip.name}`, color: "#FF9F7A", size: "xxs", weight: "bold" },
           {
-            type: "text",
-            text: `เตรียมเดินทาง ${stats.readyCount}/${stats.activeChecklist.length} รายการ`,
-            color: "#FFFDF9",
-            size: "lg",
-            weight: "bold",
-            margin: "xs",
+            type: "box",
+            layout: "horizontal",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            contents: [
+              {
+                type: "text",
+                text: `เตรียมตัวแล้ว ${stats.readyCount} / ${total}`,
+                color: "#FFFFFF",
+                size: "xl",
+                weight: "bold",
+              },
+              {
+                type: "text",
+                text: `${pct}%`,
+                color: "#6EE7B7",
+                size: "lg",
+                weight: "bold",
+                align: "end",
+              },
+            ],
+          },
+          // Visual Progress Bar
+          {
+            type: "box",
+            layout: "vertical",
+            backgroundColor: "#FFFFFF28",
+            height: "8px",
+            cornerRadius: "99px",
+            contents:
+              pct > 0
+                ? [
+                    {
+                      type: "box",
+                      layout: "vertical",
+                      width: `${Math.max(6, pct)}%`,
+                      height: "8px",
+                      backgroundColor: "#06C755",
+                      cornerRadius: "99px",
+                      contents: [{ type: "filler" }],
+                    },
+                  ]
+                : [{ type: "filler" }],
           },
         ],
       },
@@ -686,22 +985,31 @@ function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
         type: "box",
         layout: "vertical",
         spacing: "xs",
-        backgroundColor: "#FFFCF6",
-        paddingAll: "16px",
+        backgroundColor: "#FBF8F1",
+        paddingAll: "14px",
         contents: rows,
       },
       footer: {
         type: "box",
         layout: "vertical",
-        backgroundColor: "#FFFCF6",
+        spacing: "sm",
+        backgroundColor: "#FBF8F1",
         paddingAll: "14px",
+        paddingTop: "4px",
         contents: [
           {
             type: "button",
             style: "primary",
-            color: "#06C755",
+            color: "#F37549",
             height: "sm",
             action: { type: "uri", label: "✅ เปิดอัปเดตรายการเตรียมตัว", uri: checklistUrl },
+          },
+          {
+            type: "button",
+            style: "secondary",
+            color: "#EFE9DC",
+            height: "sm",
+            action: { type: "message", label: "🗺️ กลับไปภาพรวมทริป", text: "แผนทริป" },
           },
         ],
       },
@@ -713,25 +1021,51 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
   const stats = computeStats(trip);
   const budgetUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "budget" });
   const priced = stats.activeChecklist.filter((x) => typeof x.price === "number" && x.price > 0);
+  const confirmedTotal = priced
+    .filter((x) => x.status === "booked" || x.status === "completed")
+    .reduce((sum, x) => sum + (x.price || 0), 0);
+  const estimateTotal = Math.max(0, stats.totalBudget - confirmedTotal);
 
   const rows =
     priced.length > 0
-      ? priced.slice(0, 20).map((item) => ({
-          type: "box",
-          layout: "horizontal",
-          spacing: "sm",
-          contents: [
-            { type: "text", text: item.title, size: "xs", color: "#142B35", flex: 1, wrap: true },
-            {
-              type: "text",
-              text: formatMoney(item.price || 0, item.currency || stats.currency),
-              size: "xs",
-              weight: "bold",
-              color: "#142B35",
-              flex: 0,
-            },
-          ],
-        }))
+      ? priced.slice(0, 20).map((item) => {
+          const isConfirmed = item.status === "booked" || item.status === "completed";
+          return {
+            type: "box",
+            layout: "horizontal",
+            alignItems: "center",
+            spacing: "sm",
+            backgroundColor: "#FFFFFF",
+            cornerRadius: "10px",
+            borderWidth: "1px",
+            borderColor: "#EFE8DA",
+            paddingAll: "10px",
+            contents: [
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                contents: [
+                  { type: "text", text: item.title, size: "xs", weight: "bold", color: "#142B35", wrap: true },
+                  {
+                    type: "text",
+                    text: isConfirmed ? "ราคายืนยันแล้ว" : "ราคาประมาณการ",
+                    size: "xxs",
+                    color: isConfirmed ? "#0A8742" : "#B45309",
+                  },
+                ],
+              },
+              {
+                type: "text",
+                text: formatMoney(item.price || 0, item.currency || stats.currency),
+                size: "sm",
+                weight: "bold",
+                color: "#142B35",
+                flex: 0,
+              },
+            ],
+          };
+        })
       : [{ type: "text", text: "ยังไม่มีรายการที่มีราคา", size: "sm", color: "#6A7C7E" }];
 
   return {
@@ -745,16 +1079,44 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
         type: "box",
         layout: "vertical",
         backgroundColor: "#142B35",
-        paddingAll: "16px",
+        paddingAll: "18px",
+        spacing: "sm",
         contents: [
-          { type: "text", text: `BUDGET · ${trip.name}`, color: "#F37549", size: "xs", weight: "bold" },
+          { type: "text", text: `TRIP BUDGET · ${trip.name}`, color: "#FF9F7A", size: "xxs", weight: "bold" },
           {
             type: "text",
-            text: `ยอดตามแผน ${formatMoney(stats.totalBudget, stats.currency)}`,
-            color: "#FFFDF9",
-            size: "lg",
+            text: formatMoney(stats.totalBudget, stats.currency),
+            color: "#FFFFFF",
+            size: "xxl",
             weight: "bold",
-            margin: "xs",
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "sm",
+            backgroundColor: "#FFFFFF18",
+            cornerRadius: "10px",
+            paddingAll: "10px",
+            contents: [
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                contents: [
+                  { type: "text", text: "ราคายืนยัน", size: "xxs", color: "#B8CCD2" },
+                  { type: "text", text: formatMoney(confirmedTotal, stats.currency), size: "xs", weight: "bold", color: "#6EE7B7" },
+                ],
+              },
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                contents: [
+                  { type: "text", text: "ประมาณการ", size: "xxs", color: "#B8CCD2" },
+                  { type: "text", text: formatMoney(estimateTotal, stats.currency), size: "xs", weight: "bold", color: "#FDE68A" },
+                ],
+              },
+            ],
           },
         ],
       },
@@ -762,22 +1124,31 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
         type: "box",
         layout: "vertical",
         spacing: "xs",
-        backgroundColor: "#FFFCF6",
-        paddingAll: "16px",
+        backgroundColor: "#FBF8F1",
+        paddingAll: "14px",
         contents: rows,
       },
       footer: {
         type: "box",
         layout: "vertical",
-        backgroundColor: "#FFFCF6",
+        spacing: "sm",
+        backgroundColor: "#FBF8F1",
         paddingAll: "14px",
+        paddingTop: "4px",
         contents: [
           {
             type: "button",
             style: "primary",
-            color: "#06C755",
+            color: "#F37549",
             height: "sm",
             action: { type: "uri", label: "💰 เปิดหน้าจัดการค่าใช้จ่าย", uri: budgetUrl },
+          },
+          {
+            type: "button",
+            style: "secondary",
+            color: "#EFE9DC",
+            height: "sm",
+            action: { type: "message", label: "🗺️ กลับไปภาพรวมทริป", text: "แผนทริป" },
           },
         ],
       },
