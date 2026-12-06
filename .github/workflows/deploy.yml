@@ -34,6 +34,8 @@ jobs:
         env:
           VITE_BASE: /nuvyu/
           VITE_LIFF_ID: ${{ vars.VITE_LIFF_ID }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Prepare SPA fallback and nojekyll
