@@ -363,8 +363,8 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
             <ol style={{ margin: "0 0 12px", paddingLeft: 18, fontSize: 12.5, color: "#3d5358", lineHeight: 1.65 }}>
               <li>
                 {isThai
-                  ? <>กดปุ่มสีเขียวด้านล่างเพื่อ<strong>เพิ่มเพื่อน Nuvyu (@539gfsuq)</strong> ก่อน</>
-                  : <>Tap the green button below to <strong>add Nuvyu (@539gfsuq)</strong> as a friend first.</>}
+                  ? <>กดปุ่มสีเขียวด้านล่างเพื่อ<strong>เพิ่มเพื่อน Nuvyu</strong> บน LINE ก่อน</>
+                  : <>Tap the green button below to <strong>add Nuvyu</strong> on LINE first.</>}
               </li>
               <li>
                 {isThai
@@ -387,7 +387,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
             >
               <MessageCircle size={15} aria-hidden="true" />
               <span>
-                {isThai ? "1. เพิ่มเพื่อน Nuvyu บน LINE (@539gfsuq)" : "1. Add Nuvyu LINE OA (@539gfsuq)"}
+                {isThai ? "1. เพิ่มเพื่อน Nuvyu บน LINE" : "1. Add Nuvyu on LINE"}
               </span>
             </a>
             <button

@@ -1862,8 +1862,8 @@ export default function ProfilePage({
                   <Users size={16} aria-hidden="true" />
                   <span>
                     {isThai
-                      ? "เพิ่มเพื่อน Nuvyu บน LINE (@539gfsuq)"
-                      : "Add Nuvyu LINE OA (@539gfsuq)"}
+                      ? "เพิ่มเพื่อน Nuvyu บน LINE"
+                      : "Add Nuvyu on LINE"}
                   </span>
                 </span>
                 <ChevronRight size={16} aria-hidden="true" />
