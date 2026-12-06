@@ -266,7 +266,7 @@ function buildQuickReply(dayCount: number) {
     { type: "action", action: { type: "message", label: "✅ เตรียมตัว", text: "เตรียมตัว" } },
     { type: "action", action: { type: "message", label: "💰 ค่าใช้จ่าย", text: "ค่าใช้จ่าย" } },
   ];
-  const maxDayButtons = Math.min(dayCount, 6);
+  const maxDayButtons = Math.min(dayCount, 10);
   for (let d = 1; d <= maxDayButtons; d += 1) {
     items.push({
       type: "action",
@@ -274,6 +274,18 @@ function buildQuickReply(dayCount: number) {
     });
   }
   return { items };
+}
+
+function getDayHighlightTitle(stops: TripActivity[]): string {
+  if (!stops || stops.length === 0) return "วันยืดหยุ่น";
+  const highlight =
+    stops.find(
+      (s) =>
+        s.transport !== "flight" &&
+        !/airport|โรงแรม|พักผ่อน|ฝากของ|รายละเอียด/i.test(s.name || "")
+    ) || stops[0];
+  const label = highlight.name === "Tokyo" && highlight.location ? highlight.location : highlight.name;
+  return label || "วันยืดหยุ่น";
 }
 
 // ── Rich Flex Message Builders (matching Nuvyu web design) ──────────────────
@@ -288,13 +300,20 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
   const budgetUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "budget" });
   const mapUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "map" });
 
-  const dayPreviewRows = stats.dayKeys.slice(0, 4).map((key, idx) => {
+  const dayPreviewRows = stats.dayKeys.slice(0, 14).map((key, idx) => {
     const stops = trip.days[key] || [];
-    const first = stops[0]?.name || "วันยืดหยุ่น";
+    const title = getDayHighlightTitle(stops);
     return {
       type: "box",
       layout: "horizontal",
       spacing: "sm",
+      paddingTop: "4px",
+      paddingBottom: "4px",
+      action: {
+        type: "message",
+        label: `ดูวันที่ ${idx + 1}`,
+        text: `ดูแผน ${idx + 1}`,
+      },
       contents: [
         {
           type: "text",
@@ -306,11 +325,18 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
         },
         {
           type: "text",
-          text: `${first}${stops.length > 1 ? ` (+${stops.length - 1})` : ""}`,
+          text: `${title}${stops.length > 1 ? ` (${stops.length} จุด)` : ""}`,
           size: "xs",
-          color: "#223944",
+          color: "#142B35",
           flex: 1,
-          wrap: false,
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: "›",
+          size: "sm",
+          color: "#9AA9AC",
+          flex: 0,
         },
       ],
     };
@@ -322,7 +348,7 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
-      size: "mega",
+      size: "giga",
       header: {
         type: "box",
         layout: "vertical",
@@ -407,7 +433,15 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
             type: "box",
             layout: "vertical",
             spacing: "xs",
-            contents: dayPreviewRows,
+            contents: [
+              {
+                type: "text",
+                text: "แตะแต่ละวันเพื่อดูรายละเอียดในแชท",
+                size: "xxs",
+                color: "#7B8C8E",
+              },
+              ...dayPreviewRows,
+            ],
           },
         ],
       },
@@ -438,7 +472,7 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
                 type: "button",
                 style: "secondary",
                 height: "sm",
-                action: { type: "uri", label: "✅ เตรียมตัว", uri: checklistUrl },
+                action: { type: "uri", label: "✅ เตรียมเดินทาง", uri: checklistUrl },
               },
               {
                 type: "button",
@@ -446,11 +480,24 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
                 height: "sm",
                 action: { type: "uri", label: "💰 ค่าใช้จ่าย", uri: budgetUrl },
               },
+            ],
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "sm",
+            contents: [
               {
                 type: "button",
                 style: "secondary",
                 height: "sm",
-                action: { type: "uri", label: "📍 แผนที่", uri: mapUrl },
+                action: { type: "uri", label: "📍 แผนที่เส้นทาง", uri: mapUrl },
+              },
+              {
+                type: "button",
+                style: "secondary",
+                height: "sm",
+                action: { type: "message", label: "📅 ดูรายวัน (วันที่ 1)", text: "ดูแผน 1" },
               },
             ],
           },
@@ -469,7 +516,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
 
   const stopRows =
     stops.length > 0
-      ? stops.slice(0, 10).map((st, i) => ({
+      ? stops.slice(0, 20).map((st, i) => ({
           type: "box",
           layout: "horizontal",
           spacing: "sm",
@@ -491,11 +538,46 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
                 ...(st.location && st.location !== st.name
                   ? [{ type: "text", text: `📍 ${st.location.slice(0, 70)}`, size: "xs", color: "#5E7275", wrap: true }]
                   : []),
+                ...(st.notes
+                  ? [{ type: "text", text: st.notes.slice(0, 120), size: "xxs", color: "#7C5B3F", wrap: true }]
+                  : []),
               ],
             },
           ],
         }))
       : [{ type: "text", text: "ยังไม่มีรายการกิจกรรมในวันนี้", size: "sm", color: "#6A7C7E" }];
+
+  const navButtons: Array<Record<string, unknown>> = [];
+  if (idx > 0) {
+    navButtons.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      action: { type: "message", label: `◀ วันที่ ${idx}`, text: `ดูแผน ${idx}` },
+    });
+  } else {
+    navButtons.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      action: { type: "message", label: "🗺️ ภาพรวมทริป", text: "แผนทริป" },
+    });
+  }
+  if (idx < stats.dayKeys.length - 1) {
+    navButtons.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      action: { type: "message", label: `วันที่ ${idx + 2} ▶`, text: `ดูแผน ${idx + 2}` },
+    });
+  } else {
+    navButtons.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      action: { type: "message", label: "🗺️ ภาพรวมทริป", text: "แผนทริป" },
+    });
+  }
 
   return {
     type: "flex",
@@ -503,14 +585,14 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
-      size: "mega",
+      size: "giga",
       header: {
         type: "box",
         layout: "vertical",
         backgroundColor: "#142B35",
         paddingAll: "16px",
         contents: [
-          { type: "text", text: `DAY ${String(idx + 1).padStart(2, "0")} · ${trip.name}`, color: "#F37549", size: "xs", weight: "bold" },
+          { type: "text", text: `DAY ${String(idx + 1).padStart(2, "0")} / ${String(stats.dayCount).padStart(2, "0")} · ${trip.name}`, color: "#F37549", size: "xs", weight: "bold" },
           { type: "text", text: `วันที่ ${idx + 1} (${stops.length} จุดหมาย)`, color: "#FFFDF9", size: "lg", weight: "bold", margin: "xs" },
         ],
       },
@@ -525,6 +607,7 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
       footer: {
         type: "box",
         layout: "vertical",
+        spacing: "sm",
         backgroundColor: "#FFFCF6",
         paddingAll: "14px",
         contents: [
@@ -534,6 +617,12 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
             color: "#06C755",
             height: "sm",
             action: { type: "uri", label: `เปิดวันที่ ${idx + 1} แบบเว็บ (เต็มจอ)`, uri: openDayUrl },
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "sm",
+            contents: navButtons,
           },
         ],
       },
@@ -547,7 +636,7 @@ function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
 
   const rows =
     stats.activeChecklist.length > 0
-      ? stats.activeChecklist.slice(0, 12).map((item) => {
+      ? stats.activeChecklist.slice(0, 20).map((item) => {
           const icon =
             item.status === "booked" || item.status === "completed"
               ? "✅"
@@ -575,7 +664,7 @@ function buildChecklistFlex(trip: TripPayload, baseShareUrl: string) {
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
-      size: "mega",
+      size: "giga",
       header: {
         type: "box",
         layout: "vertical",
@@ -627,7 +716,7 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
 
   const rows =
     priced.length > 0
-      ? priced.slice(0, 10).map((item) => ({
+      ? priced.slice(0, 20).map((item) => ({
           type: "box",
           layout: "horizontal",
           spacing: "sm",
@@ -651,7 +740,7 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
     quickReply: buildQuickReply(stats.dayCount),
     contents: {
       type: "bubble",
-      size: "mega",
+      size: "giga",
       header: {
         type: "box",
         layout: "vertical",
