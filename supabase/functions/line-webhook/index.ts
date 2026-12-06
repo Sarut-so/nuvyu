@@ -265,8 +265,9 @@ function buildQuickReply(dayCount: number) {
     { type: "action", action: { type: "message", label: "🗺️ แผนทริป", text: "แผนทริป" } },
     { type: "action", action: { type: "message", label: "✅ เตรียมตัว", text: "เตรียมตัว" } },
     { type: "action", action: { type: "message", label: "💰 ค่าใช้จ่าย", text: "ค่าใช้จ่าย" } },
+    { type: "action", action: { type: "message", label: "📖 วิธีใช้", text: "วิธีใช้" } },
   ];
-  const maxDayButtons = Math.min(dayCount, 10);
+  const maxDayButtons = Math.min(dayCount, 9);
   for (let d = 1; d <= maxDayButtons; d += 1) {
     items.push({
       type: "action",
@@ -635,7 +636,7 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
                 style: "secondary",
                 color: "#EFE9DC",
                 height: "sm",
-                action: { type: "message", label: "📅 เริ่มดูวันที่ 1", text: "ดูแผน 1" },
+                action: { type: "message", label: "📖 คำแนะนำ / คำสั่ง", text: "วิธีใช้" },
               },
             ],
           },
@@ -656,73 +657,82 @@ function buildDayFlex(trip: TripPayload, dayNumber: number, baseShareUrl: string
 
   const stopRows =
     stops.length > 0
-      ? stops.slice(0, 20).map((st, i) => ({
-          type: "box",
-          layout: "horizontal",
-          spacing: "md",
-          backgroundColor: "#FFFFFF",
-          cornerRadius: "11px",
-          borderWidth: "1px",
-          borderColor: "#EFE8DA",
-          paddingAll: "10px",
-          alignItems: "flex-start",
-          contents: [
-            {
-              type: "box",
-              layout: "vertical",
-              backgroundColor: st.time ? "#142B35" : "#FCEBE3",
-              cornerRadius: "8px",
-              paddingStart: "8px",
-              paddingEnd: "8px",
-              paddingTop: "4px",
-              paddingBottom: "4px",
-              flex: 0,
-              contents: [
-                {
-                  type: "text",
-                  text: st.time ? st.time : String(i + 1).padStart(2, "0"),
-                  size: "xxs",
-                  weight: "bold",
-                  color: st.time ? "#FFFDF9" : "#C44E23",
-                  align: "center",
-                },
-              ],
+      ? stops.slice(0, 20).map((st, i) => {
+          const mapQuery = [st.name, st.location, trip.country].filter(Boolean).join(", ");
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+          return {
+            type: "box",
+            layout: "horizontal",
+            spacing: "md",
+            backgroundColor: "#FFFFFF",
+            cornerRadius: "11px",
+            borderWidth: "1px",
+            borderColor: "#EFE8DA",
+            paddingAll: "10px",
+            alignItems: "flex-start",
+            action: {
+              type: "uri",
+              label: "เปิดแผนที่",
+              uri: mapsUrl,
             },
-            {
-              type: "box",
-              layout: "vertical",
-              flex: 1,
-              spacing: "xs",
-              contents: [
-                {
-                  type: "text",
-                  text: (st.name || "สถานที่").slice(0, 80),
-                  size: "sm",
-                  weight: "bold",
-                  color: "#142B35",
-                  wrap: true,
-                },
-                ...(st.location && st.location !== st.name
-                  ? [{ type: "text", text: `📍 ${st.location.slice(0, 70)}`, size: "xs", color: "#5C7175", wrap: true }]
-                  : []),
-                ...(st.notes
-                  ? [
-                      {
-                        type: "box",
-                        layout: "vertical",
-                        backgroundColor: "#FFF7EC",
-                        cornerRadius: "6px",
-                        paddingAll: "6px",
-                        contents: [
-                          { type: "text", text: st.notes.slice(0, 120), size: "xxs", color: "#805A3B", wrap: true },
-                        ],
-                      },
-                    ]
-                  : []),
-              ],
-            },
-          ],
-        }))
+            contents: [
+              {
+                type: "box",
+                layout: "vertical",
+                backgroundColor: st.time ? "#142B35" : "#FCEBE3",
+                cornerRadius: "8px",
+                paddingStart: "8px",
+                paddingEnd: "8px",
+                paddingTop: "4px",
+                paddingBottom: "4px",
+                flex: 0,
+                contents: [
+                  {
+                    type: "text",
+                    text: st.time ? st.time : String(i + 1).padStart(2, "0"),
+                    size: "xxs",
+                    weight: "bold",
+                    color: st.time ? "#FFFDF9" : "#C44E23",
+                    align: "center",
+                  },
+                ],
+              },
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                spacing: "xs",
+                contents: [
+                  {
+                    type: "text",
+                    text: (st.name || "สถานที่").slice(0, 80),
+                    size: "sm",
+                    weight: "bold",
+                    color: "#142B35",
+                    wrap: true,
+                  },
+                  ...(st.location && st.location !== st.name
+                    ? [{ type: "text", text: `📍 ${st.location.slice(0, 70)} · แตะนำทาง`, size: "xs", color: "#5C7175", wrap: true }]
+                    : [{ type: "text", text: "📍 แตะเพื่อเปิด Google Maps", size: "xxs", color: "#7B8C8E" }]),
+                  ...(st.notes
+                    ? [
+                        {
+                          type: "box",
+                          layout: "vertical",
+                          backgroundColor: "#FFF7EC",
+                          cornerRadius: "6px",
+                          paddingAll: "6px",
+                          contents: [
+                            { type: "text", text: st.notes.slice(0, 120), size: "xxs", color: "#805A3B", wrap: true },
+                          ],
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            ],
+          };
+        })
       : [{ type: "text", text: "ยังไม่มีรายการกิจกรรมในวันนี้", size: "sm", color: "#6A7C7E" }];
 
   const navButtons: Array<Record<string, unknown>> = [];
@@ -1375,26 +1385,159 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      // 2f. Help / Commands
-      if (/^(วิธีใช้|คำสั่ง|help|วิธีเชื่อมทริป)$/i.test(text)) {
-        await replyLine(
-          replyToken,
-          [
+      // 2f. Help / Complete Guide & Commands Card
+      if (/^(วิธีใช้|คำสั่ง|ช่วยเหลือ|คู่มือ|คำแนะนำ|แนะนำ|help|guide|วิธีเชื่อมทริป|วิธีแชร์)$/i.test(text)) {
+        const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
+        const createUrl = buildWebOrLiffUrl(`${appBase}plan`);
+        const loginUrl = buildWebOrLiffUrl(`${appBase}login`);
+        const dayCount = getOrderedDayKeys(activeTrip).length;
+
+        const cmdRow = (cmd: string, desc: string, sendText: string) => ({
+          type: "box",
+          layout: "horizontal",
+          alignItems: "center",
+          spacing: "sm",
+          backgroundColor: "#FFFFFF",
+          cornerRadius: "10px",
+          borderWidth: "1px",
+          borderColor: "#EFE8DA",
+          paddingAll: "9px",
+          action: { type: "message", label: cmd, text: sendText },
+          contents: [
             {
-              type: "text",
-              text: [
-                "✈️ คำสั่ง Nuvyu ในกลุ่ม LINE:",
-                "• แผนทริป — เปิดการ์ดสรุป + ปุ่มเปิดหน้าเว็บเต็มจอ",
-                "• ดูแผน 1 (หรือ วันที่ 1..8) — ดูตารางเที่ยวรายวัน",
-                "• เตรียมตัว — ดูรายการจองและสิ่งที่ต้องเตรียม",
-                "• ค่าใช้จ่าย — ดูสรุปงบและรายการที่มียอดเงิน",
-                "• เชื่อมทริป <ลิงก์แชร์ Nuvyu> — เปลี่ยนทริปประจำกลุ่มนี้",
-              ].join("\n"),
-              quickReply: buildQuickReply(getOrderedDayKeys(activeTrip).length),
+              type: "box",
+              layout: "vertical",
+              backgroundColor: "#FCEBE3",
+              cornerRadius: "7px",
+              paddingStart: "8px",
+              paddingEnd: "8px",
+              paddingTop: "3px",
+              paddingBottom: "3px",
+              flex: 0,
+              contents: [
+                { type: "text", text: cmd, size: "xxs", weight: "bold", color: "#C44E23" },
+              ],
             },
+            { type: "text", text: desc, size: "xs", color: "#142B35", flex: 1, wrap: true },
+            { type: "text", text: "›", size: "sm", color: "#9AA9AC", flex: 0 },
           ],
-          accessToken
-        );
+        });
+
+        const helpFlex = {
+          type: "flex",
+          altText: "📖 คู่มือและคำสั่งใช้งาน Nuvyu ในกลุ่ม LINE",
+          quickReply: buildQuickReply(dayCount),
+          contents: {
+            type: "bubble",
+            size: "giga",
+            header: {
+              type: "box",
+              layout: "vertical",
+              backgroundColor: "#142B35",
+              paddingAll: "18px",
+              spacing: "xs",
+              contents: [
+                { type: "text", text: "NUVYU GUIDE · คู่มือใช้งานในกลุ่ม LINE", color: "#FF9F7A", size: "xxs", weight: "bold" },
+                { type: "text", text: "คำสั่งทั้งหมด & วิธีเริ่มวางแผน", color: "#FFFFFF", size: "lg", weight: "bold" },
+                { type: "text", text: "แตะคำสั่งด้านล่างเพื่อลองใช้งานได้ทันที", color: "#C4D3D8", size: "xs" },
+              ],
+            },
+            body: {
+              type: "box",
+              layout: "vertical",
+              spacing: "md",
+              backgroundColor: "#FBF8F1",
+              paddingAll: "14px",
+              contents: [
+                {
+                  type: "box",
+                  layout: "vertical",
+                  spacing: "xs",
+                  contents: [
+                    { type: "text", text: "1. คำสั่งที่ใช้ได้ในแชทนี้ (แตะลองได้เลย)", size: "xs", weight: "bold", color: "#142B35" },
+                    cmdRow("แผนทริป", "ดูภาพรวมทั้งทริป ทุกวัน และปุ่มเปิดหน้าเว็บเต็มจอ", "แผนทริป"),
+                    cmdRow(`ดูแผน 1-${dayCount}`, "ดูตารางเที่ยวรายวัน แตะแต่ละสถานที่เพื่อเปิด Google Maps", "ดูแผน 1"),
+                    cmdRow("เตรียมตัว", "ดูเช็กลิสต์การจอง สถานะ และความคืบหน้าทั้งทริป", "เตรียมตัว"),
+                    cmdRow("ค่าใช้จ่าย", "ดูสรุปงบประมาณแยกยอดราคายืนยันและประมาณการ", "ค่าใช้จ่าย"),
+                    cmdRow("แนะนำ Nuvyu", "ดูโปสเตอร์แนะนำฟีเจอร์และลิงก์ชวนเพื่อนสร้างทริป", "แนะนำ Nuvyu"),
+                  ],
+                },
+                {
+                  type: "box",
+                  layout: "vertical",
+                  spacing: "xs",
+                  backgroundColor: "#F6ECD7",
+                  cornerRadius: "12px",
+                  borderWidth: "1px",
+                  borderColor: "#E7D7B9",
+                  paddingAll: "12px",
+                  contents: [
+                    { type: "text", text: "2. วิธีเปลี่ยน/เชื่อมทริปใหม่เข้ากลุ่มนี้", size: "xs", weight: "bold", color: "#142B35" },
+                    { type: "text", text: "• เปิดทริปบนเว็บ Nuvyu → กดปุ่ม 'ใช้บน LINE' มุมขวาบน", size: "xs", color: "#364B50", wrap: true },
+                    { type: "text", text: "• กด 'คัดลอกคำสั่งเชื่อมกลุ่ม LINE OA' แล้ววางส่งในกลุ่มนี้", size: "xs", color: "#364B50", wrap: true },
+                    { type: "text", text: "• บอทจะจำทริปใหม่ให้ทั้งกลุ่มโดยอัตโนมัติ", size: "xs", color: "#364B50", wrap: true },
+                  ],
+                },
+                {
+                  type: "box",
+                  layout: "vertical",
+                  spacing: "xs",
+                  backgroundColor: "#FFFFFF",
+                  cornerRadius: "12px",
+                  borderWidth: "1px",
+                  borderColor: "#EFE8DA",
+                  paddingAll: "12px",
+                  contents: [
+                    { type: "text", text: "3. เคล็ดลับวางแผนร่วมกับเพื่อนบนเว็บ", size: "xs", weight: "bold", color: "#142B35" },
+                    { type: "text", text: "• ล็อคอินด้วยอีเมลเพื่อแยกเก็บทริปส่วนตัวไม่ให้ข้อมูลหาย", size: "xs", color: "#4D6266", wrap: true },
+                    { type: "text", text: "• กด 'แชร์แผน' เพื่อเชิญอีเมลเพื่อนหรือส่งลิงก์ให้ช่วยกันแก้แผน", size: "xs", color: "#4D6266", wrap: true },
+                    { type: "text", text: "• บนมือถือใน LINE หากต้องการพิมพ์ PDF กด 'เปิดนอก LINE' ด้านบน", size: "xs", color: "#4D6266", wrap: true },
+                  ],
+                },
+              ],
+            },
+            footer: {
+              type: "box",
+              layout: "vertical",
+              spacing: "sm",
+              backgroundColor: "#FBF8F1",
+              paddingAll: "14px",
+              paddingTop: "4px",
+              contents: [
+                {
+                  type: "button",
+                  style: "primary",
+                  color: "#F37549",
+                  height: "sm",
+                  action: { type: "uri", label: "✨ สร้างทริปใหม่บนเว็บ Nuvyu", uri: createUrl },
+                },
+                {
+                  type: "box",
+                  layout: "horizontal",
+                  spacing: "sm",
+                  contents: [
+                    {
+                      type: "button",
+                      style: "secondary",
+                      color: "#EFE9DC",
+                      height: "sm",
+                      action: { type: "message", label: "🗺️ ดูแผนทริปนี้", text: "แผนทริป" },
+                    },
+                    {
+                      type: "button",
+                      style: "secondary",
+                      color: "#EFE9DC",
+                      height: "sm",
+                      action: { type: "uri", label: "📧 ล็อคอินเก็บทริป", uri: loginUrl },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        };
+
+        await replyLine(replyToken, [helpFlex], accessToken);
         continue;
       }
     }
