@@ -46,12 +46,12 @@ export const PRESET_AVATAR_ICONS = [
     countryKey: null,
   },
   {
-    id: "corgi-backpack",
+    id: "bunny",
     category: "animals",
-    th: "Corgi Backpacker · คอร์กี้สะพายเป้",
-    en: "Corgi Backpacker",
-    shortTh: "คอร์กี้",
-    shortEn: "Corgi",
+    th: "Travel Bunny · กระต่ายน้อยนักเดินทาง",
+    en: "Travel Bunny",
+    shortTh: "กระต่าย",
+    shortEn: "Bunny",
     countryKey: null,
   },
   {
@@ -280,22 +280,33 @@ export default function PresetAvatarIcon({ id, className = "", style = {} }) {
   };
 
   switch (id) {
-    // 0. Golden Retriever
+    // 0. Golden Retriever (Upgraded fluffy editorial style)
     case "golden":
       return (
         <svg {...common}>
-          <path d="M18 22C12 24 10 34 13 42C15 45 19 43 20 38" fill="#D99B43" stroke="#FDFBF7" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M46 22C52 24 54 34 51 42C49 45 45 43 44 38" fill="#D99B43" stroke="#FDFBF7" strokeWidth="1.8" strokeLinecap="round" />
-          <ellipse cx="32" cy="30" rx="16" ry="15" fill="#F2C374" stroke="#FDFBF7" strokeWidth="1.6" />
-          <ellipse cx="32" cy="35" rx="9" ry="7.5" fill="#FDF3DF" />
-          <circle cx="25" cy="27" r="2.2" fill="#1D3036" />
-          <circle cx="39" cy="27" r="2.2" fill="#1D3036" />
-          <circle cx="25.7" cy="26.3" r="0.7" fill="#FDFBF7" />
-          <circle cx="39.7" cy="26.3" r="0.7" fill="#FDFBF7" />
-          <ellipse cx="32" cy="32.5" rx="3.2" ry="2.2" fill="#1D3036" />
-          <path d="M27 36.5Q32 40 37 36.5" stroke="#1D3036" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M30 38.2V41.5C30 42.8 34 42.8 34 41.5V38.2" fill="#E87A7A" />
-          <path d="M20 44Q32 49 44 44L32 55L20 44Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.5" strokeLinejoin="round" />
+          {/* Fluffy Golden Floppy Ears */}
+          <path d="M19 20 C11 22 9 33 13 42 C15.5 46 21 44 22 37 Z" fill="#D5923A" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M45 20 C53 22 55 33 51 42 C48.5 46 43 44 42 37 Z" fill="#D5923A" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          {/* Fluffy Top Tuft & Head */}
+          <path d="M27 14 Q32 10 37 14" stroke="#F4C77B" strokeWidth="3.5" strokeLinecap="round" />
+          <ellipse cx="32" cy="29.5" rx="15.5" ry="14.5" fill="#F4C77B" stroke="#FDFBF7" strokeWidth="1.7" />
+          {/* Warm Cream Muzzle */}
+          <ellipse cx="32" cy="35.5" rx="9.5" ry="7.2" fill="#FDF5E4" />
+          {/* Rosy Cheeks */}
+          <ellipse cx="21.5" cy="32.5" rx="2.4" ry="1.4" fill="#E06D3B" opacity="0.35" />
+          <ellipse cx="42.5" cy="32.5" rx="2.4" ry="1.4" fill="#E06D3B" opacity="0.35" />
+          {/* Sparkling Happy Eyes */}
+          <circle cx="25.5" cy="26.5" r="2.3" fill="#1D3036" />
+          <circle cx="38.5" cy="26.5" r="2.3" fill="#1D3036" />
+          <circle cx="26.3" cy="25.7" r="0.8" fill="#FDFBF7" />
+          <circle cx="39.3" cy="25.7" r="0.8" fill="#FDFBF7" />
+          {/* Cute Nose, Smile & Pink Tongue */}
+          <ellipse cx="32" cy="32" rx="3.4" ry="2.3" fill="#1D3036" />
+          <path d="M27.5 36.2 Q30 39 32 36.8 Q34 39 36.5 36.2" stroke="#1D3036" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M30 38.2 V41.5 C30 43.2 34 43.2 34 41.5 V38.2 Z" fill="#EB7B7B" />
+          {/* Terracotta Explorer Bandana + Gold Tag */}
+          <path d="M19.5 43.5 Q32 48.5 44.5 43.5 L32 55.5 Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.6" strokeLinejoin="round" />
+          <circle cx="32" cy="48.5" r="2.1" fill="#F6D38C" stroke="#1D3036" strokeWidth="1.1" />
         </svg>
       );
 
@@ -350,19 +361,34 @@ export default function PresetAvatarIcon({ id, className = "", style = {} }) {
         </svg>
       );
 
-    // 4. Corgi Backpacker
+    // 4. Travel Bunny (replaces Corgi, with fallback for saved corgi-backpack)
+    case "bunny":
     case "corgi-backpack":
       return (
         <svg {...common}>
-          <ellipse cx="20" cy="18" rx="5" ry="9" transform="rotate(-18 20 18)" fill="#E39D59" stroke="#FDFBF7" strokeWidth="1.8" />
-          <ellipse cx="44" cy="18" rx="5" ry="9" transform="rotate(18 44 18)" fill="#E39D59" stroke="#FDFBF7" strokeWidth="1.8" />
-          <circle cx="32" cy="27" r="13" fill="#E39D59" />
-          <path d="M29 15L32 24L35 15" fill="#FDFBF7" />
-          <circle cx="27" cy="26" r="1.8" fill="#1D3036" />
-          <circle cx="37" cy="26" r="1.8" fill="#1D3036" />
-          <ellipse cx="32" cy="30" rx="2.5" ry="1.8" fill="#1D3036" />
-          <rect x="21" y="38" width="22" height="16" rx="5" fill="#526658" stroke="#FDFBF7" strokeWidth="1.8" />
-          <rect x="25" y="43" width="14" height="7" rx="2" fill="#E06D3B" />
+          {/* Tall Bunny Ears */}
+          <ellipse cx="24" cy="17" rx="4.6" ry="11.5" transform="rotate(-10 24 17)" fill="#FDFBF7" stroke="#1D3036" strokeWidth="1.7" />
+          <ellipse cx="40" cy="17" rx="4.6" ry="11.5" transform="rotate(10 40 17)" fill="#FDFBF7" stroke="#1D3036" strokeWidth="1.7" />
+          {/* Soft Peach Inner Ears */}
+          <ellipse cx="24.2" cy="17.5" rx="2.1" ry="7.2" transform="rotate(-10 24.2 17.5)" fill="#F0B39A" />
+          <ellipse cx="39.8" cy="17.5" rx="2.1" ry="7.2" transform="rotate(10 39.8 17.5)" fill="#F0B39A" />
+          {/* Fluffy Round Head */}
+          <ellipse cx="32" cy="36" rx="15.5" ry="13" fill="#FDFBF7" stroke="#1D3036" strokeWidth="1.7" />
+          {/* Cute Rosy Cheeks */}
+          <ellipse cx="21.5" cy="38.5" rx="2.8" ry="1.6" fill="#E06D3B" opacity="0.35" />
+          <ellipse cx="42.5" cy="38.5" rx="2.8" ry="1.6" fill="#E06D3B" opacity="0.35" />
+          {/* Sparkling Eyes */}
+          <circle cx="26" cy="34.5" r="2.1" fill="#1D3036" />
+          <circle cx="38" cy="34.5" r="2.1" fill="#1D3036" />
+          <circle cx="26.7" cy="33.8" r="0.7" fill="#FDFBF7" />
+          <circle cx="38.7" cy="33.8" r="0.7" fill="#FDFBF7" />
+          {/* Tiny Terracotta Nose & w-mouth */}
+          <ellipse cx="32" cy="38" rx="2" ry="1.4" fill="#E06D3B" />
+          <path d="M29 40.8 Q30.5 42.5 32 40.8 Q33.5 42.5 35 40.8" stroke="#1D3036" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Terracotta Bowtie Scarf */}
+          <path d="M24 48.5 L32 51.5 L24 54.5 Z" fill="#E06D3B" stroke="#1D3036" strokeWidth="1.3" strokeLinejoin="round" />
+          <path d="M40 48.5 L32 51.5 L40 54.5 Z" fill="#E06D3B" stroke="#1D3036" strokeWidth="1.3" strokeLinejoin="round" />
+          <circle cx="32" cy="51.5" r="2.1" fill="#FDFBF7" stroke="#1D3036" strokeWidth="1.2" />
         </svg>
       );
 
