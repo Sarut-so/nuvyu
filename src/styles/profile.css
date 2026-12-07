@@ -2550,3 +2550,94 @@
   }
 }
 
+/* ── Duo Interaction Pill & Smart Seasonal Auto-Suggest Banner ──────────── */
+.nvp-editorial-lineup.is-mode-duo {
+  position: relative;
+  gap: 8px;
+}
+
+.nvp-duo-interact-pill {
+  align-self: center;
+  margin-bottom: 58px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #e86f3a;
+  color: #1a2e35;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(232, 111, 58, 0.16);
+  z-index: 6;
+}
+
+.nvp-autosuggest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff6ec 0%, #f7f3eb 100%);
+  border: 1.5px solid rgba(232, 111, 58, 0.36);
+}
+
+.nvp-autosuggest-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nvp-autosuggest-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e86f3a;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.nvp-autosuggest-copy p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a2e35;
+  line-height: 1.35;
+}
+
+.nvp-autosuggest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 0;
+  background: #1a2e35;
+  color: #f7f3eb;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.nvp-autosuggest-btn:hover {
+  transform: translateY(-1px);
+  background: #e86f3a;
+}
+
+@media (max-width: 540px) {
+  .nvp-autosuggest-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nvp-autosuggest-btn {
+    justify-content: center;
+  }
+}
+

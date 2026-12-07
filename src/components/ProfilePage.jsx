@@ -49,6 +49,7 @@ import {
   sanitizeLookForLevel,
   saveRpgState,
   subscribeRpgState,
+  suggestAvatarForTrips,
 } from "../data/travelerRpg.js";
 import { WardrobeItemIcon } from "./TravelerAvatar.jsx";
 import "../styles/profile.css";
@@ -1297,23 +1298,29 @@ export default function ProfilePage({
                 </div>
               </div>
 
-              {/* Full Crew Lineup standing together on warm editorial paper */}
-              <div className={`nvp-editorial-lineup is-count-${1 + visibleCompanions.length}`}>
+              {/* Full Crew Lineup standing together on warm editorial paper (Solo / Duo facing / Squad interacting) */}
+              <div className={`nvp-editorial-lineup is-mode-${activePartyMode} is-count-${1 + visibleCompanions.length}`}>
                 <div className="nvp-editorial-member is-main" title={draftNickname || displayName}>
                   <TravelerArt look={draftLook} pose={draftLook.pose || "stride"} walking={false} />
                   <span className="nvp-member-tag">{draftNickname || displayName}</span>
                 </div>
+                {activePartyMode === "duo" && visibleCompanions.length >= 1 && (
+                  <span className="nvp-duo-interact-pill" aria-hidden="true">
+                    {isThai ? "☕ ชนแก้ว · คุยแผน" : "☕ Cheers!"}
+                  </span>
+                )}
                 {visibleCompanions.map((comp, idx) => (
                   <button
                     key={comp.id || idx}
                     type="button"
-                    className="nvp-editorial-member is-comp"
+                    className={`nvp-editorial-member is-comp ${activePartyMode === "duo" && idx === 0 ? "is-duo-partner" : ""}`}
                     onClick={() => handleRandomizeCompanion(idx)}
                     title={isThai ? "คลิกเพื่อสุ่มลุคเพื่อนคนนี้" : "Click to randomize this companion"}
                   >
                     <TravelerArt
                       look={comp.look}
                       pose={comp.look?.pose || TRIP_COVER_POSES[(idx + 1) % TRIP_COVER_POSES.length]}
+                      flip={activePartyMode === "duo" && idx === 0}
                       walking={false}
                     />
                     <span className="nvp-member-tag">{comp.name}</span>
@@ -1370,6 +1377,32 @@ export default function ProfilePage({
                     <h3>{isThai ? "ระบบแต่งตัวตามสายอาชีพ & จุดหมาย" : "Traveler Wardrobe & Gear"}</h3>
                     <small>{isThai ? "กดที่หมวดหมู่ด้านล่างเพื่อกางไอเทม" : "Tap any category below to expand items"}</small>
                   </div>
+
+                  {/* Seasonal & Style Tag Auto-Suggest / Auto-Equip Banner */}
+                  {(() => {
+                    const suggestion = suggestAvatarForTrips(trips, meta.styles, locale);
+                    return (
+                      <div className="nvp-autosuggest-bar" id="avatar-autosuggest-bar">
+                        <div className="nvp-autosuggest-copy">
+                          <span className="nvp-autosuggest-kicker">
+                            <Sparkles size={13} aria-hidden="true" />
+                            {isThai ? "แนะนำชุดตามฤดูและสไตล์เที่ยว" : "Smart Trip Outfit Suggest"}
+                          </span>
+                          <p>{isThai ? suggestion.titleTh : suggestion.titleEn}</p>
+                        </div>
+                        <button
+                          type="button"
+                          id="avatar-auto-equip-btn"
+                          className="nvp-autosuggest-btn"
+                          onClick={() => setDraftLook((prev) => ({ ...prev, ...suggestion.patch }))}
+                          disabled={busy}
+                        >
+                          <Wand2 size={13} aria-hidden="true" />
+                          {isThai ? "สวมชุดแนะนำ" : "Auto-Equip"}
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   <div className="nvp-field">
                     <label htmlFor="profile-nickname">

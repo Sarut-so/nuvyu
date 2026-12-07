@@ -856,3 +856,187 @@ export function getTripCrewMembers({
 
   return { members, total, overflow };
 }
+
+// ── Modular Avatar Data Schema (headId, outfitId, gearId, itemId, skinTone) ─
+export function toModularAvatarSchema(look = DEFAULT_LOOK) {
+  const merged = { ...DEFAULT_LOOK, ...(look || {}) };
+  return {
+    headId: merged.hat && merged.hat !== "none" ? `${merged.hair}:${merged.hat}` : merged.hair,
+    outfitId: merged.outfitStyle || "coat",
+    gearId: merged.bagStyle || "backpack",
+    itemId: merged.handheld || "none",
+    skinTone: merged.skin || DEFAULT_LOOK.skin,
+    hairColor: merged.hairColor || DEFAULT_LOOK.hairColor,
+    topColor: merged.top || DEFAULT_LOOK.top,
+    bagColor: merged.bag || DEFAULT_LOOK.bag,
+    accessoryId: merged.accessory || "none",
+    petId: merged.pet || "none",
+    poseId: merged.pose || "stride",
+    characterPreset: merged.character || "coat-guide",
+  };
+}
+
+export function fromModularAvatarSchema(schema = {}) {
+  const [hairPart, hatPart] = String(schema.headId || DEFAULT_LOOK.hair).split(":");
+  return {
+    ...DEFAULT_LOOK,
+    character: schema.characterPreset || DEFAULT_LOOK.character,
+    skin: schema.skinTone || DEFAULT_LOOK.skin,
+    hair: hairPart || DEFAULT_LOOK.hair,
+    hat: hatPart || "none",
+    hairColor: schema.hairColor || DEFAULT_LOOK.hairColor,
+    outfitStyle: schema.outfitId || DEFAULT_LOOK.outfitStyle,
+    top: schema.topColor || DEFAULT_LOOK.top,
+    bagStyle: schema.gearId || DEFAULT_LOOK.bagStyle,
+    bag: schema.bagColor || DEFAULT_LOOK.bag,
+    accessory: schema.accessoryId || DEFAULT_LOOK.accessory,
+    handheld: schema.itemId || DEFAULT_LOOK.handheld,
+    pet: schema.petId || DEFAULT_LOOK.pet,
+    pose: schema.poseId || DEFAULT_LOOK.pose,
+  };
+}
+
+// ── Seasonal & Travel-Style Auto-Suggest / Auto-Equip Engine ────────────────
+export function suggestAvatarForTrips(trips = [], styles = [], locale = "th") {
+  const safeTrips = Array.isArray(trips) ? trips.filter(Boolean) : [];
+  const safeStyles = Array.isArray(styles) ? styles : [];
+
+  // Pick nearest upcoming or most recent trip
+  const todayIso = getTodayDateIso();
+  const upcoming = safeTrips
+    .filter((tr) => tr.start && tr.start >= todayIso)
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  const targetTrip = upcoming || safeTrips[0] || null;
+
+  const destText = targetTrip
+    ? `${targetTrip.name || ""} ${targetTrip.country || ""} ${(targetTrip.cities || []).join(" ")}`.toLowerCase()
+    : "";
+  const month = targetTrip?.start
+    ? Number(targetTrip.start.slice(5, 7))
+    : new Date().getMonth() + 1;
+
+  const isTropical = /thailand|ไทย|phuket|ภูเก็ต|krabi|กระบี่|bali|บาหลี|singapore|สิงคโปร์|vietnam|เวียดนาม|beach|เกาะ|ทะเล/.test(destText);
+  const isColdDest = /japan|ญี่ปุ่น|tokyo|โตเกียว|hokkaido|ฮอกไกโด|yuzawa|ยูซาวะ|korea|เกาหลี|seoul|europe|ยุโรป|swiss|สวิส|paris|london/.test(destText);
+
+  let seasonPatch = {};
+  let seasonLabelTh = "";
+  let seasonLabelEn = "";
+
+  if (!isTropical && (month === 12 || month === 1 || month === 2 || (isColdDest && month === 11))) {
+    seasonPatch = {
+      character: "custom",
+      outfitStyle: "coat",
+      top: "#d27447",
+      accessory: "scarf",
+      hat: "beanie",
+      handheld: "coffee",
+      bagStyle: "backpack",
+      bag: "#334e47",
+      aura: "snow",
+      pose: "stride",
+    };
+    seasonLabelTh = targetTrip
+      ? `ทริปหน้าหนาว (${targetTrip.name}) → โค้ทยาว + ผ้าพันคอ + กาแฟร้อน`
+      : "ฤดูหนาว → โค้ทยาวส้มอิฐ + ผ้าพันคอ + กาแฟร้อน";
+    seasonLabelEn = targetTrip
+      ? `Winter trip (${targetTrip.name}) → Long coat + cozy scarf + hot coffee`
+      : "Winter season → Terracotta coat + scarf + hot coffee";
+  } else if (!isTropical && (month === 3 || month === 4 || month === 5)) {
+    seasonPatch = {
+      character: "custom",
+      outfitStyle: "cardigan",
+      top: "#d27447",
+      hat: "beret",
+      handheld: "map",
+      bagStyle: "crossbody",
+      bag: "#334e47",
+      aura: "sakura",
+      pose: "peace",
+    };
+    seasonLabelTh = targetTrip
+      ? `ทริปฤดูใบไม้ผลิ (${targetTrip.name}) → คาร์ดิแกนอุ่นๆ + ออร่าซากุระ`
+      : "ฤดูใบไม้ผลิ → คาร์ดิแกนอุ่นๆ + แผนที่ + ออร่าซากุระ";
+    seasonLabelEn = targetTrip
+      ? `Spring trip (${targetTrip.name}) → Warm cardigan + sakura breeze`
+      : "Spring season → Cardigan + travel map + sakura aura";
+  } else if (isTropical || (month >= 6 && month <= 8)) {
+    seasonPatch = {
+      character: "custom",
+      outfitStyle: "safari",
+      top: "#657c65",
+      hat: "sunhat",
+      accessory: "sunglasses",
+      handheld: "map",
+      bagStyle: "backpack",
+      bag: "#c2a269",
+      aura: "warm",
+      pose: "wave",
+    };
+    seasonLabelTh = targetTrip
+      ? `ทริปอากาศอบอุ่น (${targetTrip.name}) → เสื้อกั๊กสายลุย + หมวกปีกกว้าง + แว่นกันแดด`
+      : "อากาศอบอุ่น/ซัมเมอร์ → เสื้อกั๊กสายลุย + หมวกปีกกว้าง + แว่นกันแดด";
+    seasonLabelEn = targetTrip
+      ? `Warm weather (${targetTrip.name}) → Camp vest + sun hat + sunglasses`
+      : "Summer / warm trip → Camp vest + sun hat + sunglasses";
+  } else {
+    seasonPatch = {
+      character: "custom",
+      outfitStyle: "parka",
+      top: "#334e47",
+      hat: "bucket",
+      handheld: "coffee",
+      bagStyle: "crossbody",
+      bag: "#d27447",
+      aura: "warm",
+      pose: "stride",
+    };
+    seasonLabelTh = targetTrip
+      ? `ทริปอากาศเย็นสบาย (${targetTrip.name}) → แจ็กเก็ตพาร์กา + หมวกบักเก็ต`
+      : "อากาศเย็นสบาย → แจ็กเก็ตพาร์กาเขียวเข้ม + หมวกบักเก็ต";
+    seasonLabelEn = targetTrip
+      ? `Autumn trip (${targetTrip.name}) → Forest parka + bucket hat`
+      : "Autumn season → Forest parka + bucket hat";
+  }
+
+  // Layer Travel Style Tag recommendations on top
+  const styleNotesTh = [];
+  const styleNotesEn = [];
+
+  if (safeStyles.includes("photo")) {
+    seasonPatch.accessory = "camera";
+    seasonPatch.pose = "camera";
+    styleNotesTh.push("สไตล์ถ่ายรูป → กล้องฟิล์ม");
+    styleNotesEn.push("Photography tag → Film camera");
+  } else if (safeStyles.includes("shopping")) {
+    seasonPatch.handheld = "shopping";
+    seasonPatch.accessory = "sunglasses";
+    styleNotesTh.push("สไตล์ช้อปปิ้ง → ถุงช้อปปิ้ง + แว่นกันแดด");
+    styleNotesEn.push("Shopping tag → Shopping bags + sunglasses");
+  } else if (safeStyles.includes("nature")) {
+    seasonPatch.outfitStyle = "safari";
+    seasonPatch.bagStyle = "backpack";
+    seasonPatch.handheld = "map";
+    styleNotesTh.push("สไตล์ธรรมชาติ → เสื้อกั๊กแคมป์ + เป้ + แผนที่");
+    styleNotesEn.push("Nature tag → Camp vest + backpack + map");
+  } else if (safeStyles.includes("culture")) {
+    seasonPatch.handheld = "book";
+    styleNotesTh.push("สไตล์วัฒนธรรม → สมุดไกด์บุ๊ก");
+    styleNotesEn.push("Culture tag → Travel guidebook");
+  } else if (safeStyles.includes("cafe")) {
+    seasonPatch.handheld = "coffee";
+    styleNotesTh.push("สไตล์คาเฟ่ → แก้วกาแฟร้อน");
+    styleNotesEn.push("Cafe tag → Hot coffee");
+  }
+
+  return {
+    tripName: targetTrip?.name || "",
+    titleTh: styleNotesTh.length
+      ? `${seasonLabelTh} · ${styleNotesTh[0]}`
+      : seasonLabelTh,
+    titleEn: styleNotesEn.length
+      ? `${seasonLabelEn} · ${styleNotesEn[0]}`
+      : seasonLabelEn,
+    patch: seasonPatch,
+    schema: toModularAvatarSchema(seasonPatch),
+  };
+}
