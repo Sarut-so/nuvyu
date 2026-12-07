@@ -8623,3 +8623,31 @@ p,.muted,.page-heading p,.welcome-inner>p,.settings-card p,.coming p,.trip-card-
 .journey-prep-bar i {
   background: #E06D3B;
 }
+
+/* Warm Terracotta Editorial polish for Route Sidebar (Trip Passport & Prep Card) */
+.journey-passport {
+  background: #F3EFE8 !important;
+  border-color: #E5DFD5 !important;
+}
+.journey-passport .journey-eyebrow,
+.journey-prep .journey-eyebrow {
+  color: #C75625 !important;
+}
+.journey-passport svg {
+  color: #E06D3B !important;
+}
+.journey-passport-rule {
+  border-color: rgba(224, 109, 59, 0.3) !important;
+}
+.journey-barcode {
+  opacity: 0.72;
+  filter: sepia(0.45) hue-rotate(-18deg);
+}
+.journey-prep {
+  background: #F3EFE8 !important;
+  border-color: #E5DFD5 !important;
+}
+.journey-prep:hover {
+  background: #F9EAE3 !important;
+  border-color: rgba(224, 109, 59, 0.4) !important;
+}
