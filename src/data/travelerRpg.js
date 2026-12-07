@@ -1,34 +1,32 @@
 import { getAppStorage } from "./safeStorage.js";
 
 /**
- * Minimal Editorial Avatar & Trip Crew data layer for Nuvyu.
- * Replaces the legacy cartoon/RPG wardrobe system with clean monogram palettes,
- * real profile photo support, and editorial trip member bubbles.
+ * Minimal Editorial Avatar, Dynamic Traveler Tier & Interactive Trip Crew data layer for Nuvyu.
  */
 
 export const AVATAR_PALETTES = [
   {
     id: "deep",
-    th: "เขียวเข้ม · ส้มอิฐ",
-    en: "Deep Teal · Terracotta",
+    th: "Dark Slate",
+    en: "Dark Slate",
     bg: "linear-gradient(135deg, #1a2e35 0%, #2f4d57 100%)",
     solid: "#1a2e35",
-    ring: "#e86f3a",
+    ring: "#E06D3B",
     text: "#fffaf0",
   },
   {
     id: "terracotta",
-    th: "ส้มอิฐ · เขียวเข้ม",
-    en: "Terracotta · Deep Teal",
-    bg: "linear-gradient(135deg, #e86f3a 0%, #c75625 100%)",
-    solid: "#e86f3a",
+    th: "Terracotta",
+    en: "Terracotta",
+    bg: "linear-gradient(135deg, #E06D3B 0%, #c75625 100%)",
+    solid: "#E06D3B",
     ring: "#1a2e35",
     text: "#fffaf0",
   },
   {
     id: "sage",
-    th: "เขียวใบไม้ · ทองทราย",
-    en: "Forest Sage · Warm Gold",
+    th: "Sage",
+    en: "Sage",
     bg: "linear-gradient(135deg, #4b6656 0%, #354d40 100%)",
     solid: "#4b6656",
     ring: "#d9a566",
@@ -36,8 +34,8 @@ export const AVATAR_PALETTES = [
   },
   {
     id: "sand",
-    th: "ทรายอุ่น · เขียวเข้ม",
-    en: "Warm Sand · Deep Teal",
+    th: "Warm Sand",
+    en: "Warm Sand",
     bg: "linear-gradient(135deg, #c28e54 0%, #996a37 100%)",
     solid: "#b8844c",
     ring: "#1a2e35",
@@ -45,8 +43,8 @@ export const AVATAR_PALETTES = [
   },
   {
     id: "slate",
-    th: "เทานอร์ดิก · แชมเปญ",
-    en: "Nordic Slate · Champagne",
+    th: "Nordic Slate",
+    en: "Nordic Slate",
     bg: "linear-gradient(135deg, #3b4d5c 0%, #24313c 100%)",
     solid: "#3b4d5c",
     ring: "#e6be8a",
@@ -54,11 +52,11 @@ export const AVATAR_PALETTES = [
   },
   {
     id: "plum",
-    th: "พลัมหม่น · ส้มอิฐ",
-    en: "Editorial Plum · Terracotta",
+    th: "Editorial Plum",
+    en: "Editorial Plum",
     bg: "linear-gradient(135deg, #5e3d4c 0%, #402733 100%)",
     solid: "#5e3d4c",
-    ring: "#e86f3a",
+    ring: "#E06D3B",
     text: "#fffaf0",
   },
 ];
@@ -70,12 +68,13 @@ export function getPaletteById(id) {
 }
 
 export const DEFAULT_LOOK = {
+  avatarMode: "monogram", // "monogram" | "preset" | "photo"
   avatarPalette: "deep",
+  presetIcon: "",
   photoDataUrl: "",
   monogram: "",
 };
 
-// Kept for backward compatibility with nuvyuCore props
 export const TRAVELER_PARTS = {
   avatarPalette: AVATAR_PALETTES.map((p) => p.id),
 };
@@ -102,7 +101,6 @@ const COMPANION_PALETTE_CYCLE = ["terracotta", "sage", "sand", "slate", "plum", 
 export function getInitialFromName(name, fallback = "N") {
   const clean = String(name || "").trim();
   if (!clean) return fallback;
-  // Strip leading emoji or punctuation if any, grab first grapheme/letter
   const match = clean.match(/[\p{L}\p{N}]/u);
   if (match) return match[0].toUpperCase();
   return clean.charAt(0).toUpperCase() || fallback;
@@ -120,8 +118,12 @@ export function createDefaultCompanion(index = 0, locale = "th") {
   return {
     id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
+    role: isThai ? "ผู้ร่วมทริป" : "Co-Traveler",
+    online: false,
     look: {
+      avatarMode: "monogram",
       avatarPalette: paletteId,
+      presetIcon: "",
       photoDataUrl: "",
       monogram: "",
     },
@@ -166,7 +168,9 @@ function notifyRpgListeners() {
 export function loadRpgState(userOrId) {
   try {
     const storage = getAppStorage();
-    const raw = storage.getItem(getStorageKey(userOrId)) || storage.getItem(getLegacyStorageKey(userOrId));
+    const raw =
+      storage.getItem(getStorageKey(userOrId)) ||
+      storage.getItem(getLegacyStorageKey(userOrId));
     if (!raw) {
       return {
         partyMode: "solo",
@@ -177,11 +181,20 @@ export function loadRpgState(userOrId) {
     const companions = Array.isArray(parsed.companions)
       ? parsed.companions.slice(0, 6).map((c, idx) => ({
           id: c?.id || `comp-${idx}`,
-          name: typeof c?.name === "string" && c.name.trim() ? c.name.trim().slice(0, 40) : `เพื่อน #${idx + 2}`,
+          name:
+            typeof c?.name === "string" && c.name.trim()
+              ? c.name.trim().slice(0, 40)
+              : `เพื่อน #${idx + 2}`,
+          role: typeof c?.role === "string" && c.role.trim() ? c.role.trim().slice(0, 28) : "",
+          online: Boolean(c?.online),
           look: {
+            avatarMode: ["monogram", "preset", "photo"].includes(c?.look?.avatarMode)
+              ? c.look.avatarMode
+              : "monogram",
             avatarPalette: PALETTE_MAP[c?.look?.avatarPalette]
               ? c.look.avatarPalette
               : COMPANION_PALETTE_CYCLE[idx % COMPANION_PALETTE_CYCLE.length],
+            presetIcon: typeof c?.look?.presetIcon === "string" ? c.look.presetIcon : "",
             photoDataUrl: typeof c?.look?.photoDataUrl === "string" ? c.look.photoDataUrl : "",
             monogram: typeof c?.look?.monogram === "string" ? c.look.monogram.slice(0, 2) : "",
           },
@@ -220,7 +233,60 @@ export function saveRpgState(userOrId, nextState) {
 }
 
 /**
- * Returns editorial member bubbles for trip cards & trip detail covers.
+ * Dynamic Traveler Tier computed automatically from user's real trip database stats:
+ * - 15+ travel days -> Seasoned Traveler
+ * - 3+ countries    -> Globetrotter
+ * - 3-5 trips       -> Explorer
+ * - 1-2 trips (or 0)-> First-Timer
+ */
+export function computeTravelerTier({ tripCount = 0, totalDays = 0, countryCount = 0 } = {}) {
+  if (totalDays >= 15) {
+    return {
+      id: "seasoned",
+      label: "Seasoned Traveler",
+      th: "Seasoned Traveler",
+      en: "Seasoned Traveler",
+      criteriaTh: "15+ วันเดินทาง",
+      criteriaEn: "15+ travel days",
+      tone: "seasoned",
+    };
+  }
+  if (countryCount >= 3) {
+    return {
+      id: "globetrotter",
+      label: "Globetrotter",
+      th: "Globetrotter",
+      en: "Globetrotter",
+      criteriaTh: "3+ ประเทศ",
+      criteriaEn: "3+ countries",
+      tone: "globetrotter",
+    };
+  }
+  if (tripCount >= 3) {
+    return {
+      id: "explorer",
+      label: "Explorer",
+      th: "Explorer",
+      en: "Explorer",
+      criteriaTh: "3–5 ทริป",
+      criteriaEn: "3–5 trips",
+      tone: "explorer",
+    };
+  }
+  return {
+    id: "first-timer",
+    label: "First-Timer",
+    th: "First-Timer",
+    en: "First-Timer",
+    criteriaTh: tripCount >= 1 ? "1–2 ทริป" : "เริ่มต้นเดินทาง",
+    criteriaEn: tripCount >= 1 ? "1–2 trips" : "Getting started",
+    tone: "first-timer",
+  };
+}
+
+/**
+ * Returns editorial member bubbles with full name, role, and online status
+ * for Interactive Avatar Stack on Trip Cards & Trip Detail Covers.
  */
 export function getTripCrewMembers({
   userId = "",
@@ -242,9 +308,13 @@ export function getTripCrewMembers({
     {
       id: "owner",
       name: primaryName,
+      role: "Planner",
+      online: true,
       initial: getInitialFromName(look?.monogram || primaryName, "N"),
       look: {
+        avatarMode: look?.avatarMode || (look?.presetIcon ? "preset" : look?.photoDataUrl || photoUrl ? "photo" : "monogram"),
         avatarPalette: primaryPalette,
+        presetIcon: look?.presetIcon || "",
         photoDataUrl: look?.photoDataUrl || photoUrl || "",
         monogram: look?.monogram || "",
       },
@@ -258,6 +328,8 @@ export function getTripCrewMembers({
       members.push({
         id: saved.id || `comp-${i}`,
         name: saved.name,
+        role: saved.role || (locale === "th" ? "Co-Traveler" : "Co-Traveler"),
+        online: Boolean(saved.online),
         initial: getInitialFromName(saved.look?.monogram || saved.name, String(i + 1)),
         look: saved.look,
       });
@@ -268,9 +340,13 @@ export function getTripCrewMembers({
       members.push({
         id: `guest-${i}`,
         name: fallbackName,
+        role: "Co-Traveler",
+        online: false,
         initial: fallbackLetters[(i - 1) % fallbackLetters.length],
         look: {
+          avatarMode: "monogram",
           avatarPalette: fallbackPalette,
+          presetIcon: "",
           photoDataUrl: "",
           monogram: fallbackLetters[(i - 1) % fallbackLetters.length],
         },
@@ -286,7 +362,7 @@ export function getTripCrewMembers({
 }
 
 /**
- * Lightweight traveler stats summary (kept for backward compatibility with nuvyuCore & AiAssistantPage).
+ * Lightweight traveler stats summary + Dynamic Traveler Tier.
  */
 export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
   const safeTrips = Array.isArray(trips) ? trips : [];
@@ -303,11 +379,16 @@ export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
     }
   }
 
+  const tripCount = safeTrips.length;
+  const countryCount = countries.size;
+  const tier = computeTravelerTier({ tripCount, totalDays, countryCount });
+
   return {
-    level: Math.max(1, safeTrips.length),
-    tripCount: safeTrips.length,
+    level: Math.max(1, tripCount),
+    tripCount,
     totalDays,
-    countryCount: countries.size,
+    countryCount,
     savedCount: Number(savedCount) || 0,
+    tier,
   };
 }

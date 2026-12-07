@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { getInitialFromName, getPaletteById } from "../data/travelerRpg.js";
+import PresetAvatarIcon, { PRESET_ICON_MAP } from "./PresetAvatarIcons.jsx";
 
 /**
  * Minimal Editorial Avatar (Airbnb / Kinfolk Boutique Travel Club style).
- * Renders either the user's real profile photo (uploaded or Google/LINE OAuth)
- * or a crisp circular editorial monogram with a curated color ring.
+ * Supports 3 modes:
+ * 1. "monogram" — crisp circular initial with curated background & ring
+ * 2. "preset"   — clean minimal vector SVG icon (Animals / World Landmarks) on customizable circle background
+ * 3. "photo"    — real profile photo (uploaded or Google/LINE OAuth)
  */
 export default function TravelerAvatar({
   look = {},
@@ -16,7 +19,7 @@ export default function TravelerAvatar({
   className = "",
   style = {},
 }) {
-  const resolvedPhoto = String(photoUrl || look?.photoDataUrl || "").trim();
+  const resolvedPhoto = String(look?.photoDataUrl || photoUrl || "").trim();
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
@@ -29,6 +32,19 @@ export default function TravelerAvatar({
     ? String(look.monogram).trim().slice(0, 2).toUpperCase()
     : getInitialFromName(displayName, "N");
 
+  const hasValidPreset = Boolean(look?.presetIcon && PRESET_ICON_MAP[look.presetIcon]);
+
+  // Determine effective render mode
+  let effectiveMode = look?.avatarMode;
+  if (!["monogram", "preset", "photo"].includes(effectiveMode)) {
+    if (hasValidPreset) effectiveMode = "preset";
+    else if (resolvedPhoto && !imgFailed) effectiveMode = "photo";
+    else effectiveMode = "monogram";
+  }
+
+  const showPhoto = effectiveMode === "photo" && Boolean(resolvedPhoto && !imgFailed);
+  const showPreset = effectiveMode === "preset" && hasValidPreset;
+
   const sizeStyle = size
     ? {
         width: size,
@@ -37,11 +53,11 @@ export default function TravelerAvatar({
       }
     : {};
 
-  const showPhoto = Boolean(resolvedPhoto && !imgFailed);
-
   return (
     <span
-      className={`nv-editorial-avatar ${ring ? "is-ringed" : ""} ${className}`.trim()}
+      className={`nv-editorial-avatar ${ring ? "is-ringed" : ""} is-mode-${
+        showPhoto ? "photo" : showPreset ? "preset" : "monogram"
+      } ${className}`.trim()}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -77,6 +93,8 @@ export default function TravelerAvatar({
             display: "block",
           }}
         />
+      ) : showPreset ? (
+        <PresetAvatarIcon id={look.presetIcon} />
       ) : (
         <span>{initial}</span>
       )}
@@ -85,7 +103,10 @@ export default function TravelerAvatar({
 }
 
 /**
- * Overlapping Minimal Member Bubbles for Trip Cards & Trip Detail Covers.
+ * Interactive Avatar Stack for Trip Cards & Trip Detail Covers.
+ * - Hover / press expands overlapping circles slightly apart
+ * - Shows floating editorial tooltip with Full Name & Role (e.g. "Sarut · Planner")
+ * - Renders emerald Online Status Dot at bottom-right when member.online is true
  */
 export function MemberBubbles({
   members = [],
@@ -94,49 +115,94 @@ export function MemberBubbles({
   borderColor = "#142b35",
   className = "",
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const [activeId, setActiveId] = useState(null);
+  const overlapPx = -Math.round(size * 0.28);
+
   return (
     <span
-      className={`nv-member-bubbles ${className}`.trim()}
+      className={`nv-member-bubbles ${expanded ? "is-expanded" : ""} ${className}`.trim()}
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        flexShrink: 0,
+        "--nv-bubble-overlap": `${overlapPx}px`,
+        "--nv-bubble-size": `${size}px`,
+        "--nv-bubble-border": borderColor,
       }}
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => {
+        setExpanded(false);
+        setActiveId(null);
+      }}
+      onTouchStart={() => setExpanded(true)}
     >
-      {members.map((mb, idx) => (
-        <span
-          key={mb.id || idx}
-          title={mb.name || ""}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: "999px",
-            overflow: "hidden",
-            border: `2px solid ${borderColor}`,
-            marginLeft: idx === 0 ? 0 : -Math.round(size * 0.28),
-            zIndex: 10 - idx,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxSizing: "border-box",
-            boxShadow: "0 1px 4px rgba(20, 43, 53, 0.18)",
-          }}
-        >
-          <TravelerAvatar
-            look={mb.look}
-            name={mb.name}
-            ring={false}
-            style={{ fontSize: Math.max(10, Math.round(size * 0.42)) }}
-          />
-        </span>
-      ))}
+      {members.map((mb, idx) => {
+        const key = mb.id || String(idx);
+        const roleText = mb.role ? ` · ${mb.role}` : "";
+        const tooltipText = `${mb.name || "Traveler"}${roleText}`;
+        const isActive = activeId === key;
+
+        return (
+          <span
+            key={key}
+            className={`nv-member-bubble-item ${isActive ? "is-active" : ""}`}
+            style={{ zIndex: isActive ? 30 : 10 - idx }}
+            tabIndex={0}
+            aria-label={tooltipText}
+            onMouseEnter={() => setActiveId(key)}
+            onMouseLeave={() => setActiveId((prev) => (prev === key ? null : prev))}
+            onFocus={() => {
+              setExpanded(true);
+              setActiveId(key);
+            }}
+            onBlur={() => setActiveId((prev) => (prev === key ? null : prev))}
+            onClick={(e) => {
+              // On touch screens let first tap toggle tooltip without breaking link navigation unnecessarily
+              if (e.pointerType === "touch") {
+                setActiveId((prev) => (prev === key ? null : key));
+              }
+            }}
+          >
+            <span
+              className="nv-member-bubble-circle"
+              style={{
+                width: size,
+                height: size,
+                border: `2px solid ${borderColor}`,
+              }}
+            >
+              <TravelerAvatar
+                look={mb.look}
+                name={mb.name}
+                ring={false}
+                style={{ fontSize: Math.max(10, Math.round(size * 0.42)) }}
+              />
+            </span>
+
+            {mb.online && (
+              <span
+                className="nv-online-dot"
+                style={{ borderColor }}
+                title="Online"
+                aria-hidden="true"
+              />
+            )}
+
+            <span className="nv-bubble-tooltip" role="tooltip">
+              <strong>{mb.name || "Traveler"}</strong>
+              {mb.role && <span className="nv-bubble-role"> · {mb.role}</span>}
+              {mb.online && <span className="nv-bubble-online-pill">●</span>}
+            </span>
+          </span>
+        );
+      })}
+
       {overflow > 0 && (
         <span
+          className="nv-member-overflow"
           style={{
-            marginLeft: 5,
+            marginLeft: 6,
             fontSize: Math.max(11, Math.round(size * 0.4)),
             fontWeight: 700,
-            color: "#e86f3a",
+            color: "#E06D3B",
           }}
         >
           +{overflow}
@@ -147,7 +213,7 @@ export function MemberBubbles({
 }
 
 /**
- * Legacy no-op export kept only to prevent import errors if referenced externally.
+ * Legacy no-op export kept only for compatibility.
  */
 export function WardrobeItemIcon() {
   return null;

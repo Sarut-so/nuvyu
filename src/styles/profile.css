@@ -1,6 +1,6 @@
 /* ==========================================================================
    Nuvyu Minimal Editorial Profile (Airbnb / Kinfolk Boutique Travel Club)
-   Palette: Warm Paper #f7f3eb · Card #fffcf6 · Deep Teal #1a2e35 · Terracotta #e86f3a
+   Palette: Warm Paper #f7f3eb · Card #fffcf6 · Deep Teal #1a2e35 · Terracotta #E06D3B
    ========================================================================== */
 
 .nv-ed-profile {
@@ -33,7 +33,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e86f3a;
+  color: #E06D3B;
   margin-bottom: 4px;
 }
 
@@ -87,8 +87,8 @@
 
 .nv-ed-avatar-wrap {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
 }
 
@@ -110,7 +110,7 @@
 }
 
 .nv-ed-avatar-cam:hover {
-  background: #e86f3a;
+  background: #E06D3B;
   transform: scale(1.06);
 }
 
@@ -140,15 +140,37 @@
   color: #1a2e35;
 }
 
+/* Dynamic Traveler Tier Pill */
 .nv-ed-role-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
   background: #fdf1e8;
   color: #c75625;
   font-size: 12px;
   font-weight: 700;
+  cursor: help;
+}
+
+.nv-ed-role-pill.is-tier-first-timer {
+  background: #f3ece0;
+  color: #5b5348;
+}
+
+.nv-ed-role-pill.is-tier-explorer {
+  background: #fdf1e8;
+  color: #c75625;
+}
+
+.nv-ed-role-pill.is-tier-globetrotter {
+  background: #e6f0ea;
+  color: #2f5c47;
+}
+
+.nv-ed-role-pill.is-tier-seasoned {
+  background: #1a2e35;
+  color: #f6d39c;
 }
 
 .nv-ed-subline {
@@ -208,6 +230,11 @@
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
+.nv-ed-btn-xs {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
 .nv-ed-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -219,7 +246,7 @@
 }
 
 .nv-ed-btn-primary:hover:not(:disabled) {
-  background: #e86f3a;
+  background: #E06D3B;
 }
 
 .nv-ed-btn-ghost {
@@ -275,14 +302,50 @@
   font-weight: 500;
 }
 
-/* Avatar Theme Ring Picker & Photo Bar */
-.nv-ed-avatar-bar {
+/* Avatar Mode Switcher + Palette Bar */
+.nv-ed-avatar-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.nv-ed-mode-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding-top: 4px;
+}
+
+.nv-ed-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f3ece0;
+  border: 1px solid #e5dac7;
+}
+
+.nv-ed-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #5b5348;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nv-ed-mode-tab.is-active {
+  background: #1a2e35;
+  color: #fffaf0;
 }
 
 .nv-ed-swatch-group {
@@ -295,7 +358,7 @@
 .nv-ed-bar-label {
   font-size: 12.5px;
   color: #6f6a61;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .nv-ed-swatches {
@@ -308,7 +371,7 @@
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  border: 2.5px solid #e86f3a;
+  border: 2.5px solid #E06D3B;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -325,31 +388,183 @@
   box-shadow: 0 0 0 2px #fffcf6, 0 0 0 4px #1a2e35;
 }
 
-.nv-ed-photo-actions {
-  display: inline-flex;
-  align-items: center;
+/* Preset Icons Picker Panel */
+.nv-ed-preset-panel {
+  background: #f7f3eb;
+  border: 1px solid #e5dac7;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 
-.nv-ed-link-btn {
+.nv-ed-preset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nv-ed-preset-cats {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: none;
-  border: none;
-  padding: 4px 2px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nv-ed-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d9cbb6;
+  background: #fffcf6;
+  color: #4a463f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nv-ed-cat-pill.is-active {
+  background: #E06D3B;
+  border-color: #E06D3B;
+  color: #fffaf0;
+}
+
+.nv-ed-preset-hint {
+  font-size: 12px;
+  color: #6f6a61;
+}
+
+.nv-ed-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  gap: 10px;
+}
+
+.nv-ed-preset-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1.5px solid #e5dac7;
+  background: #fffcf6;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nv-ed-preset-card:hover:not(.is-locked) {
+  transform: translateY(-2px);
+  border-color: #1a2e35;
+}
+
+.nv-ed-preset-card.is-selected {
+  border-color: #E06D3B;
+  box-shadow: 0 4px 14px rgba(224, 109, 59, 0.16);
+}
+
+.nv-ed-preset-card.is-locked {
+  opacity: 0.56;
+  background: #f4eee4;
+}
+
+.nv-ed-preset-card.is-locked .nv-ed-preset-circle {
+  filter: grayscale(0.65);
+}
+
+.nv-ed-preset-circle {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.nv-ed-lock-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  background: #1a2e35;
+  color: #fffaf0;
+  border: 2px solid #fffcf6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nv-ed-preset-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1a2e35;
+  line-height: 1.25;
+}
+
+.nv-ed-preset-lock-sub {
+  font-size: 10.5px;
+  color: #7c7469;
+  font-weight: 600;
+}
+
+.nv-ed-locked-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fdf1e8;
+  border: 1px solid #f0ceb5;
+  color: #6b3315;
   font-size: 12.5px;
   font-weight: 600;
-  color: #e86f3a;
-  cursor: pointer;
 }
 
-.nv-ed-link-btn:hover {
-  text-decoration: underline;
+.nv-ed-locked-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
-.nv-ed-link-btn.is-muted {
-  color: #6f6a61;
+/* Photo Upload Panel */
+.nv-ed-photo-panel {
+  background: #f7f3eb;
+  border: 1px solid #e5dac7;
+  border-radius: 14px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nv-ed-photo-panel-left p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #5b5348;
+  max-width: 520px;
+}
+
+.nv-ed-photo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .nv-ed-inline-error {
@@ -414,8 +629,8 @@
 }
 
 .nv-ed-field input:focus {
-  outline: 2px solid rgba(232, 111, 58, 0.35);
-  border-color: #e86f3a;
+  outline: 2px solid rgba(224, 109, 59, 0.35);
+  border-color: #E06D3B;
 }
 
 .nv-ed-style-picker {
@@ -447,7 +662,7 @@
   gap: 8px;
 }
 
-/* Dark Teal Mini Trip Cover Preview with Minimal Member Bubbles */
+/* Dark Teal Mini Trip Cover Preview */
 .nv-ed-cover-preview {
   background: #142b35;
   color: #fffaf0;
@@ -458,6 +673,7 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
+  overflow: visible;
 }
 
 .nv-ed-cover-info {
@@ -490,7 +706,7 @@
 .nv-ed-cover-bubbles-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .nv-ed-cover-count {
@@ -515,6 +731,121 @@
 
 .nv-ed-cover-manage-btn:hover {
   background: rgba(255, 250, 240, 0.16);
+}
+
+/* ==========================================================================
+   INTERACTIVE AVATAR STACK (Hover/Press Expand + Role Tooltip + Online Dot)
+   ========================================================================== */
+.nv-member-bubbles {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  overflow: visible;
+}
+
+.nv-member-bubble-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--nv-bubble-overlap, -8px);
+  transition:
+    margin-left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+  cursor: pointer;
+}
+
+.nv-member-bubble-item:first-child {
+  margin-left: 0;
+}
+
+.nv-member-bubbles:hover .nv-member-bubble-item:not(:first-child),
+.nv-member-bubbles.is-expanded .nv-member-bubble-item:not(:first-child) {
+  margin-left: 4px;
+}
+
+.nv-member-bubble-item:hover,
+.nv-member-bubble-item.is-active,
+.nv-member-bubble-item:focus-visible {
+  transform: translateY(-2px) scale(1.06);
+  z-index: 35 !important;
+}
+
+.nv-member-bubble-circle {
+  border-radius: 999px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(20, 43, 53, 0.2);
+}
+
+/* Emerald Online Status Dot at bottom-right */
+.nv-online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #22c55e;
+  border: 2px solid var(--nv-bubble-border, #142b35);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+  pointer-events: none;
+}
+
+/* Floating Editorial Tooltip (Name · Role) */
+.nv-bubble-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: #142228;
+  color: #fffaf0;
+  font-size: 11.5px;
+  line-height: 1.25;
+  box-shadow: 0 6px 18px rgba(10, 22, 28, 0.28);
+  border: 1px solid rgba(255, 250, 240, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 40;
+}
+
+.nv-bubble-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #142228;
+}
+
+.nv-bubble-role {
+  color: #f4c095;
+  font-weight: 600;
+}
+
+.nv-bubble-online-pill {
+  color: #4ade80;
+  margin-left: 5px;
+  font-size: 9px;
+  vertical-align: middle;
+}
+
+.nv-member-bubble-item:hover .nv-bubble-tooltip,
+.nv-member-bubble-item.is-active .nv-bubble-tooltip,
+.nv-member-bubble-item:focus-visible .nv-bubble-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* Companion Manager Drawer */
@@ -575,7 +906,7 @@
 }
 
 .nv-ed-crew-name-input {
-  flex: 1 1 130px;
+  flex: 1 1 120px;
   min-width: 0;
   padding: 6px 10px;
   border-radius: 8px;
@@ -583,6 +914,18 @@
   background: #f7f3eb;
   color: #1a2e35;
   font-size: 13px;
+  font-weight: 600;
+}
+
+.nv-ed-crew-role-input {
+  flex: 0 1 115px;
+  min-width: 90px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid #e5dac7;
+  background: #fffcf6;
+  color: #5b5348;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -602,7 +945,7 @@
 }
 
 .nv-ed-mini-swatch.is-active {
-  border-color: #e86f3a;
+  border-color: #E06D3B;
   transform: scale(1.12);
 }
 
@@ -714,7 +1057,7 @@
   gap: 2px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #e86f3a;
+  color: #E06D3B;
   text-decoration: none;
 }
 
@@ -984,6 +1327,7 @@
   border: 1px solid rgba(255, 250, 240, 0.18) !important;
   text-decoration: none;
   color: #fffaf0;
+  overflow: visible !important;
 }
 
 /* Responsive */
@@ -1002,5 +1346,9 @@
 
   .nv-ed-editor-grid {
     grid-template-columns: 1fr;
+  }
+
+  .nv-ed-preset-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
