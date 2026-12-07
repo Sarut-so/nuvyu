@@ -311,6 +311,11 @@ export default function LoginPage({
     setBusy("google");
     setFeedback(null);
     try {
+      if (nextPath && nextPath.startsWith("/") && nextPath !== "/profile" && nextPath !== "/login") {
+        try {
+          window.localStorage.setItem("nuvyu.auth.next", nextPath);
+        } catch {}
+      }
       await onGoogleSignIn();
     } catch {
       setFeedback({
@@ -326,6 +331,11 @@ export default function LoginPage({
     setBusy("line");
     setFeedback(null);
     try {
+      if (nextPath && nextPath.startsWith("/") && nextPath !== "/profile" && nextPath !== "/login") {
+        try {
+          window.localStorage.setItem("nuvyu.auth.next", nextPath);
+        } catch {}
+      }
       let cfg = lineConfig;
       if (!cfg.loaded || !cfg.channelId) {
         cfg = { loaded: true, ...(await getLineLoginConfig()) };
