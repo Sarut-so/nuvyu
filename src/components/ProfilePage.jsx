@@ -387,30 +387,6 @@ export default function ProfilePage({
   function handleSelectModeTab(tab) {
     setModeTab(tab);
     setLockedNotice(null);
-    if (tab === "initial") {
-      persistLook({ ...draftLook, avatarMode: "monogram" });
-    } else if (tab === "animals") {
-      const currentInfo = PRESET_ICON_MAP[draftLook.presetIcon];
-      const nextIcon = currentInfo?.category === "animals" ? draftLook.presetIcon : "golden";
-      persistLook({ ...draftLook, avatarMode: "preset", presetIcon: nextIcon });
-    } else if (tab === "landmarks") {
-      const firstUnlocked = landmarkPresets.find((item) =>
-        isPresetIconUnlocked(item.id, unlockedCountries)
-      );
-      if (firstUnlocked) {
-        const currentInfo = PRESET_ICON_MAP[draftLook.presetIcon];
-        const nextIcon =
-          currentInfo?.category === "landmarks" &&
-          isPresetIconUnlocked(draftLook.presetIcon, unlockedCountries)
-            ? draftLook.presetIcon
-            : firstUnlocked.id;
-        persistLook({ ...draftLook, avatarMode: "preset", presetIcon: nextIcon });
-      }
-    } else if (tab === "photo") {
-      if (draftLook.photoDataUrl || oauthPhoto) {
-        persistLook({ ...draftLook, avatarMode: "photo" });
-      }
-    }
   }
 
   function handleSelectPalette(paletteId) {
@@ -937,16 +913,37 @@ export default function ProfilePage({
             {/* Dynamic Mode Tray */}
             <div className="nv-mode-tray">
               {modeTab === "initial" && (
-                <div className="nv-tray-initial">
-                  {isThai ? (
-                    <>
-                      แสดงอักษรย่อชื่อ <strong>"{userInitial}"</strong> สไตล์มินิมอลคลีนๆ พร้อมเปลี่ยนสีพื้นหลังได้ 3 โทนหลักของ Nuvyu
-                    </>
-                  ) : (
-                    <>
-                      Minimal monogram <strong>"{userInitial}"</strong> with 3 signature Nuvyu editorial tones.
-                    </>
-                  )}
+                <div className="nv-tray-initial" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                  <span>
+                    {isThai ? (
+                      <>
+                        แสดงอักษรย่อชื่อ <strong>"{userInitial}"</strong> สไตล์มินิมอลคลีนๆ พร้อมเปลี่ยนสีพื้นหลังได้ 3 โทนหลักของ Nuvyu
+                      </>
+                    ) : (
+                      <>
+                        Minimal monogram <strong>"{userInitial}"</strong> with 3 signature Nuvyu editorial tones.
+                      </>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    id="apply-monogram-btn"
+                    className={`nv-ed-btn nv-ed-btn-xs ${draftLook.avatarMode === "monogram" ? "nv-ed-btn-subtle" : "nv-ed-btn-primary"}`}
+                    disabled={draftLook.avatarMode === "monogram"}
+                    onClick={() => {
+                      persistLook({ ...draftLook, avatarMode: "monogram" });
+                      flashToast(isThai ? `ใช้อักษรย่อ "${userInitial}" แล้ว` : `Using monogram "${userInitial}"`);
+                    }}
+                  >
+                    {draftLook.avatarMode === "monogram" ? (
+                      <>
+                        <Check size={12} aria-hidden="true" />
+                        <span>{isThai ? "กำลังใช้งาน" : "Active"}</span>
+                      </>
+                    ) : (
+                      <span>{isThai ? "ใช้อักษรย่อนี้" : "Use initials"}</span>
+                    )}
+                  </button>
                 </div>
               )}
 
@@ -1088,16 +1085,34 @@ export default function ProfilePage({
                     className="nv-ed-hidden-input"
                     onChange={handlePhotoUpload}
                   />
-                  {hasCustomPhoto && (
-                    <button
-                      type="button"
-                      id="profile-remove-photo-btn"
-                      className="nv-photo-remove-link"
-                      onClick={handleRemovePhoto}
-                    >
-                      <Trash2 size={12} aria-hidden="true" />
-                      <span>{isThai ? "ลบรูปและกลับไปใช้อักษรย่อ" : "Remove photo"}</span>
-                    </button>
+                  {(hasCustomPhoto || oauthPhoto) && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                      {draftLook.avatarMode !== "photo" && (
+                        <button
+                          type="button"
+                          id="profile-apply-photo-btn"
+                          className="nv-ed-btn nv-ed-btn-primary nv-ed-btn-xs"
+                          onClick={() => {
+                            persistLook({ ...draftLook, avatarMode: "photo" });
+                            flashToast(isThai ? "ใช้รูปโปรไฟล์แล้ว ✨" : "Using profile photo ✨");
+                          }}
+                        >
+                          <Check size={12} aria-hidden="true" />
+                          <span>{isThai ? "ใช้รูปนี้เป็นโปรไฟล์" : "Use this photo"}</span>
+                        </button>
+                      )}
+                      {hasCustomPhoto && (
+                        <button
+                          type="button"
+                          id="profile-remove-photo-btn"
+                          className="nv-photo-remove-link"
+                          onClick={handleRemovePhoto}
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          <span>{isThai ? "ลบรูปและกลับไปใช้อักษรย่อ" : "Remove photo"}</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
