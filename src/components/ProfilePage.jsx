@@ -816,6 +816,7 @@ export default function ProfilePage({
               justifyContent: "space-between",
               overflow: "hidden",
               padding: "30px 10px 10px",
+              height: "auto",
               minHeight: 164,
               width: activePartyMode === "solo" ? 164 : activePartyMode === "duo" ? 188 : 224,
               maxWidth: "100%",

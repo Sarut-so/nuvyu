@@ -1473,8 +1473,322 @@ footer {
   font-weight: 700 !important;
 }
 
+/* ── Centered Activity Dialog + Background Scroll Lock ───────────────────── */
+dialog.activity-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto !important;
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.activity-dialog::backdrop {
+  background: rgba(20, 43, 53, 0.44);
+  backdrop-filter: blur(4px);
+}
+
+html:has(dialog.activity-dialog[open]),
+body:has(dialog.activity-dialog[open]) {
+  overflow: hidden !important;
+}
+
+/* ── Floating Bottom-Right Ask AI Widget & Popup ─────────────────────────── */
+.nv-ai-fab-wrap {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.nv-ai-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--tc-ink);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(20, 43, 53, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.nv-ai-fab svg {
+  color: var(--tc-coral);
+}
+
+.nv-ai-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(20, 43, 53, 0.3);
+}
+
+.nv-ai-fab.is-open {
+  background: #233c48;
+}
+
+.nv-ai-fab.is-open svg {
+  color: #fff;
+}
+
+.nv-ai-popup {
+  width: min(390px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 120px));
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-line);
+  border-radius: 22px;
+  box-shadow: 0 22px 54px rgba(20, 43, 53, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nv-ai-popup-head {
+  background: var(--tc-ink);
+  color: #fff;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nv-ai-popup-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nv-ai-popup-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(243, 117, 73, 0.18);
+  color: var(--tc-coral);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.nv-ai-popup-title strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.nv-ai-popup-title small {
+  display: block;
+  font-size: 11.5px;
+  color: #b7c8cd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 215px;
+}
+
+.nv-ai-popup-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nv-ai-popup-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.nv-ai-popup-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.nv-ai-popup-tripbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--tc-paper);
+  border-bottom: 1px solid var(--tc-line);
+  font-size: 12px;
+  color: #546661;
+}
+
+.nv-ai-popup-tripbar select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d8ddd2;
+  border-radius: 9px;
+  background: #fff;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--tc-ink);
+}
+
+.nv-ai-popup-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #faf9f5;
+}
+
+.nv-ai-popup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nv-ai-popup-chips button {
+  border: 1px solid #e3d6b8;
+  background: var(--tc-cream);
+  color: var(--tc-ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nv-ai-popup-chips button:hover {
+  border-color: var(--tc-coral);
+}
+
+.nv-ai-pmsg {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.nv-ai-pmsg.is-bot {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--tc-line);
+  color: var(--tc-ink);
+}
+
+.nv-ai-pmsg.is-user {
+  align-self: flex-end;
+  background: var(--tc-ink);
+  color: #fff;
+}
+
+.nv-ai-psugg {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nv-ai-psugg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--tc-paper);
+  border: 1px solid var(--tc-line);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.nv-ai-psugg-row strong {
+  display: block;
+  font-size: 12px;
+  color: var(--tc-ink);
+}
+
+.nv-ai-psugg-row small {
+  display: block;
+  font-size: 11px;
+  color: #6b7a75;
+}
+
+.nv-ai-psugg-row button {
+  border: 0;
+  border-radius: 999px;
+  background: var(--tc-coral);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nv-ai-psugg-row button:disabled {
+  background: var(--tc-sage-soft);
+  color: #3e5b43;
+}
+
+.nv-ai-popup-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--tc-line);
+  background: #fff;
+}
+
+.nv-ai-popup-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #d8ddd2;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 13px;
+  background: var(--tc-paper);
+  color: var(--tc-ink);
+}
+
+.nv-ai-popup-form button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--tc-coral);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nv-ai-popup-form button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
 @media (max-width: 860px) {
+  .nv-ai-fab-wrap {
+    right: 14px;
+    bottom: 76px;
+  }
+
+  .nv-ai-popup {
+    width: calc(100vw - 24px);
+    height: min(500px, calc(100vh - 165px));
+  }
   .trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list,
   .trip-preparation .check-summary-grid,
   .trip-preparation .check-list,
