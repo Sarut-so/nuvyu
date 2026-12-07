@@ -353,7 +353,10 @@ export default function ProfilePage({
   function persistLook(nextLook) {
     setDraftLook(nextLook);
     if (typeof saveProfile === "function") {
-      saveProfile(draftNickname.trim() || nickname || "", nextLook);
+      saveProfile({
+        nickname: draftNickname.trim() || nickname || "",
+        look: nextLook,
+      });
     }
   }
 
@@ -452,7 +455,10 @@ export default function ProfilePage({
       // ignore
     }
     if (typeof saveProfile === "function") {
-      saveProfile(cleanName, draftLook);
+      saveProfile({
+        nickname: cleanName,
+        look: draftLook,
+      });
     }
     setEditOpen(false);
     flashSaved(isThai ? "บันทึกโปรไฟล์เรียบร้อย" : "Profile saved");
