@@ -658,6 +658,7 @@ export default function ProfilePage({
         const res = await supabase.auth.signOut({ scope: "local" });
         if (res.error) throw res.error;
       }
+      navigate(loginPath);
     } catch {
       setErrorMsg(
         isThai
