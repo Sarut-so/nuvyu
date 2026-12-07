@@ -1493,6 +1493,18 @@ body:has(dialog.activity-dialog[open]) {
   overflow: hidden !important;
 }
 
+/* ── Profile Crew Stage Responsive Fix (no fixed 120px SVG overflow) ─────── */
+.nvp-avatar-stage.nvp-crew-stage {
+  height: auto !important;
+  min-height: 170px;
+}
+
+.nvp-avatar-stage.nvp-crew-stage .traveler-art {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+
 /* ── Floating Bottom-Right Ask AI Widget & Popup ─────────────────────────── */
 .nv-ai-fab-wrap {
   position: fixed;

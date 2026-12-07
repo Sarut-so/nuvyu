@@ -1,8 +1,14 @@
 import React from "react";
 import { DEFAULT_LOOK } from "../data/travelerRpg.js";
 
-const INK = "#1c2e38";
-const HAIR = "#263541";
+// Flat-shaded editorial cartoon vector style (lineless color-blocking + warm shading,
+// expressive eyes with sclera, rosy nose bridge, sculpted hair, and tailored travel jacket).
+const HAIR_DARK = "#26333d";
+const HAIR_LIGHT = "#3c4d5b";
+const SHADE = "#8c3d2b";
+const PANTS = "#243442";
+const PANTS_SHADE = "#1a2732";
+const SHOE = "#1f252b";
 
 export default function TravelerAvatar({
   look: rawLook,
@@ -16,297 +22,265 @@ export default function TravelerAvatar({
   return (
     <svg
       {...rest}
-      viewBox={face ? "14 6 72 72" : "0 0 100 124"}
+      viewBox={face ? "16 6 68 68" : "0 0 100 144"}
       aria-hidden="true"
       className={`traveler-art ${walking ? "traveler-walking" : ""} ${className}`.trim()}
     >
       {/* Subtle Background Aura Decorations (full-body mode) */}
       {!face && look.aura === "sakura" && (
         <g opacity="0.85" aria-hidden="true">
-          <ellipse cx="14" cy="28" rx="4.2" ry="2.4" transform="rotate(-26 14 28)" fill="#f7a8b8" />
-          <ellipse cx="87" cy="40" rx="4" ry="2.3" transform="rotate(28 87 40)" fill="#f48fa6" />
-          <ellipse cx="17" cy="96" rx="3.4" ry="2" transform="rotate(18 17 96)" fill="#f9bfd0" />
-          <ellipse cx="84" cy="92" rx="3.4" ry="2" transform="rotate(-16 84 92)" fill="#f7a8b8" />
+          <ellipse cx="13" cy="30" rx="4.2" ry="2.3" transform="rotate(-24 13 30)" fill="#f7a8b8" />
+          <ellipse cx="87" cy="42" rx="4" ry="2.2" transform="rotate(26 87 42)" fill="#f48fa6" />
+          <ellipse cx="16" cy="112" rx="3.4" ry="2" transform="rotate(18 16 112)" fill="#f9bfd0" />
+          <ellipse cx="85" cy="108" rx="3.3" ry="1.9" transform="rotate(-16 85 108)" fill="#f7a8b8" />
         </g>
       )}
       {!face && look.aura === "aurora" && (
         <g fill="none" strokeLinecap="round" opacity="0.55" aria-hidden="true">
-          <path d="M10 20q22-12 40-4t40-4" stroke="#45d3b5" strokeWidth="3.2" />
-          <path d="M12 29q22-9 40-3t34-3" stroke="#7c8cff" strokeWidth="2.2" />
-          <circle cx="86" cy="20" r="2" fill="#99f6e4" />
-          <circle cx="15" cy="38" r="1.6" fill="#c4b5fd" />
+          <path d="M10 22q20-12 40-4t40-4" stroke="#45d3b5" strokeWidth="3.2" />
+          <path d="M12 31q20-9 40-3t34-3" stroke="#7c8cff" strokeWidth="2.2" />
+          <circle cx="86" cy="22" r="2" fill="#99f6e4" />
+          <circle cx="15" cy="40" r="1.6" fill="#c4b5fd" />
         </g>
       )}
       {!face && look.aura === "gold" && (
         <g aria-hidden="true">
-          <path d="M15 22l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#f5b841" />
-          <path d="M85 30l1.5 3.6 3.6 1.5-3.6 1.5-1.5 3.6-1.5-3.6-3.6-1.5 3.6-1.5z" fill="#f37549" />
-          <circle cx="83" cy="90" r="2.2" fill="#f7c85c" opacity="0.88" />
-          <circle cx="17" cy="88" r="1.9" fill="#f5b841" opacity="0.82" />
+          <path d="M15 24l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#f5b841" />
+          <path d="M85 32l1.5 3.6 3.6 1.5-3.6 1.5-1.5 3.6-1.5-3.6-3.6-1.5 3.6-1.5z" fill="#f37549" />
+          <circle cx="83" cy="106" r="2.2" fill="#f7c85c" opacity="0.88" />
+          <circle cx="17" cy="104" r="1.9" fill="#f5b841" opacity="0.82" />
         </g>
       )}
 
-      {/* Soft ground shadow */}
-      {!face && <ellipse cx="50" cy="117" rx="22" ry="3.8" fill={INK} opacity=".12" />}
+      {/* Soft flat ground shadow */}
+      {!face && <ellipse cx="50" cy="137" rx="26" ry="4.5" fill="#182732" opacity=".14" />}
 
-      <g className="traveler-character" strokeLinecap="round" strokeLinejoin="round">
-        {/* Back hair for bob / wave */}
+      <g className="traveler-character">
+        {/* Back hair silhouette for bob / bun */}
         {look.hair === "bob" && (
           <path
-            d="M22 44c0-17 12-27 28-27s28 10 28 27l3 21c-3 4-9 5-13 2l-2-11H34l-2 11c-4 3-10 2-13-2z"
-            fill={HAIR}
+            d="M24 44c-1-17 10-28 26-28s27 11 26 28l3 20c-4 3-9 4-13 2l-2-12H36l-2 12c-4 2-9 1-13-2z"
+            fill={HAIR_DARK}
           />
         )}
         {look.hair === "bun" && (
-          <circle cx="50" cy="11" r="8.5" fill={HAIR} stroke={INK} strokeWidth="1.6" />
+          <g>
+            <circle cx="50" cy="12" r="8.5" fill={HAIR_DARK} />
+            <path d="M45 9q5-4 10 0" fill="none" stroke={HAIR_LIGHT} strokeWidth="2.2" strokeLinecap="round" />
+          </g>
         )}
 
-        {/* Full-body clothing & gear */}
+        {/* Full-body tailored editorial outfit */}
         {!face && (
           <>
-            {/* Backpack peeking behind shoulders */}
-            <rect
-              x="26"
-              y="66"
-              width="48"
-              height="27"
-              rx="10"
-              fill={look.bag}
-              stroke={INK}
-              strokeWidth="1.8"
-            />
-            <rect x="29" y="79" width="42" height="10" rx="5" fill={INK} opacity=".12" />
+            {/* Backpack peeking behind */}
+            <rect x="23" y="68" width="54" height="34" rx="11" fill={look.bag} />
+            <rect x="25" y="84" width="50" height="14" rx="6" fill="#182732" opacity=".16" />
 
-            {/* Legs & cute sneakers */}
-            <rect x="37" y="94" width="10.5" height="17" rx="5" fill="#2f4554" stroke={INK} strokeWidth="1.6" />
-            <rect x="52.5" y="94" width="10.5" height="17" rx="5" fill="#2f4554" stroke={INK} strokeWidth="1.6" />
-            <path
-              d="M34 111c0-3.5 3.5-5 8.5-5h4c2 0 3 1.4 3 3.5v4c0 1.4-1.1 2.2-2.6 2.2H36.5c-1.5 0-2.5-.9-2.5-2.2z"
-              fill="#fff8eb"
-              stroke={INK}
-              strokeWidth="1.6"
-            />
-            <path
-              d="M50.5 109.5c0-2.1 1-3.5 3-3.5h4c5 0 8.5 1.5 8.5 5v2.5c0 1.3-1 2.2-2.5 2.2H53.1c-1.5 0-2.6-.8-2.6-2.2z"
-              fill="#fff8eb"
-              stroke={INK}
-              strokeWidth="1.6"
-            />
-            <path d="M35.5 113.5h12.5M52 113.5h12.5" stroke={look.bag} strokeWidth="1.8" />
+            {/* Legs & sleek editorial boots */}
+            <path d="M36 105h11l-1 26h-9z" fill={PANTS} />
+            <path d="M53 105h11l1 26h-9z" fill={PANTS_SHADE} />
+            <path d="M34 129h14v5.5c0 1.4-1 2.2-2.5 2.2H32.5c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.9 5-4.9z" fill={SHOE} />
+            <path d="M52 129h14c3 0 5 2.3 5 4.9 0 1.6-1 2.8-3.5 2.8H54.5c-1.5 0-2.5-.8-2.5-2.2z" fill={SHOE} />
+            <path d="M30 135.2h17M53 135.2h17" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
 
-            {/* Cute stubby arms */}
-            <path
-              d="M32 72c-6 3-8 10-5 15 2 3 6 3 8 0"
-              fill={look.top}
-              stroke={INK}
-              strokeWidth="1.8"
-            />
-            <circle cx="29" cy="87" r="4" fill={look.skin} stroke={INK} strokeWidth="1.5" />
-            <path
-              d="M68 72c6 3 8 10 5 15-2 3-6 3-8 0"
-              fill={look.top}
-              stroke={INK}
-              strokeWidth="1.8"
-            />
-            <circle cx="71" cy="87" r="4" fill={look.skin} stroke={INK} strokeWidth="1.5" />
+            {/* Coat / Jacket sleeves & hands */}
+            <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill={look.top} />
+            <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill="#182732" opacity=".1" />
+            <circle cx="25.5" cy="100" r="4.8" fill={look.skin} />
+            <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill={look.top} />
+            <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill="#182732" opacity=".1" />
+            <circle cx="74.5" cy="100" r="4.8" fill={look.skin} />
 
-            {/* Torso / Cozy Travel Top */}
+            {/* Tailored Travel Coat / Sweater Torso */}
             <path
-              d="M33 70c0-5 7-8 17-8s17 3 17 8l3 24c0 3-4 5-10 5H40c-6 0-10-2-10-5z"
+              d="M32 70c0-5 7-9 18-9s18 4 18 9l4 36c0 3-4 5-10 5H38c-6 0-10-2-10-5z"
               fill={look.top}
-              stroke={INK}
-              strokeWidth="1.8"
             />
-            {/* Backpack straps over shoulders */}
-            <path d="M38 64l-2 26M62 64l2 26" stroke={look.bag} strokeWidth="3.8" />
-            <path d="M38 64l-2 26M62 64l2 26" stroke={INK} strokeOpacity=".22" strokeWidth="1" />
-            {/* Collar detail */}
-            <path d="M44 64q6 5 12 0" fill="none" stroke={INK} strokeOpacity=".28" strokeWidth="1.5" />
+            {/* Subtle side coat shading */}
+            <path d="M50 61c11 0 18 4 18 9l4 36c0 3-4 5-10 5H50z" fill="#182732" opacity=".07" />
+            {/* Crisp white inner collar (like editorial reference!) */}
+            <path d="M40 62l10 12 10-12-4-2H44z" fill="#fffaf0" />
+            {/* Coat placket & subtle buttons */}
+            <path d="M50 74v34" stroke="#182732" strokeOpacity=".16" strokeWidth="1.5" />
+            <circle cx="50" cy="81" r="1.7" fill="#182732" opacity=".28" />
+            <circle cx="50" cy="90" r="1.7" fill="#182732" opacity=".28" />
+            <circle cx="50" cy="99" r="1.7" fill="#182732" opacity=".28" />
+
+            {/* Backpack straps */}
+            <path d="M37 64l-2 32M63 64l2 32" stroke={look.bag} strokeWidth="4" strokeLinecap="round" />
+            <path d="M37 64l-2 32M63 64l2 32" stroke="#182732" strokeOpacity=".16" strokeWidth="1.2" strokeLinecap="round" />
 
             {/* Scarf trailing tail */}
             {look.accessory === "scarf" && (
               <g>
-                <path d="M55 69c3 6 3 13 1 19l8-1.5c1.5-6 1-12-1.5-17.5z" fill="#e25d36" stroke={INK} strokeWidth="1.4" />
-                <path d="M58 84l.5 3.5M61.5 83.5l.5 3.5" stroke="#fff6e3" strokeWidth="1.3" />
+                <path d="M55 68c3 7 3 15 1 22l8.5-1.5c1.5-6.5 1-13-1.5-19.5z" fill="#d95334" />
+                <path d="M58 86l.6 3.5M61.8 85.4l.6 3.5" stroke="#fff6e3" strokeWidth="1.4" strokeLinecap="round" />
               </g>
             )}
 
             {/* Retro Film Camera */}
             {look.accessory === "camera" && (
               <g>
-                <path d="M38 65 L54 81" fill="none" stroke="#334155" strokeWidth="2" />
-                <rect x="44" y="75" width="16" height="11" rx="3" fill="#23323d" stroke={INK} strokeWidth="1.4" />
-                <rect x="47" y="72.8" width="5" height="2.4" rx="1" fill="#cbd5e1" />
-                <circle cx="52" cy="80.5" r="3.4" fill="#111827" stroke="#f8fafc" strokeWidth="1.2" />
-                <circle cx="53" cy="79.6" r="1" fill="#38bdf8" />
+                <path d="M37 65 L55 84" fill="none" stroke="#2c3e50" strokeWidth="2.2" />
+                <rect x="44" y="78" width="17" height="11.5" rx="2.8" fill="#23323d" />
+                <rect x="47" y="75.8" width="5.5" height="2.6" rx="1" fill="#cbd5e1" />
+                <circle cx="52.5" cy="83.7" r="3.6" fill="#111827" stroke="#f8fafc" strokeWidth="1.2" />
+                <circle cx="53.6" cy="82.7" r="1" fill="#38bdf8" />
               </g>
             )}
           </>
         )}
 
-        {/* Scarf collar (face & body) */}
+        {/* Neck & warm neck shadow */}
+        <rect x="43.5" y="55" width="13" height="11" rx="5" fill={look.skin} />
+        <path d="M43.5 59q6.5 4 13 0v4q-6.5 3-13 0z" fill={SHADE} opacity=".2" />
+
+        {/* Scarf collar */}
         {look.accessory === "scarf" && (
-          <path
-            d="M34 62q16 7 32 0c2 3 1 7-2 8.5q-14 5-28 0c-3-1.5-4-5.5-2-8.5z"
-            fill="#f37549"
-            stroke={INK}
-            strokeWidth="1.5"
-          />
+          <path d="M35 61q15 7 30 0c2 3.2 1 7.2-2 8.8q-13 5.2-26 0c-3-1.6-4-5.6-2-8.8z" fill="#f37549" />
         )}
 
-        {/* Ears */}
-        <circle cx="24.5" cy="44" r="5" fill={look.skin} stroke={INK} strokeWidth="1.7" />
-        <circle cx="75.5" cy="44" r="5" fill={look.skin} stroke={INK} strokeWidth="1.7" />
+        {/* Ears with warm inner detail */}
+        <circle cx="28" cy="43" r="5" fill={look.skin} />
+        <circle cx="28.3" cy="43.4" r="2.3" fill={SHADE} opacity=".22" />
+        <circle cx="72" cy="43" r="5" fill={look.skin} />
+        <circle cx="71.7" cy="43.4" r="2.3" fill={SHADE} opacity=".22" />
 
-        {/* Big Cute Chibi Head */}
-        <rect
-          x="25"
-          y="19"
-          width="50"
-          height="46"
-          rx="23"
+        {/* Sculpted Editorial Head (flat shaded, no harsh black stroke) */}
+        <path
+          d="M29 38c0-13 9-20 21-20s21 7 21 20v7c0 11-8.5 18-21 18s-21-7-21-18z"
           fill={look.skin}
-          stroke={INK}
-          strokeWidth="1.9"
         />
-        {/* Subtle chin warmth */}
-        <path d="M33 58q17 6 34 0" fill="none" stroke="#8d4335" strokeOpacity=".12" strokeWidth="2.5" />
+        {/* Subtle right-side & chin warm shading */}
+        <path
+          d="M66 30c3 3 5 7 5 15 0 11-8.5 18-21 18-6 0-11-1.6-14.5-4.3 4.2 1.8 9.2 2.5 14.5 2.3 10.5-.4 17.5-7 17.5-17.5 0-5.8-.5-9.8-1.5-13.5z"
+          fill={SHADE}
+          opacity=".14"
+        />
 
-        {/* Front Hair Styles */}
+        {/* Expressive Sculpted Hair Styles */}
         {look.hair === "crop" && (
-          <path
-            d="M24 39c0-15 11-23 26-23s26 8 26 23c-4-5-9-9-15-10-4 4-10 5-17 4-6 4-14 5-20 6z"
-            fill={HAIR}
-            stroke={INK}
-            strokeWidth="1.6"
-          />
+          <g>
+            <path d="M27 39c-1-15 9-24 23-24s24 9 23 24c-4-6-9-10-16-11-5 4-12 5-19 3-4 4-8 6-11 8z" fill={HAIR_DARK} />
+            <path d="M35 23q13-6 27-2" fill="none" stroke={HAIR_LIGHT} strokeWidth="2.8" strokeLinecap="round" opacity=".7" />
+          </g>
         )}
         {look.hair === "wave" && (
-          <path
-            d="M23 41c-1-16 11-25 27-25s28 9 27 25c-4-6-9-9-15-9-4 5-11 6-18 3-6 5-15 6-21 6z"
-            fill={HAIR}
-            stroke={INK}
-            strokeWidth="1.6"
-          />
+          <g>
+            <path d="M26 41c-2-16 9-26 24-26s26 10 24 26c-4-7-9-10-15-10-4 6-12 6-18 3-5 5-11 6-15 7z" fill={HAIR_DARK} />
+            <path d="M34 22q15-6 28-1" fill="none" stroke={HAIR_LIGHT} strokeWidth="2.8" strokeLinecap="round" opacity=".7" />
+          </g>
         )}
         {look.hair === "bob" && (
-          <path
-            d="M24 41c0-16 11-24 26-24s26 8 26 24c-6-4-11-8-14-12-6 6-16 8-25 7-4 3-9 5-13 5z"
-            fill={HAIR}
-            stroke={INK}
-            strokeWidth="1.6"
-          />
+          <g>
+            <path d="M27 40c0-15 10-24 23-24s23 9 23 24c-5-5-10-8-13-12-6 6-15 8-22 6-4 3-7 5-11 6z" fill={HAIR_DARK} />
+            <path d="M35 22q14-5 26-1" fill="none" stroke={HAIR_LIGHT} strokeWidth="2.6" strokeLinecap="round" opacity=".65" />
+          </g>
         )}
         {look.hair === "spiky" && (
-          <path
-            d="M24 39c-1-10 4-19 10-22l4 4 6-9 6 6 7-8 4 8 9-4-2 9 7 2c2 5 2 10 1 14-5-5-11-8-18-9-5 4-12 5-19 3-5 3-10 5-15 6z"
-            fill={HAIR}
-            stroke={INK}
-            strokeWidth="1.6"
-          />
+          <g>
+            <path d="M27 39c-1-10 3-18 9-21l4 4 6-9 5 6 7-8 4 8 8-4-2 9 6 2c2 5 2 9 1 13-5-5-10-8-17-9-5 4-11 5-17 3-5 3-9 5-14 6z" fill={HAIR_DARK} />
+          </g>
         )}
         {look.hair === "bun" && (
-          <path
-            d="M24 39c1-14 12-22 26-22s25 8 26 22c-6-5-13-8-26-8s-20 3-26 8z"
-            fill={HAIR}
-            stroke={INK}
-            strokeWidth="1.6"
-          />
-        )}
-        {/* Hair gloss */}
-        <path d="M36 24q12-6 25-3" fill="none" stroke="#ffffff" strokeOpacity=".22" strokeWidth="2.4" />
-
-        {/* Expressive Cute Face */}
-        <ellipse cx="39.5" cy="44" rx="2.9" ry="3.4" fill={INK} />
-        <ellipse cx="60.5" cy="44" rx="2.9" ry="3.4" fill={INK} />
-        <circle cx="40.6" cy="42.7" r="1.1" fill="#ffffff" />
-        <circle cx="61.6" cy="42.7" r="1.1" fill="#ffffff" />
-
-        {/* Rosy cheeks */}
-        <ellipse cx="33.5" cy="50" rx="4.4" ry="2.2" fill="#f0836c" opacity=".55" />
-        <ellipse cx="66.5" cy="50" rx="4.4" ry="2.2" fill="#f0836c" opacity=".55" />
-
-        {/* Friendly smile */}
-        <path d="M45 52q5 4.8 10 0" fill="none" stroke={INK} strokeWidth="2.1" />
-
-        {/* Round Glasses */}
-        {look.accessory === "glasses" && (
-          <g fill="none" stroke={INK} strokeWidth="1.8">
-            <circle cx="39.5" cy="44" r="6.6" fill="#ffffff" fillOpacity="0.22" />
-            <circle cx="60.5" cy="44" r="6.6" fill="#ffffff" fillOpacity="0.22" />
-            <path d="M46.2 44h7.6" />
+          <g>
+            <path d="M27 39c1-14 10-22 23-22s22 8 23 22c-5-6-12-9-23-9s-18 3-23 9z" fill={HAIR_DARK} />
+            <path d="M36 23q14-5 26 0" fill="none" stroke={HAIR_LIGHT} strokeWidth="2.4" strokeLinecap="round" opacity=".65" />
           </g>
         )}
 
-        {/* Sunglasses */}
+        {/* Expressive Eyebrows */}
+        <path d="M35 37q4.5-2.6 9-1.2" fill="none" stroke={HAIR_DARK} strokeWidth="2.3" strokeLinecap="round" />
+        <path d="M56 35.8q4.5-1.4 9 1.2" fill="none" stroke={HAIR_DARK} strokeWidth="2.3" strokeLinecap="round" />
+
+        {/* Expressive Editorial Eyes (white sclera + dark pupils + catchlight) */}
+        <ellipse cx="40.5" cy="42.5" rx="4.2" ry="3.8" fill="#ffffff" />
+        <ellipse cx="59.5" cy="42.5" rx="4.2" ry="3.8" fill="#ffffff" />
+        <circle cx="41.2" cy="42.6" r="2.3" fill="#1c2a35" />
+        <circle cx="60.2" cy="42.6" r="2.3" fill="#1c2a35" />
+        <circle cx="42" cy="41.7" r=".8" fill="#ffffff" />
+        <circle cx="61" cy="41.7" r=".8" fill="#ffffff" />
+
+        {/* Characteristic Warm Editorial Nose (like reference!) */}
+        <path d="M50 40.5c1.6 3 2.2 5.4 1.6 6.8-.5 1.1-2.7 1.2-3.5.3" fill="#e58c73" opacity=".82" />
+
+        {/* Soft Rosy Cheeks */}
+        <ellipse cx="35.5" cy="49" rx="4" ry="2" fill="#e87a64" opacity=".38" />
+        <ellipse cx="64.5" cy="49" rx="4" ry="2" fill="#e87a64" opacity=".38" />
+
+        {/* Warm Cheerful Smile (open happy mouth like reference!) */}
+        <path d="M43.5 52.2q6.5 2.4 13 0c-1 4.4-4 6.4-6.5 6.4s-5.5-2-6.5-6.4z" fill="#6d2a2a" />
+        <path d="M45 52.8q5 1.5 10 0" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+        <ellipse cx="50" cy="57" rx="3" ry="1.3" fill="#e06d6d" opacity=".85" />
+
+        {/* Round Glasses */}
+        {look.accessory === "glasses" && (
+          <g fill="none" stroke="#243442" strokeWidth="1.8">
+            <circle cx="40.5" cy="42.5" r="6.5" fill="#ffffff" fillOpacity="0.16" />
+            <circle cx="59.5" cy="42.5" r="6.5" fill="#ffffff" fillOpacity="0.16" />
+            <path d="M47 42.5h6" />
+          </g>
+        )}
+
+        {/* Cool Sunglasses */}
         {look.accessory === "sunglasses" && (
           <g>
-            <rect x="31.5" y="38.5" width="15.5" height="10.5" rx="4" fill="#142b35" stroke={INK} strokeWidth="1.5" />
-            <rect x="53" y="38.5" width="15.5" height="10.5" rx="4" fill="#142b35" stroke={INK} strokeWidth="1.5" />
-            <path d="M47 43h6" stroke={INK} strokeWidth="2" />
-            <path d="M35 42l5-1.5M56.5 42l5-1.5" stroke="#ffffff" strokeWidth="1.3" opacity="0.45" />
+            <rect x="33" y="38" width="15" height="9.5" rx="3.5" fill="#142b35" />
+            <rect x="52" y="38" width="15" height="9.5" rx="3.5" fill="#142b35" />
+            <path d="M48 42h4" stroke="#142b35" strokeWidth="2.2" />
+            <path d="M36 41l4.8-1.4M55 41l4.8-1.4" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" opacity="0.45" />
           </g>
         )}
 
         {/* Travel Headphones */}
         {look.accessory === "headphones" && (
           <g>
-            <path d="M23 41C23 20 35 12 50 12s27 8 27 29" fill="none" stroke="#142b35" strokeWidth="3.8" />
-            <rect x="18" y="37" width="7.5" height="14" rx="3.8" fill="#f37549" stroke={INK} strokeWidth="1.5" />
-            <rect x="74.5" y="37" width="7.5" height="14" rx="3.8" fill="#f37549" stroke={INK} strokeWidth="1.5" />
+            <path d="M26 40C26 20 37 13 50 13s24 7 24 27" fill="none" stroke="#142b35" strokeWidth="3.6" strokeLinecap="round" />
+            <rect x="21" y="37" width="7" height="13.5" rx="3.5" fill="#f37549" />
+            <rect x="72" y="37" width="7" height="13.5" rx="3.5" fill="#f37549" />
           </g>
         )}
 
         {/* Hats */}
         {look.hat === "cap" && (
           <g>
-            <path d="M24 30c2-12 12-18 26-18s24 6 26 18z" fill={look.bag} stroke={INK} strokeWidth="1.7" />
-            <path d="M24 30q26 5 52 0l8 3.5q0 3.5-8 3.5-26 2-52-3z" fill={look.bag} stroke={INK} strokeWidth="1.6" />
-            <path d="M41 18q9-3 18 0" fill="none" stroke="#fff6e3" strokeWidth="1.8" opacity=".65" />
+            <path d="M27 30c2-11 11-17 23-17s21 6 23 17z" fill={look.bag} />
+            <path d="M26 29.5q24 4.5 48 0l8 3.5q0 3.2-8 3.2-24 1.8-48-2.8z" fill={look.bag} />
+            <path d="M26 29.5q24 4.5 48 0l8 3.5q0 3.2-8 3.2-24 1.8-48-2.8z" fill="#182732" opacity=".14" />
           </g>
         )}
 
         {look.hat === "bucket" && (
           <g>
-            <path d="M29 16q21-7 42 0l5 13H24z" fill={look.bag} stroke={INK} strokeWidth="1.7" />
-            <path d="M18 32q32 7 64 0l-5-4q-27 5-54 0z" fill={look.bag} stroke={INK} strokeWidth="1.6" />
-            <path d="M28 28q22 3 44 0" fill="none" stroke="#fff6e3" strokeWidth="1.6" opacity=".65" />
+            <path d="M31 16q19-6 38 0l4 13H27z" fill={look.bag} />
+            <path d="M21 31.5q29 6.5 58 0l-4.5-3.8q-24.5 4.8-49 0z" fill={look.bag} />
+            <path d="M21 31.5q29 6.5 58 0l-4.5-3.8q-24.5 4.8-49 0z" fill="#182732" opacity=".14" />
           </g>
         )}
 
         {look.hat === "beanie" && (
           <g>
-            <circle cx="50" cy="10" r="4.8" fill="#fff6e3" stroke={INK} strokeWidth="1.5" />
-            <path d="M25 29c2-13 12-18 25-18s23 5 25 18z" fill={look.bag} stroke={INK} strokeWidth="1.7" />
-            <rect x="23" y="25" width="54" height="7.5" rx="3.8" fill="#fff6e3" stroke={INK} strokeWidth="1.5" />
-            <path d="M36 26v5.5M46 26v5.5M56 26v5.5M65 26v5.5" stroke={INK} strokeOpacity=".2" strokeWidth="1.2" />
+            <circle cx="50" cy="11" r="4.5" fill="#fff6e3" />
+            <path d="M27 29c2-12 11-17 23-17s21 5 23 17z" fill={look.bag} />
+            <rect x="25" y="25" width="50" height="7" rx="3.5" fill="#fff6e3" />
           </g>
         )}
 
         {look.hat === "beret" && (
           <g>
-            <path d="M48 11l3-3" stroke={INK} strokeWidth="2" />
-            <path
-              d="M23 28c-2-10 11-17 28-16 17 1 27 8 24 16-14 4-38 4-52 0z"
-              fill="#8b2635"
-              stroke={INK}
-              strokeWidth="1.7"
-            />
-            <path d="M28 28q22 3 44 0" fill="none" stroke={INK} strokeWidth="2" />
+            <path d="M48 11l3-3" stroke="#5b1924" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M24 28c-2-10 11-17 27-16 16 1 26 8 23 16-14 4-36 4-50 0z" fill="#9c2839" />
+            <path d="M29 28q21 3 42 0" fill="none" stroke="#6d1b28" strokeWidth="2.4" strokeLinecap="round" />
           </g>
         )}
 
         {look.hat === "crown" && (
           <g>
-            <path
-              d="M32 23l-2-12 10 6 10-10 10 10 10-6-2 12z"
-              fill="#f4b942"
-              stroke="#9a6700"
-              strokeWidth="1.5"
-            />
-            <circle cx="50" cy="17" r="2.4" fill="#f37549" />
-            <circle cx="39" cy="18.5" r="1.7" fill={INK} />
-            <circle cx="61" cy="18.5" r="1.7" fill={INK} />
+            <path d="M33 23l-2-11 9 5.5 10-9.5 10 9.5 9-5.5-2 11z" fill="#f4b942" />
+            <circle cx="50" cy="17" r="2.3" fill="#f37549" />
+            <circle cx="40" cy="18.5" r="1.6" fill="#142b35" />
+            <circle cx="60" cy="18.5" r="1.6" fill="#142b35" />
           </g>
         )}
       </g>
