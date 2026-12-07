@@ -808,7 +808,17 @@ export default function ProfilePage({
 
         <div className="nvp-passport-body">
           {/* Travel Crew Character Stage Card (Solo / Duo / Squad) */}
-          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"} nvp-crew-stage is-crew-${activePartyMode}`}>
+          <div
+            className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"} nvp-crew-stage is-crew-${activePartyMode}`}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              overflow: "hidden",
+              padding: "28px 8px 8px",
+              minHeight: 176,
+            }}
+          >
             <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
               Lv.{rpg.level}
             </span>
@@ -818,16 +828,17 @@ export default function ProfilePage({
                 display: "flex",
                 alignItems: "flex-end",
                 justifyContent: "center",
-                gap: visibleCompanions.length >= 2 ? 0 : 4,
                 width: "100%",
-                padding: "16px 4px 36px",
+                flex: 1,
+                overflow: "hidden",
               }}
             >
               <div
                 style={{
-                  width: visibleCompanions.length === 0 ? 112 : visibleCompanions.length === 1 ? 82 : 62,
+                  width: visibleCompanions.length === 0 ? 86 : visibleCompanions.length === 1 ? 66 : visibleCompanions.length === 2 ? 52 : 44,
                   flexShrink: 0,
-                  zIndex: 3,
+                  zIndex: 4,
+                  lineHeight: 0,
                 }}
                 title={displayName}
               >
@@ -840,14 +851,15 @@ export default function ProfilePage({
                   onClick={() => handleRandomizeCompanion(idx)}
                   title={isThai ? "คลิกเพื่อสุ่มลุคเพื่อนคนนี้" : "Click to randomize this companion"}
                   style={{
-                    width: visibleCompanions.length === 1 ? 78 : 58,
-                    marginLeft: visibleCompanions.length >= 2 ? -10 : -6,
+                    width: visibleCompanions.length === 1 ? 64 : visibleCompanions.length === 2 ? 48 : 40,
+                    marginLeft: visibleCompanions.length >= 2 ? -8 : -4,
                     flexShrink: 0,
                     background: "transparent",
                     border: 0,
                     padding: 0,
+                    lineHeight: 0,
                     cursor: "pointer",
-                    zIndex: 2 - idx,
+                    zIndex: 3 - idx,
                   }}
                 >
                   <TravelerArt look={comp.look} walking={false} />
@@ -859,15 +871,15 @@ export default function ProfilePage({
               role="group"
               aria-label={isThai ? "โหมดทีมเดินทาง" : "Travel crew mode"}
               style={{
-                position: "absolute",
-                bottom: 8,
-                left: 8,
-                right: 8,
+                position: "relative",
+                zIndex: 20,
+                marginTop: 6,
+                width: "100%",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 4,
-                background: "rgba(255,255,255,0.92)",
+                gap: 3,
+                background: "rgba(255,255,255,0.95)",
                 border: "1px solid #e2e4db",
                 borderRadius: 999,
                 padding: 3,

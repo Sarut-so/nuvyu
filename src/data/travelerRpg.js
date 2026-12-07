@@ -260,49 +260,37 @@ const COMPANION_PRESETS = [
   {
     name: "คู่หู #2",
     look: {
-      skin: "fair",
-      hair: "long",
-      hairColor: "brown",
-      expression: "cheerful",
-      outfit: "sweater",
-      pants: "beige",
-      shoes: "sneakers",
-      bag: "tote",
-      accessory: "glasses",
+      skin: "#f4c5a4",
+      hair: "bob",
+      top: "#d27447",
+      bag: "#315464",
       hat: "none",
-      aura: "sunset",
+      accessory: "glasses",
+      aura: "warm",
     },
   },
   {
     name: "เพื่อน #3",
     look: {
-      skin: "tan",
-      hair: "curly",
-      hairColor: "ink",
-      expression: "cool",
-      outfit: "jacket",
-      pants: "denim",
-      shoes: "boots",
-      bag: "crossbody",
-      accessory: "camera",
+      skin: "#c88558",
+      hair: "crop",
+      top: "#657c65",
+      bag: "#c2a269",
       hat: "cap",
-      aura: "mint",
+      accessory: "none",
+      aura: "warm",
     },
   },
   {
     name: "เพื่อน #4",
     look: {
-      skin: "warm",
-      hair: "bob",
-      hairColor: "caramel",
-      expression: "smile",
-      outfit: "hoodie",
-      pants: "olive",
-      shoes: "loafers",
-      bag: "backpack",
-      accessory: "headphones",
-      hat: "beanie",
-      aura: "sky",
+      skin: "#f4c5a4",
+      hair: "wave",
+      top: "#315464",
+      bag: "#db834e",
+      hat: "bucket",
+      accessory: "none",
+      aura: "warm",
     },
   },
 ];
@@ -321,15 +309,23 @@ function sanitizeCompanions(raw) {
   return raw
     .filter((c) => c && typeof c === "object")
     .slice(0, 3)
-    .map((c, idx) => ({
-      id: typeof c.id === "string" && c.id ? c.id : `comp-${idx + 2}`,
-      name: String(c.name || COMPANION_PRESETS[idx % COMPANION_PRESETS.length].name).trim().slice(0, 24),
-      look: {
-        ...DEFAULT_LOOK,
-        ...COMPANION_PRESETS[idx % COMPANION_PRESETS.length].look,
-        ...(c.look && typeof c.look === "object" ? c.look : {}),
-      },
-    }));
+    .map((c, idx) => {
+      const fallback = { ...DEFAULT_LOOK, ...COMPANION_PRESETS[idx % COMPANION_PRESETS.length].look };
+      const cleanLook = { ...fallback };
+      if (c.look && typeof c.look === "object") {
+        for (const partKey of Object.keys(TRAVELER_PARTS)) {
+          const val = c.look[partKey];
+          if ((TRAVELER_PARTS[partKey] || []).some((x) => x[0] === val)) {
+            cleanLook[partKey] = val;
+          }
+        }
+      }
+      return {
+        id: typeof c.id === "string" && c.id ? c.id : `comp-${idx + 2}`,
+        name: String(c.name || COMPANION_PRESETS[idx % COMPANION_PRESETS.length].name).trim().slice(0, 24),
+        look: cleanLook,
+      };
+    });
 }
 
 // ── RPG State Storage & Live Sync ────────────────────────────────────────────
