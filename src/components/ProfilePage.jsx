@@ -502,7 +502,7 @@ export default function ProfilePage({
     <main className="nv-ed-profile" id="profile-page-root">
       <div className="nv-ed-container">
         {/* Page Eyebrow */}
-        <header className="nv-ed-page-head">
+        <div className="nv-ed-page-head">
           <div>
             <span className="nv-ed-eyebrow">NUVYU · TRAVELER PASSPORT</span>
             <h1>{isThai ? "โปรไฟล์นักเดินทาง" : "Traveler Profile"}</h1>
@@ -513,7 +513,7 @@ export default function ProfilePage({
               {savedToast}
             </span>
           )}
-        </header>
+        </div>
 
         {/* HERO MINIMAL EDITORIAL PASSPORT CARD */}
         <section className="nv-ed-passport-card" aria-label={t("profile")}>
@@ -934,7 +934,7 @@ export default function ProfilePage({
           </section>
         )}
 
-        {tripsError && (
+        {typeof tripsError === "string" && tripsError.trim() && (
           <div className="nv-ed-alert" role="alert">
             {tripsError}
           </div>
