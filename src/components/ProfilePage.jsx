@@ -815,8 +815,10 @@ export default function ProfilePage({
               flexDirection: "column",
               justifyContent: "space-between",
               overflow: "hidden",
-              padding: "28px 8px 8px",
-              minHeight: 176,
+              padding: "30px 10px 10px",
+              minHeight: 164,
+              width: activePartyMode === "solo" ? 164 : activePartyMode === "duo" ? 188 : 224,
+              maxWidth: "100%",
             }}
           >
             <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
@@ -830,12 +832,12 @@ export default function ProfilePage({
                 justifyContent: "center",
                 width: "100%",
                 flex: 1,
-                overflow: "hidden",
+                padding: "4px 2px 2px",
               }}
             >
               <div
                 style={{
-                  width: visibleCompanions.length === 0 ? 86 : visibleCompanions.length === 1 ? 66 : visibleCompanions.length === 2 ? 52 : 44,
+                  width: visibleCompanions.length === 0 ? 74 : visibleCompanions.length === 1 ? 62 : visibleCompanions.length === 2 ? 52 : 46,
                   flexShrink: 0,
                   zIndex: 4,
                   lineHeight: 0,
@@ -851,8 +853,8 @@ export default function ProfilePage({
                   onClick={() => handleRandomizeCompanion(idx)}
                   title={isThai ? "คลิกเพื่อสุ่มลุคเพื่อนคนนี้" : "Click to randomize this companion"}
                   style={{
-                    width: visibleCompanions.length === 1 ? 64 : visibleCompanions.length === 2 ? 48 : 40,
-                    marginLeft: visibleCompanions.length >= 2 ? -8 : -4,
+                    width: visibleCompanions.length === 1 ? 60 : visibleCompanions.length === 2 ? 50 : 44,
+                    marginLeft: visibleCompanions.length >= 2 ? -6 : -2,
                     flexShrink: 0,
                     background: "transparent",
                     border: 0,
@@ -873,12 +875,12 @@ export default function ProfilePage({
               style={{
                 position: "relative",
                 zIndex: 20,
-                marginTop: 6,
+                marginTop: 8,
                 width: "100%",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 3,
+                gap: 2,
                 background: "rgba(255,255,255,0.95)",
                 border: "1px solid #e2e4db",
                 borderRadius: 999,
@@ -896,11 +898,13 @@ export default function ProfilePage({
                     onClick={() => handleChangePartyMode(pm.id)}
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       border: 0,
                       borderRadius: 999,
-                      padding: "4px 6px",
+                      padding: "4px 4px",
                       fontSize: 11,
                       fontWeight: 700,
+                      whiteSpace: "nowrap",
                       cursor: "pointer",
                       background: isActive ? "#142b35" : "transparent",
                       color: isActive ? "#fff" : "#51615c",
@@ -919,8 +923,13 @@ export default function ProfilePage({
                   style={{
                     border: 0,
                     borderRadius: 999,
-                    padding: "4px 7px",
-                    fontSize: 11,
+                    width: 24,
+                    height: 24,
+                    flexShrink: 0,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 12,
                     fontWeight: 700,
                     cursor: "pointer",
                     background: "#fcf3df",
@@ -939,8 +948,13 @@ export default function ProfilePage({
                   style={{
                     border: 0,
                     borderRadius: 999,
-                    padding: "4px 7px",
-                    fontSize: 11,
+                    width: 24,
+                    height: 24,
+                    flexShrink: 0,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 12,
                     fontWeight: 700,
                     cursor: "pointer",
                     background: "#f4f4ef",
