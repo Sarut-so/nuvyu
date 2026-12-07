@@ -5,13 +5,14 @@ import "./styles/auth-collab.css";
 import "./styles/line.css";
 import "./styles/ai-assistant.css";
 import "./styles/travel-club-theme.css";
-import { NuvyuRoot } from "./nuvyuCore.jsx";
+import { NuvyuRoot, registerServiceWorker } from "./nuvyuCore.jsx";
 import { seedTokyo2026IfEmpty } from "./data/seedTokyo2026.js";
 import { initLineLiff, resolveLiffStateRedirect } from "./data/lineLiff.js";
 
 resolveLiffStateRedirect();
 seedTokyo2026IfEmpty();
 initLineLiff();
+registerServiceWorker();
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {

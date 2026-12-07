@@ -90,7 +90,7 @@ export function createDefaultCompanion(index = 0, locale = "th") {
     id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
     role: "Co-traveler",
-    online: index === 0,
+    online: false,
     look: {
       avatarMode: "monogram",
       avatarPalette: paletteId,
@@ -387,11 +387,36 @@ export function getTripCrewMembers({
   photoUrl = "",
   count = 1,
   locale = "th",
+  selfOnline,
+  onlineKeys,
 } = {}) {
   const state = loadRpgState(userId);
   const safeCount = Math.max(1, Number(count) || 1);
   const maxVisible = 4;
   const visibleCount = Math.min(safeCount, maxVisible);
+
+  const resolvedSelfOnline =
+    typeof selfOnline === "boolean"
+      ? selfOnline
+      : typeof navigator !== "undefined"
+        ? navigator.onLine !== false
+        : true;
+
+  const presenceSet =
+    onlineKeys instanceof Set
+      ? onlineKeys
+      : Array.isArray(onlineKeys)
+        ? new Set(onlineKeys.map((k) => String(k || "").trim().toLowerCase()).filter(Boolean))
+        : new Set();
+
+  const isPresent = (candidate) => {
+    if (!resolvedSelfOnline || presenceSet.size === 0 || !candidate) return false;
+    const checks = [candidate.id, candidate.userId, candidate.email, candidate.name];
+    return checks.some((val) => {
+      const k = String(val || "").trim().toLowerCase();
+      return Boolean(k && presenceSet.has(k));
+    });
+  };
 
   const primaryName = String(nickname || "").trim() || (locale === "th" ? "คุณ" : "You");
   const primaryPalette = PALETTE_MAP[look?.avatarPalette] ? look.avatarPalette : "terracotta";
@@ -401,7 +426,7 @@ export function getTripCrewMembers({
       id: "owner",
       name: primaryName,
       role: "Planner",
-      online: true,
+      online: resolvedSelfOnline,
       initial: getInitialFromName(look?.monogram || primaryName, "N"),
       look: {
         avatarMode:
@@ -423,7 +448,7 @@ export function getTripCrewMembers({
         id: saved.id || `comp-${i}`,
         name: saved.name,
         role: saved.role || "Co-traveler",
-        online: Boolean(saved.online),
+        online: isPresent(saved),
         initial: getInitialFromName(saved.look?.monogram || saved.name, String(i + 1)),
         look: saved.look,
       });
@@ -435,7 +460,7 @@ export function getTripCrewMembers({
         id: `guest-${i}`,
         name: fallbackName,
         role: "Co-traveler",
-        online: i === 1,
+        online: false,
         initial: fallbackLetters[(i - 1) % fallbackLetters.length],
         look: {
           avatarMode: "monogram",

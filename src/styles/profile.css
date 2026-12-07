@@ -701,6 +701,7 @@
    ========================================================================== */
 .nv-active-trip-banner {
   position: relative;
+  z-index: 6;
   background: #1D3036;
   color: #FDFBF7;
   border-radius: 24px;
@@ -849,6 +850,14 @@
   box-shadow: 0 2px 6px rgba(20, 43, 53, 0.2);
 }
 
+/* Crisp thin cream ring around avatars on dark #1D3036 Active Trip card */
+.nv-active-trip-banner .nv-member-bubble-circle,
+.journey-cover-crew .nv-member-bubble-circle {
+  box-shadow:
+    0 0 0 1.5px rgba(253, 251, 247, 0.58),
+    0 2px 8px rgba(10, 22, 28, 0.32);
+}
+
 .nv-online-dot {
   position: absolute;
   right: -1px;
@@ -862,11 +871,13 @@
   pointer-events: none;
 }
 
+/* Tooltip placed BELOW avatar bubbles so it never obscures trip titles on mobile */
 .nv-bubble-tooltip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(5px) scale(0.96);
+  top: calc(100% + 10px);
+  bottom: auto;
+  transform: translateX(-50%) translateY(-5px) scale(0.96);
   white-space: nowrap;
   padding: 5px 10px;
   border-radius: 10px;
@@ -880,17 +891,18 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;
-  z-index: 40;
+  z-index: 50;
 }
 
 .nv-bubble-tooltip::after {
   content: "";
   position: absolute;
-  top: 100%;
+  bottom: 100%;
+  top: auto;
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: #FDFBF7;
+  border-bottom-color: #FDFBF7;
 }
 
 .nv-bubble-role {

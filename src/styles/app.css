@@ -8432,29 +8432,29 @@ p,.muted,.page-heading p,.welcome-inner>p,.settings-card p,.coming p,.trip-card-
 
 
 /* ==========================================================================
-   Nuvyu Warm Terracotta Orange Route Theme & Direct Reorder Controls
+   Nuvyu Editorial Route Theme (Overview-Matched: Cream / Sand / Deep Slate + Selective Terracotta)
    ========================================================================== */
 .journey-days button {
   background: #F3EFE8;
   border: 1px solid #E5DFD5;
-  color: #7a5542;
+  color: #1D3036;
 }
 .journey-days button:hover:not(.active) {
-  background: #F9EAE3;
-  border-color: rgba(224, 109, 59, 0.35);
-  color: #B84C1E;
+  background: #FDFBF7;
+  border-color: rgba(29, 48, 54, 0.28);
+  color: #1D3036;
 }
 .journey-days button.active {
-  background: #E06D3B;
+  background: #1D3036;
   color: #FDFBF7;
-  border-color: #E06D3B;
-  box-shadow: 0 6px 18px rgba(224, 109, 59, 0.28);
+  border-color: #1D3036;
+  box-shadow: 0 6px 18px rgba(29, 48, 54, 0.2);
 }
 .journey-days button.active .journey-day-top > span {
-  background: #FDFBF7;
+  background: #E06D3B;
 }
 .journey-days button.active > small {
-  color: rgba(253, 251, 247, 0.85);
+  color: rgba(253, 251, 247, 0.78);
 }
 
 .journey-day-heading .journey-eyebrow {
@@ -8463,47 +8463,82 @@ p,.muted,.page-heading p,.welcome-inner>p,.settings-card p,.coming p,.trip-card-
 .journey-eyebrow i {
   background: rgba(224, 109, 59, 0.45);
 }
+.journey-day-heading h2 {
+  color: #1D3036;
+}
 .journey-day-heading p {
-  color: #8c6b58;
+  color: #5A6B70;
+}
+
+.journey-reorder-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F3EFE8;
+  border: 1px solid #E5DFD5;
+  color: #5A6B70;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .journey-timeline {
-  border-left: 1.5px dashed rgba(224, 109, 59, 0.38);
+  border-left: 1.5px dashed rgba(29, 48, 54, 0.2);
 }
 
 .journey-stop {
   background: #FDFBF7;
   border: 1px solid #E5DFD5;
-  box-shadow: 0 4px 14px rgba(224, 109, 59, 0.05);
+  box-shadow: 0 3px 12px rgba(29, 48, 54, 0.04);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+  touch-action: pan-y;
+}
+.journey-stop[draggable="true"] {
+  cursor: grab;
+}
+.journey-stop[draggable="true"]:active {
+  cursor: grabbing;
 }
 .journey-stop:hover {
-  border-color: rgba(224, 109, 59, 0.38);
+  border-color: rgba(29, 48, 54, 0.26);
+  box-shadow: 0 6px 16px rgba(29, 48, 54, 0.07);
 }
 .journey-stop.is-dragging {
   opacity: 0.55;
   transform: scale(0.99);
 }
+.journey-stop.is-touch-dragging {
+  position: relative;
+  z-index: 30;
+  opacity: 0.96;
+  border: 2px solid #E06D3B;
+  box-shadow: 0 16px 34px rgba(29, 48, 54, 0.22);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
 .journey-stop.is-drag-over {
   border: 2px solid #E06D3B;
-  box-shadow: 0 8px 22px rgba(224, 109, 59, 0.18);
+  box-shadow: 0 8px 22px rgba(224, 109, 59, 0.16);
   transform: translateY(-2px);
 }
 
 .journey-stop-number {
-  background: #F9EAE3;
-  color: #C75625;
-  border: 1.5px solid rgba(224, 109, 59, 0.38);
+  background: #F3EFE8;
+  color: #1D3036;
+  border: 1.5px solid #E5DFD5;
   font-weight: 800;
 }
 .journey-stop:first-child .journey-stop-number {
-  background: #E06D3B;
+  background: #1D3036;
   color: #FDFBF7;
-  border-color: #E06D3B;
+  border-color: #1D3036;
 }
 
 .journey-stop-top > span {
-  color: #9a6c54;
+  color: #5A6B70;
 }
 
 .journey-stop-top-controls {
@@ -8513,141 +8548,139 @@ p,.muted,.page-heading p,.welcome-inner>p,.settings-card p,.coming p,.trip-card-
   flex-wrap: wrap;
 }
 
-.journey-order-select,
 .journey-day-move-select {
   height: 30px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-radius: 9px;
-  border: 1px solid rgba(224, 109, 59, 0.32);
-  background: #F9EAE3;
-  color: #B84C1E;
+  border: 1px solid #E5DFD5;
+  background: #F3EFE8;
+  color: #1D3036;
   font-size: 11px;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   outline: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.journey-order-select:hover,
-.journey-day-move-select:hover {
-  background: #F4DDD2;
-  border-color: #E06D3B;
-}
-.journey-day-move-select {
-  background: #F3EFE8;
-  border-color: #E5DFD5;
-  color: #6b4e3d;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .journey-day-move-select:hover {
-  background: #F9EAE3;
-  border-color: rgba(224, 109, 59, 0.45);
-  color: #B84C1E;
+  background: #FDFBF7;
+  border-color: #1D3036;
+  color: #1D3036;
 }
 
 .journey-stop-top > button,
 .journey-stop-top .journey-edit-btn {
   width: 32px;
   height: 30px;
-  background: #F9EAE3;
-  border: 1px solid rgba(224, 109, 59, 0.22);
+  background: #F3EFE8;
+  border: 1px solid #E5DFD5;
   border-radius: 9px;
-  color: #C75625;
+  color: #1D3036;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .journey-stop-top > button:hover,
 .journey-stop-top .journey-edit-btn:hover {
-  background: #E06D3B;
+  background: #1D3036;
+  border-color: #1D3036;
   color: #FDFBF7;
 }
 
 .journey-stop-placeholder {
-  background: #F9EAE3;
-  color: #E06D3B;
+  background: #F3EFE8;
+  color: #1D3036;
 }
 
+.journey-stop-body h3,
+.journey-stop-body .trip-place-title {
+  color: #1D3036;
+}
 .journey-stop-body p {
-  color: #8c6b58;
+  color: #5A6B70;
 }
 .journey-stop-price {
-  color: #a67c63;
+  color: #5A6B70;
 }
 
 .journey-stop-note-preview {
   border-left: 3px solid #E06D3B;
-  background: #FBF2EA;
+  background: #F3EFE8;
 }
 .journey-stop-note-preview > p {
-  color: #5c4031;
+  color: #1D3036;
 }
 
 .journey-stop-bottom {
-  border-top: 1px solid #EFE5DA;
+  border-top: 1px solid #EAE4DA;
 }
 
 .journey-stop .trip-directions,
 .journey-page .trip-directions {
-  background: #F9EAE3;
-  color: #C75625;
-  border: 1px solid rgba(224, 109, 59, 0.22);
+  background: #F3EFE8;
+  color: #1D3036;
+  border: 1px solid #E5DFD5;
 }
 .journey-stop .trip-directions:hover,
 .journey-page .trip-directions:hover {
-  background: #E06D3B;
+  background: #1D3036;
   color: #FDFBF7;
-  border-color: #E06D3B;
+  border-color: #1D3036;
 }
 
 .journey-transport {
   background: #F3EFE8;
-  color: #9e5834;
+  color: #5A6B70;
   border: 1px solid #E5DFD5;
 }
 
 .journey-note {
-  color: #9a6c54;
+  color: #5A6B70;
 }
 
 .journey-add-stop {
-  border-color: rgba(224, 109, 59, 0.42);
-  color: #C75625;
+  border-color: rgba(29, 48, 54, 0.25);
+  color: #1D3036;
   background: #FDFBF7;
 }
 .journey-add-stop:hover {
-  background: #F9EAE3;
+  background: #F3EFE8;
   border-color: #E06D3B;
+  color: #E06D3B;
 }
 
 .journey-prep-bar i {
   background: #E06D3B;
 }
 
-/* Warm Terracotta Editorial polish for Route Sidebar (Trip Passport & Prep Card) */
+/* Overview-matched Editorial Sidebar (Trip Passport & Prep Card) */
 .journey-passport {
   background: #F3EFE8 !important;
   border-color: #E5DFD5 !important;
+  color: #1D3036 !important;
 }
 .journey-passport .journey-eyebrow,
 .journey-prep .journey-eyebrow {
-  color: #C75625 !important;
-}
-.journey-passport svg {
   color: #E06D3B !important;
 }
+.journey-passport svg {
+  color: #1D3036 !important;
+}
 .journey-passport-rule {
-  border-color: rgba(224, 109, 59, 0.3) !important;
+  border-color: rgba(29, 48, 54, 0.16) !important;
 }
 .journey-barcode {
-  opacity: 0.72;
-  filter: sepia(0.45) hue-rotate(-18deg);
+  opacity: 0.68;
+  filter: none;
 }
 .journey-prep {
   background: #F3EFE8 !important;
   border-color: #E5DFD5 !important;
+  color: #1D3036 !important;
 }
 .journey-prep:hover {
-  background: #F9EAE3 !important;
-  border-color: rgba(224, 109, 59, 0.4) !important;
+  background: #FDFBF7 !important;
+  border-color: rgba(29, 48, 54, 0.28) !important;
 }
+

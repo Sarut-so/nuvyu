@@ -42,6 +42,7 @@ import {
   saveRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
+import { useTripPresence } from "../data/useTripPresence.js";
 import TravelerAvatar, { MemberBubbles } from "./TravelerAvatar.jsx";
 import PresetAvatarIcon, {
   PRESET_AVATAR_ICONS,
@@ -347,6 +348,12 @@ export default function ProfilePage({
   const userInitial = getInitialFromName(draftLook.monogram || displayName, "N");
   const activePalette = getPaletteById(draftLook.avatarPalette);
   const featuredTrip = nextTripInfo.trip || safeTrips[0] || null;
+  const { selfOnline, onlineKeys } = useTripPresence({
+    supabase,
+    tripId: featuredTrip?.id,
+    user,
+    displayName,
+  });
 
   const previewCrew = useMemo(() => {
     const companionCount = Math.max(
@@ -360,8 +367,10 @@ export default function ProfilePage({
       photoUrl: oauthPhoto,
       count: Math.max(2, companionCount),
       locale,
+      selfOnline,
+      onlineKeys,
     });
-  }, [user?.id, displayName, draftLook, oauthPhoto, featuredTrip, crewState.companions, locale]);
+  }, [user?.id, displayName, draftLook, oauthPhoto, featuredTrip, crewState.companions, locale, selfOnline, onlineKeys]);
 
   function flashToast(msg) {
     setToastMsg(msg);
