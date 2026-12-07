@@ -6,7 +6,7 @@
 //   - action: "chat"     -> context-aware travel concierge analyzing the user's selected trip
 //
 // Secrets (set via `supabase secrets set`):
-//   GEMINI_API_KEY  -> enables Google Gemini (default model: gemini-2.5-flash)
+//   GEMINI_API_KEY  -> enables Google Gemini (default model: gemini-3-flash-preview)
 //   GEMINI_MODEL    -> override Gemini model name (optional)
 //   OPENAI_API_KEY  -> enables OpenAI GPT (default model: gpt-4o-mini)
 //   OPENAI_MODEL    -> override OpenAI model name (optional)
@@ -60,7 +60,7 @@ async function callGemini(
   jsonMode = true
 ): Promise<string> {
   const apiKey = getEnv("GEMINI_API_KEY");
-  const model = getEnv("GEMINI_MODEL", "gemini-2.5-flash");
+  const model = getEnv("GEMINI_MODEL", "gemini-3-flash-preview");
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, {
@@ -119,7 +119,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>, js
 
 function getActiveProvider(): { provider: "gemini" | "openai" | "smart-engine"; model: string } {
   if (getEnv("GEMINI_API_KEY")) {
-    return { provider: "gemini", model: getEnv("GEMINI_MODEL", "gemini-2.5-flash") };
+    return { provider: "gemini", model: getEnv("GEMINI_MODEL", "gemini-3-flash-preview") };
   }
   if (getEnv("OPENAI_API_KEY")) {
     return { provider: "openai", model: getEnv("OPENAI_MODEL", "gpt-4o-mini") };
