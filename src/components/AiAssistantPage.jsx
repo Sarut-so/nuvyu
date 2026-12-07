@@ -111,8 +111,10 @@ export default function AiAssistantPage({
   const initialPreset = searchParams.get("preset") || "";
   const rawPace = searchParams.get("pace") || "";
   const initialPace = ["relaxed", "balanced", "packed"].includes(rawPace) ? rawPace : "balanced";
+  const initialTab = searchParams.get("tab") === "chat" ? "chat" : "generate";
+  const initialTripParam = searchParams.get("trip") || "";
 
-  const [mode, setMode] = useState("generate"); // 'generate' | 'chat'
+  const [mode, setMode] = useState(initialTab); // 'generate' | 'chat'
   const [aiStatus, setAiStatus] = useState({ provider: "smart-engine", model: "nuvyu-smart-planner" });
   const [rpgState, setRpgState] = useState(() => loadRpgState(user));
 
@@ -134,7 +136,9 @@ export default function AiAssistantPage({
   const [savingTrip, setSavingTrip] = useState(false);
 
   // Chat Copilot state
-  const [selectedTripId, setSelectedTripId] = useState(() => trips[0]?.id || "");
+  const [selectedTripId, setSelectedTripId] = useState(
+    () => (initialTripParam && trips.some((t) => t.id === initialTripParam) ? initialTripParam : trips[0]?.id || "")
+  );
   const [messages, setMessages] = useState(() => [
     {
       id: "welcome",
@@ -165,14 +169,21 @@ export default function AiAssistantPage({
   useEffect(() => {
     const p = searchParams.get("preset");
     const spPace = searchParams.get("pace");
+    const spTab = searchParams.get("tab");
+    const spTrip = searchParams.get("trip");
     if (p) {
       setPrompt(p);
       setMode("generate");
+    } else if (spTab === "chat" || spTrip) {
+      setMode("chat");
+    }
+    if (spTrip && trips.some((t) => t.id === spTrip)) {
+      setSelectedTripId(spTrip);
     }
     if (spPace && ["relaxed", "balanced", "packed"].includes(spPace)) {
       setPace(spPace);
     }
-  }, [searchParams]);
+  }, [searchParams, trips]);
 
   useEffect(() => {
     if (!selectedTripId && trips.length > 0) {

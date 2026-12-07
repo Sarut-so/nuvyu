@@ -1426,6 +1426,53 @@ footer {
   line-height: 1.6;
 }
 
+/* ── Prominent Navbar Login Button & Ask AI Buttons in Trips ─────────────── */
+.nv-header-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--tc-coral);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(243, 117, 73, 0.25);
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.nv-header-login:hover {
+  background: #e16236;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(243, 117, 73, 0.32);
+}
+
+.nv-trip-ai-btn {
+  background: var(--tc-cream) !important;
+  border-color: #ead9b4 !important;
+  color: var(--tc-ink) !important;
+  font-weight: 700 !important;
+}
+
+.nv-trip-ai-btn:hover {
+  background: #f8ebd0 !important;
+  border-color: var(--tc-coral) !important;
+}
+
+.nv-trip-ai-btn svg,
+.nv-card-ai-link svg {
+  color: var(--tc-coral);
+}
+
+.nv-card-ai-link {
+  color: #c84b20 !important;
+  font-weight: 700 !important;
+}
+
 /* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
 @media (max-width: 860px) {
   .trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list,

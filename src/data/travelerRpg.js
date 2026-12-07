@@ -249,9 +249,94 @@ export function getUnlocksByLevel() {
   }));
 }
 
+// ── Travel Party Modes (Solo / Duo / Squad) ──────────────────────────────────
+export const PARTY_MODES = [
+  { id: "solo", th: "เดี่ยว", en: "Solo", defaultCount: 1, maxCount: 1 },
+  { id: "duo", th: "คู่", en: "Duo", defaultCount: 2, maxCount: 2 },
+  { id: "squad", th: "แก๊ง", en: "Squad", defaultCount: 3, maxCount: 4 },
+];
+
+const COMPANION_PRESETS = [
+  {
+    name: "คู่หู #2",
+    look: {
+      skin: "fair",
+      hair: "long",
+      hairColor: "brown",
+      expression: "cheerful",
+      outfit: "sweater",
+      pants: "beige",
+      shoes: "sneakers",
+      bag: "tote",
+      accessory: "glasses",
+      hat: "none",
+      aura: "sunset",
+    },
+  },
+  {
+    name: "เพื่อน #3",
+    look: {
+      skin: "tan",
+      hair: "curly",
+      hairColor: "ink",
+      expression: "cool",
+      outfit: "jacket",
+      pants: "denim",
+      shoes: "boots",
+      bag: "crossbody",
+      accessory: "camera",
+      hat: "cap",
+      aura: "mint",
+    },
+  },
+  {
+    name: "เพื่อน #4",
+    look: {
+      skin: "warm",
+      hair: "bob",
+      hairColor: "caramel",
+      expression: "smile",
+      outfit: "hoodie",
+      pants: "olive",
+      shoes: "loafers",
+      bag: "backpack",
+      accessory: "headphones",
+      hat: "beanie",
+      aura: "sky",
+    },
+  },
+];
+
+export function createDefaultCompanion(index = 0) {
+  const preset = COMPANION_PRESETS[index % COMPANION_PRESETS.length];
+  return {
+    id: `comp-${Date.now().toString(36)}-${index}`,
+    name: preset.name,
+    look: { ...DEFAULT_LOOK, ...preset.look },
+  };
+}
+
+function sanitizeCompanions(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((c) => c && typeof c === "object")
+    .slice(0, 3)
+    .map((c, idx) => ({
+      id: typeof c.id === "string" && c.id ? c.id : `comp-${idx + 2}`,
+      name: String(c.name || COMPANION_PRESETS[idx % COMPANION_PRESETS.length].name).trim().slice(0, 24),
+      look: {
+        ...DEFAULT_LOOK,
+        ...COMPANION_PRESETS[idx % COMPANION_PRESETS.length].look,
+        ...(c.look && typeof c.look === "object" ? c.look : {}),
+      },
+    }));
+}
+
 // ── RPG State Storage & Live Sync ────────────────────────────────────────────
 const DEFAULT_RPG_STATE = {
   classId: "planner",
+  partyMode: "solo",
+  companions: [],
   claimedQuests: [],
   checkInDates: [],
   updatedAt: "",
@@ -311,6 +396,7 @@ export function computeCheckInStreak(dates = []) {
 
 export function loadRpgState(user) {
   const validClassIds = new Set(TRAVELER_CLASSES.map((c) => c.id));
+  const validPartyModes = new Set(["solo", "duo", "squad"]);
   const cloudMeta =
     user?.user_metadata?.nuvyu_rpg && typeof user.user_metadata.nuvyu_rpg === "object"
       ? user.user_metadata.nuvyu_rpg
@@ -344,13 +430,21 @@ export function loadRpgState(user) {
 
   const cloudTs = String(cloudMeta?.updatedAt || "");
   const localTs = String(localMeta?.updatedAt || "");
-  const preferredClass =
-    localTs >= cloudTs
-      ? localMeta?.classId || cloudMeta?.classId
-      : cloudMeta?.classId || localMeta?.classId;
+  const newer = localTs >= cloudTs ? localMeta : cloudMeta;
+  const older = localTs >= cloudTs ? cloudMeta : localMeta;
+  const preferredClass = newer?.classId || older?.classId;
+  const preferredParty = newer?.partyMode || older?.partyMode;
+  const preferredCompanions =
+    Array.isArray(newer?.companions) && newer.companions.length > 0
+      ? newer.companions
+      : Array.isArray(older?.companions)
+        ? older.companions
+        : [];
 
   return {
     classId: validClassIds.has(preferredClass) ? preferredClass : DEFAULT_RPG_STATE.classId,
+    partyMode: validPartyModes.has(preferredParty) ? preferredParty : "solo",
+    companions: sanitizeCompanions(preferredCompanions),
     claimedQuests: mergedQuests,
     checkInDates: mergedDates,
     updatedAt: localTs >= cloudTs ? localTs : cloudTs,
@@ -358,8 +452,11 @@ export function loadRpgState(user) {
 }
 
 export async function saveRpgState({ user, supabase, nextState, updateLocalUserMeta }) {
+  const validPartyModes = new Set(["solo", "duo", "squad"]);
   const clean = {
     classId: TRAVELER_CLASSES.some((c) => c.id === nextState?.classId) ? nextState.classId : "planner",
+    partyMode: validPartyModes.has(nextState?.partyMode) ? nextState.partyMode : "solo",
+    companions: sanitizeCompanions(nextState?.companions),
     claimedQuests: Array.from(new Set(Array.isArray(nextState?.claimedQuests) ? nextState.claimedQuests : [])),
     checkInDates: Array.from(new Set(Array.isArray(nextState?.checkInDates) ? nextState.checkInDates : []))
       .sort()
@@ -396,13 +493,14 @@ export function buildQuests({
   sharedTripsCount,
   countriesCount,
   nickname,
+  partyMode = "solo",
   claimedIds = [],
 }) {
   const claimedSet = new Set(claimedIds);
   const defs = [
     {
       id: "quest_identity",
-      titleTh: "แนะนำตัวนักเดินทาง",
+      titleTh: "เปิดตัวนักเดินทาง",
       titleEn: "Set Traveler Identity",
       descTh: "ตั้งชื่อเล่นในพาสปอร์ตของคุณ",
       descEn: "Set your traveler nickname in your passport",
@@ -412,53 +510,53 @@ export function buildQuests({
     },
     {
       id: "quest_first_trip",
-      titleTh: "จุดเริ่มต้นของทริปแรก",
+      titleTh: "เปิดทริปแรกของฉัน",
       titleEn: "First Itinerary Ready",
-      descTh: "สร้างหรือมีแผนทริปอย่างน้อย 1 ทริป",
-      descEn: "Have at least 1 planned trip in your journal",
+      descTh: "สร้างแผนทริปแรกด้วยตัวเองหรือผู้ช่วย AI",
+      descEn: "Create your first trip manually or with AI",
       exp: 100,
       progress: Math.min(1, tripCount),
       target: 1,
     },
     {
+      id: "quest_crew_setup",
+      titleTh: "จัดทีมเที่ยวคู่ใจ",
+      titleEn: "Assemble Your Travel Crew",
+      descTh: "เลือกโหมดตัวละครแบบคู่/แก๊ง หรือแชร์ทริปให้เพื่อน",
+      descEn: "Switch to Duo/Squad crew mode or share a trip",
+      exp: 100,
+      progress: partyMode !== "solo" || sharedTripsCount >= 1 ? 1 : 0,
+      target: 1,
+    },
+    {
       id: "quest_checklist_5",
-      titleTh: "เตรียมตัวพร้อมบิน",
-      titleEn: "Prep Master (5 items)",
-      descTh: "จองหรือเช็กเตรียมตัวสำเร็จ 5 รายการขึ้นไป",
-      descEn: "Complete or book at least 5 checklist items",
+      titleTh: "เตรียมจองพร้อมออกเดินทาง",
+      titleEn: "Booking Ready (3 items)",
+      descTh: "จองหรือเช็กรายการเตรียมเดินทางครบ 3 รายการขึ้นไป",
+      descEn: "Complete or book at least 3 preparation items",
       exp: 120,
-      progress: Math.min(5, checklistDone),
-      target: 5,
-    },
-    {
-      id: "quest_stops_15",
-      titleTh: "นักวางหมุดมือโปร",
-      titleEn: "Route Architect (15 stops)",
-      descTh: "วางจุดแวะในแผนทริปรวม 15 จุดขึ้นไป",
-      descEn: "Plan 15+ total itinerary stops across trips",
-      exp: 150,
-      progress: Math.min(15, totalStops),
-      target: 15,
-    },
-    {
-      id: "quest_social_saved",
-      titleTh: "สายแชร์ & นักสะสม",
-      titleEn: "Social Explorer",
-      descTh: "บันทึกสถานที่ 3 แห่ง หรือแชร์ทริปให้เพื่อน 1 ทริป",
-      descEn: "Save 3 places or collaborate on 1 shared trip",
-      exp: 120,
-      progress: sharedTripsCount >= 1 ? 3 : Math.min(3, savedCount),
+      progress: Math.min(3, checklistDone),
       target: 3,
     },
     {
+      id: "quest_stops_15",
+      titleTh: "นักวางเส้นทางมือโปร",
+      titleEn: "Route Architect (10 stops)",
+      descTh: "วางจุดแวะในแผนทริปรวม 10 จุดขึ้นไป",
+      descEn: "Plan 10+ total itinerary stops across trips",
+      exp: 150,
+      progress: Math.min(10, totalStops),
+      target: 10,
+    },
+    {
       id: "quest_multi_country",
-      titleTh: "นักเดินทางข้ามโลก",
-      titleEn: "Multi-Country Voyager",
-      descTh: "มีแผนทริปครบ 2 ประเทศขึ้นไป",
-      descEn: "Plan trips across 2+ countries",
-      exp: 200,
-      progress: Math.min(2, countriesCount),
-      target: 2,
+      titleTh: "นักสะสมจุดหมาย & ตราประทับ",
+      titleEn: "Destination Collector",
+      descTh: "บันทึกจุดหมายที่ชอบ 3 แห่ง หรือมีแผนทริป 2 ประเทศขึ้นไป",
+      descEn: "Save 3 favorite destinations or plan trips in 2+ countries",
+      exp: 180,
+      progress: countriesCount >= 2 ? 3 : Math.min(3, savedCount),
+      target: 3,
     },
   ];
 
@@ -562,6 +660,7 @@ export function computeTravelerProgress({
     sharedTripsCount,
     countriesCount,
     nickname,
+    partyMode: rpgState?.partyMode || "solo",
     claimedIds: rpgState?.claimedQuests || [],
   });
 

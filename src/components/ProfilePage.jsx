@@ -36,8 +36,10 @@ import { getAppStorage } from "../data/safeStorage.js";
 import { signOutLocal, updateLocalUserMetadata } from "../data/accountAuth.js";
 import { getTripShareRecord, getUserTripRole } from "../data/tripSharing.js";
 import {
+  PARTY_MODES,
   TRAVELER_CLASSES,
   computeTravelerProgress,
+  createDefaultCompanion,
   getItemUnlockLevel,
   getTodayDateIso,
   getUnlocksByLevel,
@@ -401,6 +403,100 @@ export default function ProfilePage({
     });
   }
 
+  const activePartyMode = rpgState?.partyMode || "solo";
+  const savedCompanions = Array.isArray(rpgState?.companions) ? rpgState.companions : [];
+  const visibleCompanions = useMemo(() => {
+    if (activePartyMode === "solo") return [];
+    if (activePartyMode === "duo") {
+      return [savedCompanions[0] || createDefaultCompanion(0)];
+    }
+    const base = savedCompanions.length >= 2
+      ? savedCompanions.slice(0, 3)
+      : [
+          savedCompanions[0] || createDefaultCompanion(0),
+          savedCompanions[1] || createDefaultCompanion(1),
+        ];
+    return base;
+  }, [activePartyMode, savedCompanions]);
+
+  function handleChangePartyMode(nextMode) {
+    persistRpgUpdate(
+      (prev) => {
+        const currentComps = Array.isArray(prev.companions) ? [...prev.companions] : [];
+        if (nextMode === "duo" && currentComps.length < 1) {
+          currentComps.push(createDefaultCompanion(0));
+        } else if (nextMode === "squad") {
+          while (currentComps.length < 2) {
+            currentComps.push(createDefaultCompanion(currentComps.length));
+          }
+        }
+        return { ...prev, partyMode: nextMode, companions: currentComps.slice(0, 3) };
+      },
+      () =>
+        nextMode === "solo"
+          ? isThai ? "เปลี่ยนเป็นโหมดเดินทางคนเดียวแล้ว" : "Switched to Solo mode"
+          : nextMode === "duo"
+            ? isThai ? "เปลี่ยนเป็นโหมดคู่หู (2 คน) แล้ว" : "Switched to Duo mode (2 travelers)"
+            : isThai ? "เปลี่ยนเป็นโหมดแก๊งเพื่อนแล้ว! กด + เพิ่มสมาชิกได้สูงสุด 4 คน" : "Switched to Squad mode! Add up to 4 travelers"
+    );
+  }
+
+  function handleAddCompanion() {
+    persistRpgUpdate(
+      (prev) => {
+        const currentComps = Array.isArray(prev.companions) ? [...prev.companions] : [];
+        if (currentComps.length >= 3) return prev;
+        const nextComps = [...currentComps, createDefaultCompanion(currentComps.length)];
+        return {
+          ...prev,
+          partyMode: nextComps.length >= 2 ? "squad" : "duo",
+          companions: nextComps,
+        };
+      },
+      () => (isThai ? "เพิ่มเพื่อนร่วมทริปในทีมแล้ว!" : "Added a companion to your crew!")
+    );
+  }
+
+  function handleRemoveCompanion(index) {
+    persistRpgUpdate(
+      (prev) => {
+        const currentComps = Array.isArray(prev.companions) ? [...prev.companions] : [];
+        const nextComps = currentComps.filter((_, i) => i !== index);
+        const nextMode = nextComps.length === 0 ? "solo" : nextComps.length === 1 ? "duo" : "squad";
+        return { ...prev, partyMode: nextMode, companions: nextComps };
+      },
+      () => (isThai ? "อัปเดตจำนวนสมาชิกในทีมแล้ว" : "Updated crew size")
+    );
+  }
+
+  function handleRandomizeCompanion(index) {
+    persistRpgUpdate(
+      (prev) => {
+        const base =
+          prev.partyMode === "duo"
+            ? [prev.companions?.[0] || createDefaultCompanion(0)]
+            : prev.companions?.length >= 2
+              ? [...prev.companions]
+              : [
+                  prev.companions?.[0] || createDefaultCompanion(0),
+                  prev.companions?.[1] || createDefaultCompanion(1),
+                ];
+        const target = base[index] || createDefaultCompanion(index);
+        const nextLook = { ...target.look };
+        for (const key of Object.keys(travelerParts)) {
+          const allChoices = travelerParts[key] || [];
+          const unlocked = allChoices.filter((item) => Number(item[3] || 1) <= rpg.level);
+          const pool = unlocked.length > 0 ? unlocked : allChoices;
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick) nextLook[key] = pick[0];
+        }
+        base[index] = { ...target, look: nextLook };
+        return { ...prev, companions: base };
+      },
+      () => (isThai ? "สุ่มลุคเพื่อนร่วมทริปใหม่แล้ว!" : "Randomized companion look!")
+    );
+  }
+
   async function persistRpgUpdate(updater, feedbackBuilder) {
     if (rpgBusy) return;
     setRpgBusy(true);
@@ -697,37 +793,152 @@ export default function ProfilePage({
                 {isThai ? "ออกจากระบบ" : "Sign out"}
               </button>
             ) : (
-              <Link to={loginPath} id="profile-signin-link" className="nvp-btn-top-action">
-                <LogIn size={13} aria-hidden="true" />
-                {isThai ? "เข้าสู่ระบบ" : "Sign in"}
+              <Link
+                to={loginPath}
+                id="profile-signin-link"
+                className="nvp-btn-top-action"
+                style={{ background: "#f37549", color: "#fff", borderColor: "#f37549", fontWeight: 700 }}
+              >
+                <LogIn size={14} aria-hidden="true" />
+                {isThai ? "เข้าสู่ระบบ / สมัครสมาชิก" : "Sign in / Sign up"}
               </Link>
             )}
           </div>
         </div>
 
         <div className="nvp-passport-body">
-          {/* Clean Straight Character Stage Card */}
-          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"}`}>
+          {/* Travel Crew Character Stage Card (Solo / Duo / Squad) */}
+          <div className={`nvp-avatar-stage is-aura-${activeLook.aura || "warm"} nvp-crew-stage is-crew-${activePartyMode}`}>
             <span className="nvp-stage-lv" aria-label={`Level ${rpg.level}`}>
               Lv.{rpg.level}
             </span>
-            <TravelerArt look={activeLook} walking={heroWalking} />
-            <button
-              type="button"
-              id="profile-hero-walk-toggle"
-              className="nvp-walk-pill"
-              aria-pressed={heroWalking}
-              onClick={() => setHeroWalking((w) => !w)}
+            <div
+              className="nvp-crew-lineup"
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "center",
+                gap: visibleCompanions.length >= 2 ? 0 : 4,
+                width: "100%",
+                padding: "16px 4px 36px",
+              }}
             >
-              <Footprints size={12} aria-hidden="true" />
-              {heroWalking
-                ? isThai
-                  ? "หยุดเดิน"
-                  : "Stop"
-                : isThai
-                  ? "ลองเดิน"
-                  : "Walk"}
-            </button>
+              <div
+                style={{
+                  width: visibleCompanions.length === 0 ? 112 : visibleCompanions.length === 1 ? 82 : 62,
+                  flexShrink: 0,
+                  zIndex: 3,
+                }}
+                title={displayName}
+              >
+                <TravelerArt look={activeLook} walking={false} />
+              </div>
+              {visibleCompanions.map((comp, idx) => (
+                <button
+                  key={comp.id || idx}
+                  type="button"
+                  onClick={() => handleRandomizeCompanion(idx)}
+                  title={isThai ? "คลิกเพื่อสุ่มลุคเพื่อนคนนี้" : "Click to randomize this companion"}
+                  style={{
+                    width: visibleCompanions.length === 1 ? 78 : 58,
+                    marginLeft: visibleCompanions.length >= 2 ? -10 : -6,
+                    flexShrink: 0,
+                    background: "transparent",
+                    border: 0,
+                    padding: 0,
+                    cursor: "pointer",
+                    zIndex: 2 - idx,
+                  }}
+                >
+                  <TravelerArt look={comp.look} walking={false} />
+                </button>
+              ))}
+            </div>
+            <div
+              className="nvp-crew-bar"
+              role="group"
+              aria-label={isThai ? "โหมดทีมเดินทาง" : "Travel crew mode"}
+              style={{
+                position: "absolute",
+                bottom: 8,
+                left: 8,
+                right: 8,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+                background: "rgba(255,255,255,0.92)",
+                border: "1px solid #e2e4db",
+                borderRadius: 999,
+                padding: 3,
+              }}
+            >
+              {PARTY_MODES.map((pm) => {
+                const isActive = activePartyMode === pm.id;
+                return (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    id={`profile-party-${pm.id}`}
+                    aria-pressed={isActive}
+                    onClick={() => handleChangePartyMode(pm.id)}
+                    style={{
+                      flex: 1,
+                      border: 0,
+                      borderRadius: 999,
+                      padding: "4px 6px",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      background: isActive ? "#142b35" : "transparent",
+                      color: isActive ? "#fff" : "#51615c",
+                    }}
+                  >
+                    {isThai ? pm.th : pm.en}
+                  </button>
+                );
+              })}
+              {activePartyMode === "squad" && visibleCompanions.length < 3 && (
+                <button
+                  type="button"
+                  id="profile-party-add"
+                  onClick={handleAddCompanion}
+                  title={isThai ? "เพิ่มเพื่อนในแก๊ง (สูงสุด 4 คน)" : "Add crew member (max 4)"}
+                  style={{
+                    border: 0,
+                    borderRadius: 999,
+                    padding: "4px 7px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    background: "#fcf3df",
+                    color: "#c84b20",
+                  }}
+                >
+                  +
+                </button>
+              )}
+              {activePartyMode === "squad" && visibleCompanions.length >= 3 && (
+                <button
+                  type="button"
+                  id="profile-party-remove"
+                  onClick={() => handleRemoveCompanion(visibleCompanions.length - 1)}
+                  title={isThai ? "ลดจำนวนสมาชิก" : "Remove member"}
+                  style={{
+                    border: 0,
+                    borderRadius: 999,
+                    padding: "4px 7px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    background: "#f4f4ef",
+                    color: "#6a7974",
+                  }}
+                >
+                  −
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Traveler Identity Details */}
@@ -971,27 +1182,11 @@ export default function ProfilePage({
             {/* Live Preview Stage */}
             <div className={`nvp-studio-preview is-aura-${draftLook.aura || "warm"}`}>
               <span className="nvp-stage-lv">Lv.{rpg.level}</span>
-              <TravelerArt look={draftLook} walking={studioWalking} />
+              <TravelerArt look={draftLook} walking={false} />
               <div className="nvp-preview-class-line">
                 {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
               </div>
               <div className="nvp-preview-controls">
-                <button
-                  type="button"
-                  id="studio-walk-btn"
-                  className="nvp-preview-btn"
-                  aria-pressed={studioWalking}
-                  onClick={() => setStudioWalking((w) => !w)}
-                >
-                  <Footprints size={14} aria-hidden="true" />
-                  {studioWalking
-                    ? isThai
-                      ? "หยุดเดิน"
-                      : "Stop"
-                    : isThai
-                      ? "ลองเดิน"
-                      : "Walk"}
-                </button>
                 <button
                   type="button"
                   id="studio-randomize-btn"
@@ -1001,6 +1196,16 @@ export default function ProfilePage({
                   <Shuffle size={14} aria-hidden="true" />
                   {isThai ? "สุ่มลุค" : "Random"}
                 </button>
+                {visibleCompanions.length < 3 && (
+                  <button
+                    type="button"
+                    className="nvp-preview-btn"
+                    onClick={handleAddCompanion}
+                  >
+                    <Users size={14} aria-hidden="true" />
+                    {isThai ? "+ เพิ่มเพื่อน" : "+ Add friend"}
+                  </button>
+                )}
               </div>
             </div>
 
