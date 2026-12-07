@@ -119,6 +119,35 @@ function getLegacyStorageKey(userOrId) {
   return uid ? `nuvyu.rpg.${uid}` : "nuvyu.rpg.guest";
 }
 
+function getPhotoStorageKey(userOrId) {
+  const uid = typeof userOrId === "string" ? userOrId : userOrId?.id;
+  return uid ? `nuvyu.avatar.photo.${uid}` : "nuvyu.avatar.photo.guest";
+}
+
+export function loadLocalAvatarPhoto(userOrId) {
+  try {
+    const val = getAppStorage().getItem(getPhotoStorageKey(userOrId));
+    return typeof val === "string" && val.startsWith("data:image/") ? val : "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveLocalAvatarPhoto(userOrId, dataUrl) {
+  try {
+    const storage = getAppStorage();
+    const key = getPhotoStorageKey(userOrId);
+    if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+      storage.setItem(key, dataUrl);
+    } else {
+      storage.removeItem(key);
+    }
+  } catch {
+    // ignore quota errors
+  }
+  notifyRpgListeners();
+}
+
 const listeners = new Set();
 
 export function subscribeRpgState(listener) {

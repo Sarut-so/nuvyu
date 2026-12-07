@@ -134,7 +134,7 @@ function resizeAvatarFile(file) {
       const img = new Image();
       img.onerror = () => reject(new Error("decode-failed"));
       img.onload = () => {
-        const size = 256;
+        const size = 192;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
@@ -143,7 +143,7 @@ function resizeAvatarFile(file) {
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        resolve(canvas.toDataURL("image/jpeg", 0.84));
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
       };
       img.src = reader.result;
     };
@@ -248,14 +248,18 @@ export default function ProfilePage({
     else if (user?.user_metadata?.full_name) setDraftNickname(user.user_metadata.full_name);
   }, [nickname, user?.user_metadata?.full_name]);
 
+  const lookSignature = JSON.stringify(look || {});
   useEffect(() => {
-    setDraftLook((prev) => ({
-      ...DEFAULT_LOOK,
-      ...(defaultLook || {}),
-      ...prev,
-      ...(look || {}),
-    }));
-  }, [look, defaultLook]);
+    setDraftLook((prev) => {
+      const next = {
+        ...DEFAULT_LOOK,
+        ...(defaultLook || {}),
+        ...prev,
+        ...(look || {}),
+      };
+      return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+    });
+  }, [lookSignature]);
 
   useEffect(() => {
     setCrewState(loadRpgState(user));
@@ -369,9 +373,13 @@ export default function ProfilePage({
     setDraftLook(nextLook);
     setIsFlipped(false);
     if (typeof saveProfile === "function") {
-      saveProfile({
-        nickname: draftNickname.trim() || nickname || "",
-        look: nextLook,
+      Promise.resolve(
+        saveProfile({
+          nickname: draftNickname.trim() || nickname || "",
+          look: nextLook,
+        })
+      ).catch(() => {
+        // Local photo & state already preserved even if cloud sync fails
       });
     }
   }
