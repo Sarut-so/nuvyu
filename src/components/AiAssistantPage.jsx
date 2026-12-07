@@ -408,21 +408,30 @@ export default function AiAssistantPage({
             </p>
           </div>
 
-          {/* Inline Cream Traveler Companion Card */}
+          {/* Minimal Editorial Traveler Pill */}
           <div className="nvai-buddy-pill" id="ai-traveler-companion">
             <div className="nvai-buddy-left">
               {TravelerArt && (
                 <span className="nvai-buddy-avatar">
-                  <TravelerArt face look={look || undefined} />
+                  <TravelerArt
+                    face
+                    look={look || undefined}
+                    name={nickname || user?.user_metadata?.full_name || user?.email || ""}
+                    photoUrl={user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ""}
+                  />
                 </span>
               )}
               <div className="nvai-buddy-meta">
                 <div className="nvai-buddy-top">
-                  <strong>{nickname || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler")}</strong>
-                  <span className="nvai-buddy-lv">Lv.{rpg.level}</span>
+                  <strong>{nickname || user?.user_metadata?.full_name || (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler")}</strong>
+                  <span className="nvai-buddy-lv">
+                    {isThai ? `${rpg.tripCount} ทริป` : `${rpg.tripCount} trips`}
+                  </span>
                 </div>
                 <small>
-                  {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn} · {isThai ? rpg.activeClass.perkTh : rpg.activeClass.perkEn}
+                  {isThai
+                    ? `${rpg.totalDays} วันเดินทาง · ${rpg.countryCount} ประเทศ`
+                    : `${rpg.totalDays} travel days · ${rpg.countryCount} countries`}
                 </small>
               </div>
             </div>
@@ -433,12 +442,16 @@ export default function AiAssistantPage({
               className="nvai-buddy-btn"
               onClick={() => {
                 setMode("generate");
-                setPrompt(isThai ? rpg.activeClass.aiPromptTh : rpg.activeClass.aiPromptEn);
-                setPace(rpg.activeClass.defaultPace);
+                setPrompt(
+                  isThai
+                    ? "จัดทริปโตเกียว 5 วัน เน้นคาเฟ่บรรยากาศดี ย่านเดินชิล และจุดถ่ายรูปสวยๆ แบบไม่เร่งรีบ"
+                    : "Plan a 5-day Tokyo trip with boutique cafes, slow neighborhood walks, and scenic photo spots"
+                );
+                setPace("relaxed");
               }}
             >
               <Wand2 size={14} aria-hidden="true" />
-              <span>{isThai ? "ใช้พรีเซ็ตสายอาชีพ" : "Use class preset"}</span>
+              <span>{isThai ? "ลองพรีเซ็ตทริปแนะนำ" : "Try curated prompt"}</span>
             </button>
           </div>
         </div>

@@ -1,906 +1,313 @@
 import { getAppStorage } from "./safeStorage.js";
 
-// ── Unlockable Wardrobe & Gear Catalog ───────────────────────────────────────
-// Index layout: [value, thLabel, enLabel, unlockLevel]
+/**
+ * Minimal Editorial Avatar & Trip Crew data layer for Nuvyu.
+ * Replaces the legacy cartoon/RPG wardrobe system with clean monogram palettes,
+ * real profile photo support, and editorial trip member bubbles.
+ */
+
+export const AVATAR_PALETTES = [
+  {
+    id: "deep",
+    th: "เขียวเข้ม · ส้มอิฐ",
+    en: "Deep Teal · Terracotta",
+    bg: "linear-gradient(135deg, #1a2e35 0%, #2f4d57 100%)",
+    solid: "#1a2e35",
+    ring: "#e86f3a",
+    text: "#fffaf0",
+  },
+  {
+    id: "terracotta",
+    th: "ส้มอิฐ · เขียวเข้ม",
+    en: "Terracotta · Deep Teal",
+    bg: "linear-gradient(135deg, #e86f3a 0%, #c75625 100%)",
+    solid: "#e86f3a",
+    ring: "#1a2e35",
+    text: "#fffaf0",
+  },
+  {
+    id: "sage",
+    th: "เขียวใบไม้ · ทองทราย",
+    en: "Forest Sage · Warm Gold",
+    bg: "linear-gradient(135deg, #4b6656 0%, #354d40 100%)",
+    solid: "#4b6656",
+    ring: "#d9a566",
+    text: "#fffaf0",
+  },
+  {
+    id: "sand",
+    th: "ทรายอุ่น · เขียวเข้ม",
+    en: "Warm Sand · Deep Teal",
+    bg: "linear-gradient(135deg, #c28e54 0%, #996a37 100%)",
+    solid: "#b8844c",
+    ring: "#1a2e35",
+    text: "#fffaf0",
+  },
+  {
+    id: "slate",
+    th: "เทานอร์ดิก · แชมเปญ",
+    en: "Nordic Slate · Champagne",
+    bg: "linear-gradient(135deg, #3b4d5c 0%, #24313c 100%)",
+    solid: "#3b4d5c",
+    ring: "#e6be8a",
+    text: "#fffaf0",
+  },
+  {
+    id: "plum",
+    th: "พลัมหม่น · ส้มอิฐ",
+    en: "Editorial Plum · Terracotta",
+    bg: "linear-gradient(135deg, #5e3d4c 0%, #402733 100%)",
+    solid: "#5e3d4c",
+    ring: "#e86f3a",
+    text: "#fffaf0",
+  },
+];
+
+export const PALETTE_MAP = Object.fromEntries(AVATAR_PALETTES.map((p) => [p.id, p]));
+
+export function getPaletteById(id) {
+  return PALETTE_MAP[id] || AVATAR_PALETTES[0];
+}
+
+export const DEFAULT_LOOK = {
+  avatarPalette: "deep",
+  photoDataUrl: "",
+  monogram: "",
+};
+
+// Kept for backward compatibility with nuvyuCore props
 export const TRAVELER_PARTS = {
-  head: [
-    ["wave", "ผมลอนธรรมชาติ", "Wavy Hair", 1],
-    ["bob-glasses", "ผมบ๊อบ + แว่นกลม", "Bob & Glasses", 1],
-    ["cap", "หมวกแก๊ปสายลุย", "Travel Cap", 1],
-    ["bucket", "หมวกบักเก็ต", "Bucket Hat", 1],
-    ["beanie", "ไหมพรม + แว่น", "Beanie & Glasses", 1],
-    ["hijab", "ผ้าคลุมฮิญาบ", "Hijab", 1],
-    ["spiky", "ผมตั้งเท่ๆ", "Spiky Hair", 1],
-    ["bun", "มวยผม + ต่างหู", "Top Bun", 1],
-  ],
-  body: [
-    ["base-light", "ผิวสว่าง · ยีนส์เข้ม", "Light · Navy Pants", 1],
-    ["base-medium", "ผิวกลาง · คาร์โก้กากี", "Medium · Khaki Cargo", 1],
-    ["base-deep", "ผิวเข้ม · สแลตเข้ม", "Deep · Slate Pants", 1],
-  ],
-  outfit: [
-    ["coat", "โค้ทยาวส้มอิฐ + ผ้าพันคอ", "Trench Coat", 1],
-    ["parka", "แจ็กเก็ตพาร์กาเขียวเข้ม", "Forest Parka", 1],
-    ["hoodie", "ฮู้ดดี้ทูโทน", "Two-Tone Hoodie", 1],
-    ["cardigan", "คาร์ดิแกนอุ่นๆ", "Knit Cardigan", 1],
-    ["safari", "เสื้อกั๊กแคมป์ปิ้ง", "Camp Vest", 1],
-  ],
-  gear: [
-    ["backpack", "เป้สะพายหลัง", "Hiking Backpack", 1],
-    ["crossbody", "กระเป๋าสะพายข้าง", "Messenger Bag", 1],
-    ["suitcase", "กระเป๋าล้อลาก", "Rolling Suitcase", 1],
-    ["none", "ไม่สะพายกระเป๋า", "No Gear", 1],
-  ],
-  handheld: [
-    ["camera", "กล้องฟิล์มคล้องคอ", "Film Camera", 1],
-    ["coffee", "แก้วกาแฟร้อน", "Hot Coffee", 1],
-    ["map", "แผนที่ท่องเที่ยว", "Travel Map", 1],
-    ["passport", "พาสปอร์ต", "Passport", 1],
-    ["book", "สมุดไกด์บุ๊ก", "Guidebook", 1],
-    ["ticket", "ตั๋วเครื่องบิน", "Boarding Pass", 1],
-    ["corgi", "น้องคอร์กี้", "Corgi Pup", 1],
-    ["none", "มือเปล่า", "None", 1],
-  ],
+  avatarPalette: AVATAR_PALETTES.map((p) => p.id),
 };
 
 export const TRAVELER_LABELS = {
-  head: ["ทรงผมและหมวก (z-40)", "Head & Hat"],
-  body: ["โทนผิว & กางเกง (z-20)", "Body & Skin"],
-  outfit: ["เครื่องแต่งกาย (z-30)", "Outfit"],
-  gear: ["กระเป๋า & อุปกรณ์หลัง (z-10)", "Back Gear"],
-  handheld: ["ไอเทมในมือ & สัตว์เลี้ยง (z-50)", "Foreground Item"],
+  avatarPalette: { th: "โทนสีอวาตาร์", en: "Avatar Palette" },
 };
 
-export const DEFAULT_LOOK = {
-  gear: "backpack",
-  body: "base-light",
-  outfit: "coat",
-  head: "wave",
-  handheld: "camera",
-};
-
-export function getItemUnlockLevel(partKey, value) {
-  const list = TRAVELER_PARTS[partKey] || [];
-  const hit = list.find((item) => item[0] === value);
-  return hit ? Number(hit[3] || 1) : 1;
-}
-
-export function isLookItemUnlocked(partKey, value, level = 1) {
-  return level >= getItemUnlockLevel(partKey, value);
-}
-
-export function sanitizeLookForLevel(look = {}, level = 1) {
-  const next = { ...DEFAULT_LOOK };
-  for (const partKey of Object.keys(TRAVELER_PARTS)) {
-    const val = look?.[partKey];
-    const valid = (TRAVELER_PARTS[partKey] || []).some((x) => x[0] === val);
-    if (valid && isLookItemUnlocked(partKey, val, level)) {
-      next[partKey] = val;
-    }
-  }
-  return next;
-}
-
-// ── 4 Traveler RPG Classes (Real In-App Perks) ───────────────────────────────
-export const TRAVELER_CLASSES = [
-  {
-    id: "planner",
-    icon: "🧭",
-    nameTh: "กัปตันสายเป๊ะ",
-    nameEn: "Master Planner",
-    taglineTh: "จัดการเวลา รูทรถไฟ และเช็กลิสต์ไม่มีพลาด",
-    taglineEn: "Laser-sharp transit timing & booking checklists",
-    perkTh: "+15% EXP จากรายการเตรียมตัว/เช็กลิสต์ + พรีเซ็ต AI เน้นจัดเส้นทางและ Pass คุ้มสุด",
-    perkEn: "+15% EXP from checklists & prep + AI preset optimized for transit passes",
-    defaultPace: "balanced",
-    boostStat: "planning",
-    bonusStats: { planning: 22, foodie: 5, explorer: 10, budget: 15 },
-    aiPromptTh:
-      "ช่วยจัดทริปญี่ปุ่น 5 วัน เดินทางด้วยรถไฟเป็นหลัก เน้นจัดลำดับโซนไม่ย้อนไปมา พร้อมแนะนำ Pass รถไฟที่คุ้มที่สุดและรายการจองล่วงหน้าที่ต้องไม่พลาด",
-    aiPromptEn:
-      "Plan a 5-day structured trip organized cleanly by neighborhood with smart transit passes and essential advance bookings.",
-  },
-  {
-    id: "foodie",
-    icon: "🍜",
-    nameTh: "สายกินตัวจริง",
-    nameEn: "Gourmet Hunter",
-    taglineTh: "ตะลุยตลาดเช้า คาเฟ่ลับ และมื้อเด็ดประจำเมือง",
-    taglineEn: "Food markets, hidden cafes & iconic local eats",
-    perkTh: "+15% EXP จากการวางจุดแวะร้านอาหาร/คาเฟ่ + พรีเซ็ต AI เน้นตลาดของกินและร้านเด็ด",
-    perkEn: "+15% EXP from food & cafe stops + AI preset for food markets & top eats",
-    defaultPace: "balanced",
-    boostStat: "foodie",
-    bonusStats: { planning: 8, foodie: 26, explorer: 10, budget: 8 },
-    aiPromptTh:
-      "จัดทริปสายกิน 4 วัน เน้นตลาดปลา มัทฉะ คาเฟ่ดัง และร้านอาหารท้องถิ่นตัวท็อปตามเส้นทางรถไฟ เผื่อเวลาต่อคิวและกินของอร่อยครบทุกมื้อ",
-    aiPromptEn:
-      "Plan a 4-day culinary-first itinerary featuring local food markets, specialty coffee/matcha, and must-try neighborhood restaurants.",
-  },
-  {
-    id: "photo",
-    icon: "📸",
-    nameTh: "นักล่ามุมถ่ายรูป",
-    nameEn: "Lens Explorer",
-    taglineTh: "เก็บแสงเช้า–เย็น จุดชมวิว และปักหมุดพิกัดเป๊ะ",
-    taglineEn: "Golden-hour viewpoints, alleys & map pins",
-    perkTh: "+15% EXP จากการปักหมุดพิกัดแผนที่ + พรีเซ็ต AI เน้นจุดชมวิวและแสงเย็น",
-    perkEn: "+15% EXP from mapped pins + AI preset for scenic viewpoints & golden hour",
-    defaultPace: "balanced",
-    boostStat: "explorer",
-    bonusStats: { planning: 10, foodie: 8, explorer: 26, budget: 8 },
-    aiPromptTh:
-      "จัดทริปถ่ายรูป 5 วัน เน้นจุดชมวิวแสงเช้า มุมเมืองเก่า และจุดชมวิวกลางคืนยอดนิยม พร้อมลำดับเวลาตามแสงสวยและพิกัดปักหมุด",
-    aiPromptEn:
-      "Plan a 5-day photography itinerary timed around golden-hour spots, historic streets, and scenic night viewpoints.",
-  },
-  {
-    id: "chill",
-    icon: "🌿",
-    nameTh: "สายชิลสโลว์ไลฟ์",
-    nameEn: "Slow Wanderer",
-    taglineTh: "ไม่รีบ ไม่เร่ง เดินชมย่านน่ารัก พักผ่อนสบาย",
-    taglineEn: "Unhurried neighborhoods, parks & cozy pacing",
-    perkTh: "+15% EXP จากสถานที่ที่บันทึกไว้ + พรีเซ็ต AI เน้นเดินสบายไม่เร่งรีบ",
-    perkEn: "+15% EXP from saved places + AI preset with relaxed, unhurried pacing",
-    defaultPace: "relaxed",
-    boostStat: "budget",
-    bonusStats: { planning: 10, foodie: 12, explorer: 14, budget: 16 },
-    aiPromptTh:
-      "จัดทริปสโลว์ไลฟ์ 4 วัน แบบชิลล์ๆ วันละ 2–3 จุดไม่แน่นเกินไป เน้นสวนสวย เดินเล่นย่านคาเฟ่ แช่ออนเซ็น และพักผ่อนคุ้มงบ",
-    aiPromptEn:
-      "Plan a relaxed 4-day slow-travel itinerary with 2–3 unhurried stops per day, parks, cozy cafes, and restorative breaks.",
-  },
-];
-
-export function getTravelerClass(classId) {
-  return TRAVELER_CLASSES.find((c) => c.id === classId) || TRAVELER_CLASSES[0];
-}
-
-// ── Leveling Curve & Rank Titles ─────────────────────────────────────────────
-export const LEVEL_THRESHOLDS = [0, 150, 350, 600, 900, 1300, 1800, 2400, 3100, 3900];
-
-export const LEVEL_RANKS = [
-  { level: 1, th: "นักเดินทางฝึกหัด", en: "Rookie Traveler" },
-  { level: 2, th: "ผู้บุกเบิกแผนที่", en: "Route Pioneer" },
-  { level: 3, th: "นักจัดแผนตัวยง", en: "Trail Strategist" },
-  { level: 4, th: "สายลุยข้ามเขต", en: "District Explorer" },
-  { level: 5, th: "กัปตันทริป", en: "Trip Captain" },
-  { level: 6, th: "นักสะสมแสตมป์", en: "Passport Collector" },
-  { level: 7, th: "เซียนวางแผนต่างแดน", en: "Overseas Pathfinder" },
-  { level: 8, th: "จอมยุทธ์แห่งการเดินทาง", en: "Voyager Master" },
-  { level: 9, th: "ทูตแห่งการผจญภัย", en: "Horizon Envoy" },
-  { level: 10, th: "ตำนานนักเดินทางโลก", en: "World Legend" },
-];
-
-export function getExpForLevel(level) {
-  const lv = Math.max(1, Math.floor(level));
-  if (lv <= LEVEL_THRESHOLDS.length) {
-    return LEVEL_THRESHOLDS[lv - 1];
-  }
-  const extraLevels = lv - LEVEL_THRESHOLDS.length;
-  return LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length - 1] + extraLevels * 900;
-}
-
-export function getLevelFromExp(totalExp) {
-  const exp = Math.max(0, Math.floor(Number(totalExp) || 0));
-  let level = 1;
-  while (exp >= getExpForLevel(level + 1)) {
-    level += 1;
-  }
-  const currentLevelExp = getExpForLevel(level);
-  const nextLevelExp = getExpForLevel(level + 1);
-  const span = Math.max(1, nextLevelExp - currentLevelExp);
-  const progressPct = Math.min(100, Math.max(0, Math.round(((exp - currentLevelExp) / span) * 100)));
-  const expToNext = Math.max(0, nextLevelExp - exp);
-  const rankMeta = LEVEL_RANKS[Math.min(level - 1, LEVEL_RANKS.length - 1)];
-
-  return {
-    level,
-    rankTh: rankMeta.th,
-    rankEn: rankMeta.en,
-    currentLevelExp,
-    nextLevelExp,
-    progressPct,
-    expToNext,
-  };
-}
-
-export function getUnlocksByLevel() {
-  const map = new Map();
-  for (let lv = 1; lv <= 10; lv += 1) {
-    map.set(lv, []);
-  }
-  for (const [partKey, items] of Object.entries(TRAVELER_PARTS)) {
-    const labelPair = TRAVELER_LABELS[partKey] || [partKey, partKey];
-    for (const [val, thLabel, enLabel, unlockLv = 1] of items) {
-      if (unlockLv <= 1) continue;
-      if (!map.has(unlockLv)) map.set(unlockLv, []);
-      map.get(unlockLv).push({
-        partKey,
-        value: val,
-        categoryTh: labelPair[0],
-        categoryEn: labelPair[1],
-        thLabel,
-        enLabel,
-      });
-    }
-  }
-  return LEVEL_RANKS.map((rank) => ({
-    ...rank,
-    expRequired: getExpForLevel(rank.level),
-    items: map.get(rank.level) || [],
-  }));
-}
-
-// ── Travel Party Modes (Solo / Duo / Squad) ──────────────────────────────────
 export const PARTY_MODES = [
-  { id: "solo", th: "เดี่ยว", en: "Solo", defaultCount: 1, maxCount: 1 },
-  { id: "duo", th: "คู่", en: "Duo", defaultCount: 2, maxCount: 2 },
-  { id: "squad", th: "แก๊ง", en: "Squad", defaultCount: 3, maxCount: 4 },
+  { id: "solo", th: "เดี่ยว", en: "Solo", targetCount: 1 },
+  { id: "duo", th: "คู่", en: "Duo", targetCount: 2 },
+  { id: "group", th: "แก๊ง", en: "Group", targetCount: 3 },
 ];
 
-const COMPANION_PRESETS = [
-  {
-    name: "คู่หู #2",
-    look: {
-      gear: "crossbody",
-      body: "base-light",
-      outfit: "parka",
-      head: "bucket",
-      handheld: "coffee",
-    },
-  },
-  {
-    name: "เพื่อน #3",
-    look: {
-      gear: "backpack",
-      body: "base-medium",
-      outfit: "safari",
-      head: "cap",
-      handheld: "map",
-    },
-  },
-  {
-    name: "เพื่อน #4",
-    look: {
-      gear: "suitcase",
-      body: "base-light",
-      outfit: "cardigan",
-      head: "bob-glasses",
-      handheld: "passport",
-    },
-  },
+export const TRAVELER_CLASSES = [
+  { id: "explorer", th: "Explorer", en: "Explorer" },
+  { id: "photographer", th: "Photography", en: "Photography" },
+  { id: "foodie", th: "Cafes & Food", en: "Cafes & Food" },
+  { id: "slow", th: "Slow Travel", en: "Slow Travel" },
 ];
 
-export function createDefaultCompanion(index = 0) {
-  const preset = COMPANION_PRESETS[index % COMPANION_PRESETS.length];
+const COMPANION_PALETTE_CYCLE = ["terracotta", "sage", "sand", "slate", "plum", "deep"];
+
+export function getInitialFromName(name, fallback = "N") {
+  const clean = String(name || "").trim();
+  if (!clean) return fallback;
+  // Strip leading emoji or punctuation if any, grab first grapheme/letter
+  const match = clean.match(/[\p{L}\p{N}]/u);
+  if (match) return match[0].toUpperCase();
+  return clean.charAt(0).toUpperCase() || fallback;
+}
+
+export function createDefaultCompanion(index = 0, locale = "th") {
+  const paletteId = COMPANION_PALETTE_CYCLE[index % COMPANION_PALETTE_CYCLE.length];
+  const isThai = locale === "th";
+  const defaultNamesTh = ["พราว", "มิน", "กานต์", "บีม", "นนท์"];
+  const defaultNamesEn = ["Praw", "Min", "Karn", "Beam", "Non"];
+  const name = isThai
+    ? defaultNamesTh[index % defaultNamesTh.length]
+    : defaultNamesEn[index % defaultNamesEn.length];
+
   return {
-    id: `comp-${Date.now().toString(36)}-${index}`,
-    name: preset.name,
-    look: { ...DEFAULT_LOOK, ...preset.look },
+    id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    look: {
+      avatarPalette: paletteId,
+      photoDataUrl: "",
+      monogram: "",
+    },
   };
-}
-
-function sanitizeCompanions(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((c) => c && typeof c === "object")
-    .slice(0, 3)
-    .map((c, idx) => {
-      const fallback = { ...DEFAULT_LOOK, ...COMPANION_PRESETS[idx % COMPANION_PRESETS.length].look };
-      const cleanLook = { ...fallback };
-      if (c.look && typeof c.look === "object") {
-        for (const partKey of Object.keys(TRAVELER_PARTS)) {
-          const val = c.look[partKey];
-          if ((TRAVELER_PARTS[partKey] || []).some((x) => x[0] === val)) {
-            cleanLook[partKey] = val;
-          }
-        }
-      }
-      return {
-        id: typeof c.id === "string" && c.id ? c.id : `comp-${idx + 2}`,
-        name: String(c.name || COMPANION_PRESETS[idx % COMPANION_PRESETS.length].name).trim().slice(0, 24),
-        look: cleanLook,
-      };
-    });
-}
-
-// ── RPG State Storage & Live Sync ────────────────────────────────────────────
-const DEFAULT_RPG_STATE = {
-  classId: "planner",
-  partyMode: "solo",
-  companions: [],
-  claimedQuests: [],
-  checkInDates: [],
-  updatedAt: "",
-};
-
-const rpgListeners = new Set();
-
-export function subscribeRpgState(listener) {
-  rpgListeners.add(listener);
-  return () => rpgListeners.delete(listener);
-}
-
-function notifyRpgChange() {
-  rpgListeners.forEach((fn) => {
-    try {
-      fn();
-    } catch {}
-  });
-}
-
-function getRpgStorageKey(userId) {
-  return `nuvyu.rpg.${userId || "guest"}`;
-}
-
-function normalizeDateIso(d = new Date()) {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 export function getTodayDateIso() {
-  return normalizeDateIso(new Date());
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-export function computeCheckInStreak(dates = []) {
-  if (!Array.isArray(dates) || dates.length === 0) return 0;
-  const set = new Set(dates.filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)));
-  if (set.size === 0) return 0;
+function getStorageKey(userOrId) {
+  const uid = typeof userOrId === "string" ? userOrId : userOrId?.id;
+  return uid ? `nuvyu.editorial.profile.${uid}` : "nuvyu.editorial.profile.guest";
+}
 
-  const cursor = new Date();
-  const todayStr = normalizeDateIso(cursor);
-  if (!set.has(todayStr)) {
-    cursor.setDate(cursor.getDate() - 1);
-    if (!set.has(normalizeDateIso(cursor))) {
-      return 0;
+function getLegacyStorageKey(userOrId) {
+  const uid = typeof userOrId === "string" ? userOrId : userOrId?.id;
+  return uid ? `nuvyu.rpg.${uid}` : "nuvyu.rpg.guest";
+}
+
+const listeners = new Set();
+
+export function subscribeRpgState(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function notifyRpgListeners() {
+  for (const fn of listeners) {
+    try {
+      fn();
+    } catch {
+      // ignore listener errors
     }
   }
-
-  let streak = 0;
-  while (set.has(normalizeDateIso(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
 }
 
-export function loadRpgState(user) {
-  const validClassIds = new Set(TRAVELER_CLASSES.map((c) => c.id));
-  const validPartyModes = new Set(["solo", "duo", "squad"]);
-  const cloudMeta =
-    user?.user_metadata?.nuvyu_rpg && typeof user.user_metadata.nuvyu_rpg === "object"
-      ? user.user_metadata.nuvyu_rpg
-      : null;
-
-  let localMeta = null;
+export function loadRpgState(userOrId) {
   try {
-    const raw = getAppStorage().getItem(getRpgStorageKey(user?.id));
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") localMeta = parsed;
+    const storage = getAppStorage();
+    const raw = storage.getItem(getStorageKey(userOrId)) || storage.getItem(getLegacyStorageKey(userOrId));
+    if (!raw) {
+      return {
+        partyMode: "solo",
+        companions: [],
+      };
     }
-  } catch {}
+    const parsed = JSON.parse(raw);
+    const companions = Array.isArray(parsed.companions)
+      ? parsed.companions.slice(0, 6).map((c, idx) => ({
+          id: c?.id || `comp-${idx}`,
+          name: typeof c?.name === "string" && c.name.trim() ? c.name.trim().slice(0, 40) : `เพื่อน #${idx + 2}`,
+          look: {
+            avatarPalette: PALETTE_MAP[c?.look?.avatarPalette]
+              ? c.look.avatarPalette
+              : COMPANION_PALETTE_CYCLE[idx % COMPANION_PALETTE_CYCLE.length],
+            photoDataUrl: typeof c?.look?.photoDataUrl === "string" ? c.look.photoDataUrl : "",
+            monogram: typeof c?.look?.monogram === "string" ? c.look.monogram.slice(0, 2) : "",
+          },
+        }))
+      : [];
 
-  const mergedQuests = Array.from(
-    new Set([
-      ...(Array.isArray(cloudMeta?.claimedQuests) ? cloudMeta.claimedQuests : []),
-      ...(Array.isArray(localMeta?.claimedQuests) ? localMeta.claimedQuests : []),
-    ])
-  ).filter((q) => typeof q === "string");
+    const partyMode = ["solo", "duo", "group"].includes(parsed.partyMode)
+      ? parsed.partyMode
+      : companions.length >= 2
+        ? "group"
+        : companions.length === 1
+          ? "duo"
+          : "solo";
 
-  const mergedDates = Array.from(
-    new Set([
-      ...(Array.isArray(cloudMeta?.checkInDates) ? cloudMeta.checkInDates : []),
-      ...(Array.isArray(localMeta?.checkInDates) ? localMeta.checkInDates : []),
-    ])
-  )
-    .filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))
-    .sort()
-    .slice(-120);
-
-  const cloudTs = String(cloudMeta?.updatedAt || "");
-  const localTs = String(localMeta?.updatedAt || "");
-  const newer = localTs >= cloudTs ? localMeta : cloudMeta;
-  const older = localTs >= cloudTs ? cloudMeta : localMeta;
-  const preferredClass = newer?.classId || older?.classId;
-  const preferredParty = newer?.partyMode || older?.partyMode;
-  const preferredCompanions =
-    Array.isArray(newer?.companions) && newer.companions.length > 0
-      ? newer.companions
-      : Array.isArray(older?.companions)
-        ? older.companions
-        : [];
-
-  return {
-    classId: validClassIds.has(preferredClass) ? preferredClass : DEFAULT_RPG_STATE.classId,
-    partyMode: validPartyModes.has(preferredParty) ? preferredParty : "solo",
-    companions: sanitizeCompanions(preferredCompanions),
-    claimedQuests: mergedQuests,
-    checkInDates: mergedDates,
-    updatedAt: localTs >= cloudTs ? localTs : cloudTs,
-  };
-}
-
-export async function saveRpgState({ user, supabase, nextState, updateLocalUserMeta }) {
-  const validPartyModes = new Set(["solo", "duo", "squad"]);
-  const clean = {
-    classId: TRAVELER_CLASSES.some((c) => c.id === nextState?.classId) ? nextState.classId : "planner",
-    partyMode: validPartyModes.has(nextState?.partyMode) ? nextState.partyMode : "solo",
-    companions: sanitizeCompanions(nextState?.companions),
-    claimedQuests: Array.from(new Set(Array.isArray(nextState?.claimedQuests) ? nextState.claimedQuests : [])),
-    checkInDates: Array.from(new Set(Array.isArray(nextState?.checkInDates) ? nextState.checkInDates : []))
-      .sort()
-      .slice(-120),
-    updatedAt: new Date().toISOString(),
-  };
-
-  try {
-    getAppStorage().setItem(getRpgStorageKey(user?.id), JSON.stringify(clean));
-  } catch {}
-  notifyRpgChange();
-
-  if (user?.isLocalAuth && typeof updateLocalUserMeta === "function") {
-    try {
-      updateLocalUserMeta({ nuvyu_rpg: clean });
-    } catch {}
-  } else if (supabase && user && !user.isLocalAuth) {
-    try {
-      await supabase.auth.updateUser({ data: { nuvyu_rpg: clean } });
-    } catch {}
-  }
-
-  return clean;
-}
-
-// ── Live Activity Metrics, Quests & Total EXP Calculator ────────────────────
-const FOOD_STOP_REGEX = /ramen|sushi|cafe|coffee|market|eat|food|dinner|lunch|izakaya|wagyu|matcha|bakery|ราเม็ง|ซูชิ|คาเฟ่|กาแฟ|ตลาด|อาหาร|กิน|ปิ้งย่าง|มัทฉะ|ร้าน|ขนม/i;
-
-export function buildQuests({
-  tripCount,
-  checklistDone,
-  totalStops,
-  savedCount,
-  sharedTripsCount,
-  countriesCount,
-  nickname,
-  partyMode = "solo",
-  claimedIds = [],
-}) {
-  const claimedSet = new Set(claimedIds);
-  const defs = [
-    {
-      id: "quest_identity",
-      titleTh: "เปิดตัวนักเดินทาง",
-      titleEn: "Set Traveler Identity",
-      descTh: "ตั้งชื่อเล่นในพาสปอร์ตของคุณ",
-      descEn: "Set your traveler nickname in your passport",
-      exp: 80,
-      progress: nickname?.trim() ? 1 : 0,
-      target: 1,
-    },
-    {
-      id: "quest_first_trip",
-      titleTh: "เปิดทริปแรกของฉัน",
-      titleEn: "First Itinerary Ready",
-      descTh: "สร้างแผนทริปแรกด้วยตัวเองหรือผู้ช่วย AI",
-      descEn: "Create your first trip manually or with AI",
-      exp: 100,
-      progress: Math.min(1, tripCount),
-      target: 1,
-    },
-    {
-      id: "quest_crew_setup",
-      titleTh: "จัดทีมเที่ยวคู่ใจ",
-      titleEn: "Assemble Your Travel Crew",
-      descTh: "เลือกโหมดตัวละครแบบคู่/แก๊ง หรือแชร์ทริปให้เพื่อน",
-      descEn: "Switch to Duo/Squad crew mode or share a trip",
-      exp: 100,
-      progress: partyMode !== "solo" || sharedTripsCount >= 1 ? 1 : 0,
-      target: 1,
-    },
-    {
-      id: "quest_checklist_5",
-      titleTh: "เตรียมจองพร้อมออกเดินทาง",
-      titleEn: "Booking Ready (3 items)",
-      descTh: "จองหรือเช็กรายการเตรียมเดินทางครบ 3 รายการขึ้นไป",
-      descEn: "Complete or book at least 3 preparation items",
-      exp: 120,
-      progress: Math.min(3, checklistDone),
-      target: 3,
-    },
-    {
-      id: "quest_stops_15",
-      titleTh: "นักวางเส้นทางมือโปร",
-      titleEn: "Route Architect (10 stops)",
-      descTh: "วางจุดแวะในแผนทริปรวม 10 จุดขึ้นไป",
-      descEn: "Plan 10+ total itinerary stops across trips",
-      exp: 150,
-      progress: Math.min(10, totalStops),
-      target: 10,
-    },
-    {
-      id: "quest_multi_country",
-      titleTh: "นักสะสมจุดหมาย & ตราประทับ",
-      titleEn: "Destination Collector",
-      descTh: "บันทึกจุดหมายที่ชอบ 3 แห่ง หรือมีแผนทริป 2 ประเทศขึ้นไป",
-      descEn: "Save 3 favorite destinations or plan trips in 2+ countries",
-      exp: 180,
-      progress: countriesCount >= 2 ? 3 : Math.min(3, savedCount),
-      target: 3,
-    },
-  ];
-
-  return defs.map((q) => {
-    const completed = q.progress >= q.target;
-    const claimed = claimedSet.has(q.id);
     return {
-      ...q,
-      completed,
-      claimed,
-      claimable: completed && !claimed,
+      partyMode,
+      companions,
     };
-  });
+  } catch {
+    return {
+      partyMode: "solo",
+      companions: [],
+    };
+  }
 }
 
-export function computeTravelerProgress({
-  trips = [],
-  savedCount = 0,
-  nickname = "",
-  sharedTripsCount = 0,
-  rpgState = DEFAULT_RPG_STATE,
-}) {
-  const safeTrips = Array.isArray(trips) ? trips : [];
-  const activeClass = getTravelerClass(rpgState?.classId);
-
-  let totalDays = 0;
-  let totalStops = 0;
-  let checklistTotal = 0;
-  let checklistDone = 0;
-  let pinnedStops = 0;
-  let foodStops = 0;
-  let completedTrips = 0;
-  let budgetCount = 0;
-  const countries = new Set();
-
-  for (const trip of safeTrips) {
-    if (!trip) continue;
-    if (trip.country) countries.add(String(trip.country).trim().toLowerCase());
-    if (trip.status === "completed") completedTrips += 1;
-    if (Number(trip.budget) > 0) budgetCount += 1;
-
-    const dayBuckets = Array.isArray(trip.days) ? trip.days : Object.values(trip.days || {});
-    const dayLen = Number(trip.duration) > 0 ? Number(trip.duration) : dayBuckets.length;
-    totalDays += dayLen;
-
-    for (const bucket of dayBuckets) {
-      const items = Array.isArray(bucket)
-        ? bucket
-        : Array.isArray(bucket?.items)
-          ? bucket.items
-          : [];
-      totalStops += items.length;
-      for (const stop of items) {
-        if (!stop) continue;
-        if (stop.pin && Number.isFinite(stop.pin.lat) && Number.isFinite(stop.pin.lng)) {
-          pinnedStops += 1;
-        }
-        const hay = `${stop.name || ""} ${stop.notes || ""}`;
-        if (FOOD_STOP_REGEX.test(hay)) {
-          foodStops += 1;
-        }
-      }
-    }
-
-    const cl = Array.isArray(trip.checklist) ? trip.checklist : [];
-    checklistTotal += cl.length;
-    checklistDone += cl.filter(
-      (item) => item?.status === "booked" || item?.status === "completed" || item?.done === true
-    ).length;
+export function saveRpgState(userOrId, nextState) {
+  try {
+    const storage = getAppStorage();
+    storage.setItem(getStorageKey(userOrId), JSON.stringify(nextState));
+  } catch {
+    // ignore storage quota error
   }
-
-  const tripCount = safeTrips.length;
-  const countriesCount = countries.size;
-
-  const tripsExp = tripCount * 120;
-  const daysExp = totalDays * 25;
-  const stopsExp = totalStops * 20;
-  const checklistExp = checklistDone * 35 + Math.max(0, checklistTotal - checklistDone) * 10;
-  const savedExp = savedCount * 30;
-  const pinsExp = pinnedStops * 15;
-  const sharedExp = sharedTripsCount * 80;
-  const completedExp = completedTrips * 250;
-  const profileExp = nickname?.trim() ? 60 : 0;
-
-  let classBonusExp = 0;
-  if (activeClass.id === "planner") {
-    classBonusExp = Math.round(checklistExp * 0.15);
-  } else if (activeClass.id === "foodie") {
-    classBonusExp = Math.round(foodStops * 25 * 0.15 + stopsExp * 0.08);
-  } else if (activeClass.id === "photo") {
-    classBonusExp = Math.round((pinsExp + stopsExp * 0.5) * 0.15);
-  } else if (activeClass.id === "chill") {
-    classBonusExp = Math.round((savedExp + daysExp * 0.5) * 0.15);
-  }
-
-  const quests = buildQuests({
-    tripCount,
-    checklistDone,
-    totalStops,
-    savedCount,
-    sharedTripsCount,
-    countriesCount,
-    nickname,
-    partyMode: rpgState?.partyMode || "solo",
-    claimedIds: rpgState?.claimedQuests || [],
-  });
-
-  const questExp = quests.filter((q) => q.claimed).reduce((acc, q) => acc + q.exp, 0);
-  const checkInDates = Array.isArray(rpgState?.checkInDates) ? rpgState.checkInDates : [];
-  const streak = computeCheckInStreak(checkInDates);
-  const todayCheckedIn = checkInDates.includes(getTodayDateIso());
-  const checkInExp = checkInDates.length * 40 + Math.floor(streak / 3) * 25;
-
-  const totalExp =
-    tripsExp +
-    daysExp +
-    stopsExp +
-    checklistExp +
-    savedExp +
-    pinsExp +
-    sharedExp +
-    completedExp +
-    profileExp +
-    classBonusExp +
-    questExp +
-    checkInExp;
-
-  const levelInfo = getLevelFromExp(totalExp);
-
-  // 4 RPG Attributes (0..100 scale) combining real activity + class affinity
-  const clampStat = (n) => Math.max(8, Math.min(100, Math.round(n)));
-  const stats4 = {
-    planning: clampStat(
-      14 + checklistDone * 6 + tripCount * 10 + activeClass.bonusStats.planning
-    ),
-    foodie: clampStat(
-      12 + foodStops * 7 + totalDays * 2 + activeClass.bonusStats.foodie
-    ),
-    explorer: clampStat(
-      12 + totalStops * 2 + pinnedStops * 2 + savedCount * 5 + activeClass.bonusStats.explorer
-    ),
-    budget: clampStat(
-      14 + checklistTotal * 3 + budgetCount * 15 + checkInDates.length * 4 + activeClass.bonusStats.budget
-    ),
-  };
-
-  return {
-    totalExp,
-    ...levelInfo,
-    activeClass,
-    streak,
-    checkInCount: checkInDates.length,
-    todayCheckedIn,
-    quests,
-    claimableCount: quests.filter((q) => q.claimable).length,
-    stats4,
-    metrics: {
-      tripCount,
-      totalDays,
-      totalStops,
-      checklistTotal,
-      checklistDone,
-      pinnedStops,
-      foodStops,
-      countriesCount,
-      savedCount,
-    },
-    breakdown: [
-      { id: "trips", th: `แผนทริป (${tripCount} ทริป · ${totalDays} วัน)`, en: `Trips (${tripCount} · ${totalDays} days)`, exp: tripsExp + daysExp },
-      { id: "stops", th: `จุดหมายในแผน (${totalStops} จุด · หมุด ${pinnedStops})`, en: `Stops (${totalStops} stops · ${pinnedStops} pins)`, exp: stopsExp + pinsExp },
-      { id: "prep", th: `เตรียมตัว & จอง (${checklistDone}/${checklistTotal})`, en: `Prep & bookings (${checklistDone}/${checklistTotal})`, exp: checklistExp },
-      { id: "saved", th: `สถานที่บันทึกไว้ & แชร์ทริป`, en: `Saved spots & sharing`, exp: savedExp + sharedExp + completedExp + profileExp },
-      { id: "classBonus", th: `โบนัสสายอาชีพ (${activeClass.icon} ${activeClass.nameTh})`, en: `Class perk (${activeClass.nameEn})`, exp: classBonusExp },
-      { id: "quests", th: `ภารกิจ & เช็กอินรายวัน (${checkInDates.length} วัน)`, en: `Quests & daily check-in (${checkInDates.length}d)`, exp: questExp + checkInExp },
-    ],
-  };
+  notifyRpgListeners();
+  return nextState;
 }
 
-export const TRIP_COVER_POSES = ["stride", "peace", "wave", "camera"];
-
+/**
+ * Returns editorial member bubbles for trip cards & trip detail covers.
+ */
 export function getTripCrewMembers({
-  userId,
+  userId = "",
   nickname = "",
   look = DEFAULT_LOOK,
+  photoUrl = "",
   count = 1,
   locale = "th",
 } = {}) {
-  const total = Math.max(1, Math.min(99, Number(count) || 1));
-  const shown = Math.min(4, total);
-  const overflow = Math.max(0, total - shown);
-  const rpg = loadRpgState(userId);
-  const savedCompanions = Array.isArray(rpg.companions) ? rpg.companions : [];
+  const state = loadRpgState(userId);
+  const safeCount = Math.max(1, Number(count) || 1);
+  const maxVisible = 4;
+  const visibleCount = Math.min(safeCount, maxVisible);
+
+  const primaryName = String(nickname || "").trim() || (locale === "th" ? "คุณ" : "You");
+  const primaryPalette = PALETTE_MAP[look?.avatarPalette] ? look.avatarPalette : "deep";
 
   const members = [
     {
-      id: "main",
-      name: String(nickname || (locale === "th" ? "คุณ" : "You")).trim().slice(0, 18),
-      look: { ...DEFAULT_LOOK, ...(look || {}) },
-      pose: look?.pose || TRIP_COVER_POSES[0],
-      isMain: true,
+      id: "owner",
+      name: primaryName,
+      initial: getInitialFromName(look?.monogram || primaryName, "N"),
+      look: {
+        avatarPalette: primaryPalette,
+        photoDataUrl: look?.photoDataUrl || photoUrl || "",
+        monogram: look?.monogram || "",
+      },
     },
   ];
 
-  for (let i = 1; i < shown; i++) {
+  const savedCompanions = Array.isArray(state.companions) ? state.companions : [];
+  for (let i = 1; i < visibleCount; i++) {
     const saved = savedCompanions[i - 1];
-    const preset = COMPANION_PRESETS[(i - 1) % COMPANION_PRESETS.length];
-    const memberLook = { ...DEFAULT_LOOK, ...(saved?.look || preset.look) };
-    members.push({
-      id: saved?.id || `auto-comp-${i + 1}`,
-      name: String(saved?.name || preset.name).trim().slice(0, 18),
-      look: memberLook,
-      pose: saved?.look?.pose || TRIP_COVER_POSES[i % TRIP_COVER_POSES.length],
-      isMain: false,
-    });
+    if (saved) {
+      members.push({
+        id: saved.id || `comp-${i}`,
+        name: saved.name,
+        initial: getInitialFromName(saved.look?.monogram || saved.name, String(i + 1)),
+        look: saved.look,
+      });
+    } else {
+      const fallbackPalette = COMPANION_PALETTE_CYCLE[(i - 1) % COMPANION_PALETTE_CYCLE.length];
+      const fallbackLetters = ["P", "M", "K", "B"];
+      const fallbackName = locale === "th" ? `เพื่อน #${i + 1}` : `Guest #${i + 1}`;
+      members.push({
+        id: `guest-${i}`,
+        name: fallbackName,
+        initial: fallbackLetters[(i - 1) % fallbackLetters.length],
+        look: {
+          avatarPalette: fallbackPalette,
+          photoDataUrl: "",
+          monogram: fallbackLetters[(i - 1) % fallbackLetters.length],
+        },
+      });
+    }
   }
 
-  return { members, total, overflow };
-}
-
-// ── Modular Avatar Data Schema (headId, outfitId, gearId, itemId, skinTone) ─
-export function toModularAvatarSchema(look = DEFAULT_LOOK) {
-  const merged = { ...DEFAULT_LOOK, ...(look || {}) };
   return {
-    headId: merged.hat && merged.hat !== "none" ? `${merged.hair}:${merged.hat}` : merged.hair,
-    outfitId: merged.outfitStyle || "coat",
-    gearId: merged.bagStyle || "backpack",
-    itemId: merged.handheld || "none",
-    skinTone: merged.skin || DEFAULT_LOOK.skin,
-    hairColor: merged.hairColor || DEFAULT_LOOK.hairColor,
-    topColor: merged.top || DEFAULT_LOOK.top,
-    bagColor: merged.bag || DEFAULT_LOOK.bag,
-    accessoryId: merged.accessory || "none",
-    petId: merged.pet || "none",
-    poseId: merged.pose || "stride",
-    characterPreset: merged.character || "coat-guide",
+    members,
+    total: safeCount,
+    overflow: Math.max(0, safeCount - maxVisible),
   };
 }
 
-export function fromModularAvatarSchema(schema = {}) {
-  const [hairPart, hatPart] = String(schema.headId || DEFAULT_LOOK.hair).split(":");
-  return {
-    ...DEFAULT_LOOK,
-    character: schema.characterPreset || DEFAULT_LOOK.character,
-    skin: schema.skinTone || DEFAULT_LOOK.skin,
-    hair: hairPart || DEFAULT_LOOK.hair,
-    hat: hatPart || "none",
-    hairColor: schema.hairColor || DEFAULT_LOOK.hairColor,
-    outfitStyle: schema.outfitId || DEFAULT_LOOK.outfitStyle,
-    top: schema.topColor || DEFAULT_LOOK.top,
-    bagStyle: schema.gearId || DEFAULT_LOOK.bagStyle,
-    bag: schema.bagColor || DEFAULT_LOOK.bag,
-    accessory: schema.accessoryId || DEFAULT_LOOK.accessory,
-    handheld: schema.itemId || DEFAULT_LOOK.handheld,
-    pet: schema.petId || DEFAULT_LOOK.pet,
-    pose: schema.poseId || DEFAULT_LOOK.pose,
-  };
-}
+/**
+ * Lightweight traveler stats summary (kept for backward compatibility with nuvyuCore & AiAssistantPage).
+ */
+export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
+  const safeTrips = Array.isArray(trips) ? trips : [];
+  let totalDays = 0;
+  const countries = new Set();
 
-// ── Seasonal & Travel-Style Auto-Suggest / Auto-Equip Engine ────────────────
-export function suggestAvatarForTrips(trips = [], styles = [], locale = "th") {
-  const safeTrips = Array.isArray(trips) ? trips.filter(Boolean) : [];
-  const safeStyles = Array.isArray(styles) ? styles : [];
-
-  // Pick nearest upcoming or most recent trip
-  const todayIso = getTodayDateIso();
-  const upcoming = safeTrips
-    .filter((tr) => tr.start && tr.start >= todayIso)
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
-  const targetTrip = upcoming || safeTrips[0] || null;
-
-  const destText = targetTrip
-    ? `${targetTrip.name || ""} ${targetTrip.country || ""} ${(targetTrip.cities || []).join(" ")}`.toLowerCase()
-    : "";
-  const month = targetTrip?.start
-    ? Number(targetTrip.start.slice(5, 7))
-    : new Date().getMonth() + 1;
-
-  const isTropical = /thailand|ไทย|phuket|ภูเก็ต|krabi|กระบี่|bali|บาหลี|singapore|สิงคโปร์|vietnam|เวียดนาม|beach|เกาะ|ทะเล/.test(destText);
-  const isColdDest = /japan|ญี่ปุ่น|tokyo|โตเกียว|hokkaido|ฮอกไกโด|yuzawa|ยูซาวะ|korea|เกาหลี|seoul|europe|ยุโรป|swiss|สวิส|paris|london/.test(destText);
-
-  let seasonPatch = {};
-  let seasonLabelTh = "";
-  let seasonLabelEn = "";
-
-  if (!isTropical && (month === 12 || month === 1 || month === 2 || (isColdDest && month === 11))) {
-    seasonPatch = {
-      gear: "backpack",
-      outfit: "coat",
-      head: "beanie",
-      handheld: "coffee",
-    };
-    seasonLabelTh = targetTrip
-      ? `ทริปหน้าหนาว (${targetTrip.name}) → โค้ทยาว + หมวกไหมพรม + กาแฟร้อน`
-      : "ฤดูหนาว → โค้ทยาวส้มอิฐ + หมวกไหมพรม + กาแฟร้อน";
-    seasonLabelEn = targetTrip
-      ? `Winter trip (${targetTrip.name}) → Long coat + beanie + hot coffee`
-      : "Winter season → Terracotta coat + beanie + hot coffee";
-  } else if (!isTropical && (month === 3 || month === 4 || month === 5)) {
-    seasonPatch = {
-      gear: "crossbody",
-      outfit: "cardigan",
-      head: "bob-glasses",
-      handheld: "map",
-    };
-    seasonLabelTh = targetTrip
-      ? `ทริปฤดูใบไม้ผลิ (${targetTrip.name}) → คาร์ดิแกนอุ่นๆ + แผนที่`
-      : "ฤดูใบไม้ผลิ → คาร์ดิแกนอุ่นๆ + กระเป๋าสะพายข้าง + แผนที่";
-    seasonLabelEn = targetTrip
-      ? `Spring trip (${targetTrip.name}) → Warm cardigan + travel map`
-      : "Spring season → Cardigan + crossbody + travel map";
-  } else if (isTropical || (month >= 6 && month <= 8)) {
-    seasonPatch = {
-      gear: "backpack",
-      outfit: "safari",
-      head: "cap",
-      handheld: "map",
-    };
-    seasonLabelTh = targetTrip
-      ? `ทริปอากาศอบอุ่น (${targetTrip.name}) → เสื้อกั๊กสายลุย + หมวกแก๊ป + เป้`
-      : "อากาศอบอุ่น/ซัมเมอร์ → เสื้อกั๊กสายลุย + หมวกแก๊ป + แผนที่";
-    seasonLabelEn = targetTrip
-      ? `Warm weather (${targetTrip.name}) → Camp vest + travel cap + map`
-      : "Summer / warm trip → Camp vest + travel cap + map";
-  } else {
-    seasonPatch = {
-      gear: "crossbody",
-      outfit: "parka",
-      head: "bucket",
-      handheld: "coffee",
-    };
-    seasonLabelTh = targetTrip
-      ? `ทริปอากาศเย็นสบาย (${targetTrip.name}) → แจ็กเก็ตพาร์กา + หมวกบักเก็ต`
-      : "อากาศเย็นสบาย → แจ็กเก็ตพาร์กาเขียวเข้ม + หมวกบักเก็ต";
-    seasonLabelEn = targetTrip
-      ? `Autumn trip (${targetTrip.name}) → Forest parka + bucket hat`
-      : "Autumn season → Forest parka + bucket hat";
-  }
-
-  const styleNotesTh = [];
-  const styleNotesEn = [];
-
-  if (safeStyles.includes("photo")) {
-    seasonPatch.handheld = "camera";
-    styleNotesTh.push("สไตล์ถ่ายรูป → กล้องฟิล์ม");
-    styleNotesEn.push("Photography tag → Film camera");
-  } else if (safeStyles.includes("nature")) {
-    seasonPatch.outfit = "safari";
-    seasonPatch.gear = "backpack";
-    seasonPatch.handheld = "map";
-    styleNotesTh.push("สไตล์ธรรมชาติ → เสื้อกั๊กแคมป์ + เป้ + แผนที่");
-    styleNotesEn.push("Nature tag → Camp vest + backpack + map");
-  } else if (safeStyles.includes("culture")) {
-    seasonPatch.handheld = "book";
-    styleNotesTh.push("สไตล์วัฒนธรรม → สมุดไกด์บุ๊ก");
-    styleNotesEn.push("Culture tag → Travel guidebook");
-  } else if (safeStyles.includes("cafe")) {
-    seasonPatch.handheld = "coffee";
-    styleNotesTh.push("สไตล์คาเฟ่ → แก้วกาแฟร้อน");
-    styleNotesEn.push("Cafe tag → Hot coffee");
+  for (const trip of safeTrips) {
+    const dayBuckets = Array.isArray(trip?.days)
+      ? trip.days
+      : Object.values(trip?.days || {});
+    totalDays += Number(trip?.duration) > 0 ? Number(trip.duration) : dayBuckets.length;
+    if (trip?.country && String(trip.country).trim()) {
+      countries.add(String(trip.country).trim().toLowerCase());
+    }
   }
 
   return {
-    tripName: targetTrip?.name || "",
-    titleTh: styleNotesTh.length
-      ? `${seasonLabelTh} · ${styleNotesTh[0]}`
-      : seasonLabelTh,
-    titleEn: styleNotesEn.length
-      ? `${seasonLabelEn} · ${styleNotesEn[0]}`
-      : seasonLabelEn,
-    patch: seasonPatch,
-    schema: toModularAvatarSchema(seasonPatch),
+    level: Math.max(1, safeTrips.length),
+    tripCount: safeTrips.length,
+    totalDays,
+    countryCount: countries.size,
+    savedCount: Number(savedCount) || 0,
   };
 }
