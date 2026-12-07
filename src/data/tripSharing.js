@@ -377,8 +377,9 @@ async function compressDeflateRaw(str) {
   return "z." + bytesToBase64Url(compressed);
 }
 
-async function decompressDeflateRaw(token) {
-  if (!token || typeof token !== "string") throw new Error("Empty share token");
+async function decompressDeflateRaw(rawToken) {
+  const token = typeof rawToken === "string" ? rawToken.trim().replace(/\s+/g, "") : "";
+  if (!token) throw new Error("Empty share token");
   if (token.startsWith("u.")) {
     const bytes = base64UrlToBytes(token.slice(2));
     return new TextDecoder().decode(bytes);
@@ -426,6 +427,10 @@ export async function decodeTripShareToken(token) {
 }
 
 export function buildTripShareUrl(token) {
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
-  return `${window.location.origin}${base}shared?t=${encodeURIComponent(token)}`;
+  const base = (import.meta.env?.BASE_URL || "/").replace(/\/?$/, "/");
+  const encoded = encodeURIComponent(token);
+  if (encoded.length > 3500) {
+    return `${window.location.origin}${base}shared#t=${encoded}`;
+  }
+  return `${window.location.origin}${base}shared?t=${encoded}`;
 }

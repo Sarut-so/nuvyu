@@ -26,13 +26,27 @@ export default function SharedTripView({
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("t") || "";
-  const liveId = searchParams.get("live") || "";
-  const liveSig = searchParams.get("sig") || "";
+  const hashParams = new URLSearchParams(
+    location.hash && location.hash.startsWith("#") ? location.hash.slice(1) : ""
+  );
+  const rawToken = searchParams.get("t") || hashParams.get("t") || "";
+  const token = rawToken.trim().replace(/\s+/g, "");
+  const liveId = (searchParams.get("live") || hashParams.get("live") || "").trim();
+  const liveSig = (searchParams.get("sig") || hashParams.get("sig") || "").trim();
 
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const returnPath = `${location.pathname}${location.search}${location.hash}`;
+
+  // Ensure signing in from ANY button (banner, top navbar, or profile) returns to this shared trip
+  useEffect(() => {
+    if (!user && state.status === "ready" && returnPath.startsWith("/shared")) {
+      try {
+        window.localStorage.setItem("nuvyu.auth.next", returnPath);
+      } catch {}
+    }
+  }, [user, state.status, returnPath]);
 
   useEffect(() => {
     let active = true;
@@ -127,13 +141,16 @@ export default function SharedTripView({
 
   const { trip, permission, sharedByEmail, sharedByName, sharedAt } = state.data;
   const alreadyInMyTrips = trips.some((t) => t.id === trip.id);
-  const returnPath = `${location.pathname}${location.search}`;
 
   async function handleJoinOrSave() {
     if (saving) return;
     setSaving(true);
     setSaveError("");
     try {
+      try {
+        window.localStorage.removeItem("nuvyu.auth.next");
+      } catch {}
+
       // If trip already exists in local shared registry and user is signed in, add them as collaborator
       const existingShare = getTripShareRecord(trip.id);
       if (user?.email && existingShare && existingShare.ownerEmail !== user.email) {
@@ -148,16 +165,17 @@ export default function SharedTripView({
         return;
       }
 
-      // Otherwise save a clean copy (or keep same ID if not already in user's trips)
+      // Otherwise save a clean copy (WebView-safe clone, keeping same ID if not already in user's trips)
+      const cloned = JSON.parse(JSON.stringify(trip));
       const nextTrip = alreadyInMyTrips
         ? {
-            ...structuredClone(trip),
+            ...cloned,
             id: `${trip.id}-${Date.now().toString(36)}`,
             name: `${trip.name} (${isThai ? "ร่วมทริป" : "Shared"})`,
             created: new Date().toISOString(),
           }
         : {
-            ...structuredClone(trip),
+            ...cloned,
             created: trip.created || new Date().toISOString(),
           };
 
