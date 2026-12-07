@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 250" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#222c32" stroke-width="2.2">
+      <!-- Sleeves -->
+      <path d="M55 92 C41 106 38 132 43 147 C47 151 54 150 57 144 L61 116 Z" fill="#e86f3a"/>
+      <path d="M105 92 C119 106 122 132 117 147 C113 151 106 150 103 144 L99 116 Z" fill="#e86f3a"/>
+      <!-- Long Trench Coat -->
+      <path d="M55 90 C55 83 65 79 80 79 C95 79 105 83 105 90 L111 176 C111 180 103 182 95 182 H65 C57 182 49 180 49 176 Z" fill="#e86f3a"/>
+      <!-- Cream Ribbed Turtleneck -->
+      <path d="M70 80 H90 L89 166 H71 Z" fill="#f7f3eb"/>
+      <path d="M75 85v76M80 85v76M85 85v76" stroke="#d8ccb8" stroke-width="1.3"/>
+      <!-- Lapels, Buttons & Pockets -->
+      <path d="M65 81 L72 104 L62 109 M95 81 L88 104 L98 109" stroke-width="2"/>
+      <circle cx="65" cy="126" r="2.3" fill="#222c32" stroke="none"/>
+      <circle cx="95" cy="126" r="2.3" fill="#222c32" stroke="none"/>
+      <circle cx="65" cy="144" r="2.3" fill="#222c32" stroke="none"/>
+      <circle cx="95" cy="144" r="2.3" fill="#222c32" stroke="none"/>
+      <rect x="55" y="150" width="13" height="15" rx="2.5" fill="#222c32" opacity=".1" stroke="#222c32" stroke-width="1.6"/>
+      <rect x="92" y="150" width="13" height="15" rx="2.5" fill="#222c32" opacity=".1" stroke="#222c32" stroke-width="1.6"/>
+      <!-- Cozy Scarf -->
+      <path d="M60 77 Q80 87 100 77 C103 82 101 89 96 92 Q80 99 64 92 C59 89 57 82 60 77 Z" fill="#d9a566"/>
+      <path d="M86 91 C90 106 90 122 87 136 L100 133 C102 119 101 105 97 91 Z" fill="#d9a566"/>
+    </g>
+  </svg>

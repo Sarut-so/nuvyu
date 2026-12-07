@@ -56,54 +56,44 @@ import "../styles/profile.css";
 
 const WARDROBE_COLUMNS = [
   {
-    id: "style",
-    th: "สไตล์ตัวละครภาพวาด",
-    en: "Illustrated Style",
-    subTh: "8 สไตล์ภาพวาด + น้องคอร์กี้",
-    subEn: "8 Hand-drawn Travelers + Corgi",
-    previewPart: "character",
-    previewVal: "coat-guide",
-    parts: ["character", "pet"],
-  },
-  {
     id: "head",
-    th: "ทรงผมและใบหน้า",
-    en: "Head & Hair",
-    subTh: "สีผิว · ทรงผม · สีผม · หมวก",
-    subEn: "Skin · Hair · Color · Hat",
-    previewPart: "hat",
-    previewVal: "cap",
-    parts: ["skin", "hair", "hairColor", "hat"],
+    th: "ทรงผม หมวก & โทนผิว",
+    en: "Head, Hat & Body",
+    subTh: "ทรงผม · หมวกแก๊ป · ไหมพรม · สีผิว",
+    subEn: "Hair · Cap · Beanie · Skin tone",
+    previewPart: "head",
+    previewVal: "beanie",
+    parts: ["head", "body"],
   },
   {
     id: "outfit",
     th: "เครื่องแต่งกาย",
     en: "Outfits",
-    subTh: "ทรงชุด · สีเสื้อผ้า",
-    subEn: "Coat · Parka · Hoodie · Colors",
-    previewPart: "outfitStyle",
+    subTh: "โค้ทยาว · พาร์กา · ฮู้ดดี้ · แคมป์",
+    subEn: "Coat · Parka · Hoodie · Camp Vest",
+    previewPart: "outfit",
     previewVal: "coat",
-    parts: ["outfitStyle", "top"],
+    parts: ["outfit"],
   },
   {
     id: "gear",
-    th: "อุปกรณ์เสริม",
-    en: "Gears & Bags",
-    subTh: "เป้ · ล้อลาก · แว่น · กล้อง",
-    subEn: "Packs · Suitcase · Accessories",
-    previewPart: "bagStyle",
+    th: "กระเป๋า & อุปกรณ์หลัง",
+    en: "Back Gear",
+    subTh: "เป้แบคแพค · สะพายข้าง · ล้อลาก",
+    subEn: "Backpack · Crossbody · Suitcase",
+    previewPart: "gear",
     previewVal: "backpack",
-    parts: ["bagStyle", "bag", "accessory"],
+    parts: ["gear"],
   },
   {
-    id: "props",
-    th: "ไอเทมถือ & ท่าทาง",
-    en: "Props & Pose",
-    subTh: "กาแฟ · แผนที่ · ท่าโพส · ออร่า",
-    subEn: "Coffee · Map · Poses · Aura",
+    id: "handheld",
+    th: "ไอเทมในมือ & สัตว์เลี้ยง",
+    en: "Foreground Items",
+    subTh: "กล้อง · กาแฟ · แผนที่ · น้องคอร์กี้",
+    subEn: "Camera · Coffee · Map · Corgi",
     previewPart: "handheld",
-    previewVal: "coffee",
-    parts: ["handheld", "pose", "aura"],
+    previewVal: "camera",
+    parts: ["handheld"],
   },
 ];
 
@@ -1497,13 +1487,7 @@ export default function ProfilePage({
                                             className={`nvp-item-tile ${selected ? "is-selected" : ""} ${unlocked ? "" : "is-locked"}`}
                                             aria-pressed={selected}
                                             onClick={() =>
-                                              setDraftLook((prev) => ({
-                                                ...prev,
-                                                ...(partKey === "character" || partKey === "pet" || partKey === "aura"
-                                                  ? {}
-                                                  : { character: "custom" }),
-                                                [partKey]: val,
-                                              }))
+                                              setDraftLook((prev) => ({ ...prev, [partKey]: val }))
                                             }
                                           >
                                             <WardrobeItemIcon

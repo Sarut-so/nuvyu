@@ -3,158 +3,60 @@ import { getAppStorage } from "./safeStorage.js";
 // ── Unlockable Wardrobe & Gear Catalog ───────────────────────────────────────
 // Index layout: [value, thLabel, enLabel, unlockLevel]
 export const TRAVELER_PARTS = {
-  character: [
-    ["coat-guide", "สายถ่ายรูปโค้ทยาว", "Coat Photographer", 1],
-    ["parka-cafe", "สายชิลพาร์กา", "Cozy Parka", 1],
-    ["explorer-pack", "นักสำรวจแบคแพค", "Trek Explorer", 1],
-    ["camp-nature", "สายแคมป์ลุยป่า", "Camp Nature", 1],
-    ["cafe-tote", "สายคาเฟ่ชิล", "Cafe Tote", 1],
-    ["culture-knit", "สายวัฒนธรรม", "Culture Knit", 1],
-    ["city-shopper", "สายซิตี้ช้อปปิ้ง", "City Shopper", 1],
-    ["hoodie-backpacker", "สายลุยฮู้ดดี้", "Backpacker Hoodie", 1],
-    ["custom", "แต่งเอง (SVG)", "Custom SVG", 1],
+  head: [
+    ["wave", "ผมลอนธรรมชาติ", "Wavy Hair", 1],
+    ["bob-glasses", "ผมบ๊อบ + แว่นกลม", "Bob & Glasses", 1],
+    ["cap", "หมวกแก๊ปสายลุย", "Travel Cap", 1],
+    ["bucket", "หมวกบักเก็ต", "Bucket Hat", 1],
+    ["beanie", "ไหมพรม + แว่น", "Beanie & Glasses", 1],
+    ["hijab", "ผ้าคลุมฮิญาบ", "Hijab", 1],
+    ["spiky", "ผมตั้งเท่ๆ", "Spiky Hair", 1],
+    ["bun", "มวยผม + ต่างหู", "Top Bun", 1],
   ],
-  skin: [
-    ["#fde0c8", "ขาวอมชมพู", "Porcelain", 1],
-    ["#f4c5a4", "ผิวสว่าง", "Light", 1],
-    ["#e3a882", "ผิวน้ำผึ้ง", "Honey", 1],
-    ["#c88558", "ผิวกลาง", "Medium", 1],
-    ["#9b5d3a", "ผิวแทน", "Tan", 1],
-    ["#6f3e26", "ผิวเข้ม", "Deep", 1],
+  body: [
+    ["base-light", "ผิวสว่าง · ยีนส์เข้ม", "Light · Navy Pants", 1],
+    ["base-medium", "ผิวกลาง · คาร์โก้กากี", "Medium · Khaki Cargo", 1],
+    ["base-deep", "ผิวเข้ม · สแลตเข้ม", "Deep · Slate Pants", 1],
   ],
-  hair: [
-    ["crop", "สั้นเรียบ", "Short", 1],
-    ["wave", "ลอนธรรมชาติ", "Wavy", 1],
-    ["bob", "บ๊อบ", "Bob", 1],
-    ["parted", "แสกข้าง", "Side Part", 1],
-    ["long", "ผมยาวสลวย", "Long", 1],
-    ["ponytail", "หางม้า", "Ponytail", 1],
-    ["curly", "หยิกฟู", "Curly", 1],
-    ["spiky", "ตั้งสายลุย", "Spiky", 2],
-    ["bun", "มวยผมชิค", "Top Bun", 3],
-  ],
-  hairColor: [
-    ["#26333d", "ดำเข้ม", "Midnight Black", 1],
-    ["#4a3228", "ช็อกโกแลต", "Espresso", 1],
-    ["#8b5a3c", "คาราเมล", "Caramel", 1],
-    ["#d4a259", "บลอนด์ทอง", "Honey Blonde", 1],
-    ["#b44c38", "คอปเปอร์", "Copper", 1],
-    ["#64748b", "เทาแอช", "Ash Grey", 1],
-    ["#d97d96", "ชมพูพาสเทล", "Rose Pink", 1],
-  ],
-  top: [
-    ["#d27447", "ส้มอิฐ", "Terracotta", 1],
-    ["#334e47", "เขียวป่า", "Forest Pine", 1],
-    ["#315464", "กรมท่า", "Navy", 1],
-    ["#f2e4cc", "ครีมโอ๊ต", "Cream", 1],
-    ["#657c65", "เขียวใบไม้", "Sage", 1],
-    ["#f37549", "คอรัลสดใส", "Coral", 1],
-    ["#3c3f46", "ชาร์โคล", "Charcoal", 1],
-    ["#8b2635", "เบอร์กันดี", "Burgundy", 5],
-    ["#c99a3a", "ทองนักสำรวจ", "Explorer Gold", 8],
-  ],
-  outfitStyle: [
-    ["coat", "โค้ทยาวคาเฟ่", "Cafe Coat", 1],
-    ["parka", "แจ็กเก็ตพาร์กา", "Travel Parka", 1],
-    ["hoodie", "ฮู้ดดี้แบคแพค", "Hoodie", 1],
-    ["cardigan", "คาร์ดิแกนอุ่นๆ", "Cardigan", 1],
+  outfit: [
+    ["coat", "โค้ทยาวส้มอิฐ + ผ้าพันคอ", "Trench Coat", 1],
+    ["parka", "แจ็กเก็ตพาร์กาเขียวเข้ม", "Forest Parka", 1],
+    ["hoodie", "ฮู้ดดี้ทูโทน", "Two-Tone Hoodie", 1],
+    ["cardigan", "คาร์ดิแกนอุ่นๆ", "Knit Cardigan", 1],
     ["safari", "เสื้อกั๊กแคมป์ปิ้ง", "Camp Vest", 1],
   ],
-  bagStyle: [
-    ["backpack", "เป้สะพายหลัง", "Backpack", 1],
-    ["crossbody", "กระเป๋าสะพายข้าง", "Crossbody", 1],
-    ["suitcase", "กระเป๋าล้อลาก", "Suitcase", 1],
-  ],
-  bag: [
-    ["#d27447", "ส้มอิฐ", "Terracotta", 1],
-    ["#334e47", "เขียวป่า", "Forest Pine", 1],
-    ["#315464", "กรม", "Navy", 1],
-    ["#c2a269", "ทราย", "Sand", 1],
-    ["#d97d96", "ชมพูซากุระ", "Sakura", 1],
-    ["#1f2937", "ดำโปร", "Obsidian", 4],
-    ["#8f4f32", "หนังวินเทจ", "Vintage Leather", 6],
-  ],
-  hat: [
-    ["none", "ไม่ใส่หมวก", "No hat", 1],
-    ["cap", "หมวกแก๊ป", "Cap", 1],
-    ["bucket", "หมวกบักเก็ต", "Bucket hat", 1],
-    ["beanie", "ไหมพรมหน้าหนาว", "Winter Beanie", 1],
-    ["sunhat", "หมวกปีกกว้าง", "Sun Hat", 1],
-    ["hijab", "ผ้าคลุมฮิญาบ", "Hijab", 1],
-    ["beret", "เบเรต์ศิลปิน", "Artist Beret", 4],
-    ["crown", "มงกุฎนักเดินทาง", "Traveler Crown", 9],
-  ],
-  accessory: [
-    ["none", "ไม่ใส่", "None", 1],
-    ["glasses", "แว่นกลม", "Round Glasses", 1],
-    ["scarf", "ผ้าพันคอ", "Cozy Scarf", 1],
-    ["camera", "กล้องคล้องคอ", "Neck Camera", 1],
-    ["earrings", "ต่างหูห่วงทอง", "Hoop Earrings", 1],
-    ["sunglasses", "แว่นกันแดด", "Sunglasses", 2],
-    ["headphones", "หูฟังเดินทาง", "Headphones", 5],
+  gear: [
+    ["backpack", "เป้สะพายหลัง", "Hiking Backpack", 1],
+    ["crossbody", "กระเป๋าสะพายข้าง", "Messenger Bag", 1],
+    ["suitcase", "กระเป๋าล้อลาก", "Rolling Suitcase", 1],
+    ["none", "ไม่สะพายกระเป๋า", "No Gear", 1],
   ],
   handheld: [
-    ["none", "มือเปล่า", "None", 1],
+    ["camera", "กล้องฟิล์มคล้องคอ", "Film Camera", 1],
     ["coffee", "แก้วกาแฟร้อน", "Hot Coffee", 1],
     ["map", "แผนที่ท่องเที่ยว", "Travel Map", 1],
     ["passport", "พาสปอร์ต", "Passport", 1],
     ["book", "สมุดไกด์บุ๊ก", "Guidebook", 1],
-    ["shopping", "ถุงช้อปปิ้ง", "Shopping Bags", 1],
     ["ticket", "ตั๋วเครื่องบิน", "Boarding Pass", 1],
-  ],
-  pet: [
-    ["none", "ไม่มีสัตว์เลี้ยง", "No Pet", 1],
     ["corgi", "น้องคอร์กี้", "Corgi Pup", 1],
-    ["cat", "น้องแมวส้ม", "Travel Cat", 1],
-  ],
-  pose: [
-    ["stride", "ก้าวเดินเท่", "Explorer Stride", 1],
-    ["peace", "ชูสองนิ้ว", "Peace Sign", 1],
-    ["wave", "โบกมือทักทาย", "Friendly Wave", 1],
-    ["camera", "ยกกล้องถ่ายรูป", "Camera Snap", 1],
-    ["default", "ยืนสบาย", "Relaxed", 1],
-  ],
-  aura: [
-    ["warm", "แสงอบอุ่น", "Warm Glow", 1],
-    ["snow", "เกล็ดหิมะ", "Winter Snow", 1],
-    ["sakura", "กลีบซากุระ", "Sakura Breeze", 3],
-    ["aurora", "แสงเหนือ", "Aurora Sky", 6],
-    ["gold", "ประกายตำนาน", "Legend Gold", 10],
+    ["none", "มือเปล่า", "None", 1],
   ],
 };
 
 export const TRAVELER_LABELS = {
-  character: ["สไตล์ตัวละครภาพวาด", "Illustrated Character"],
-  skin: ["โทนผิว", "Skin tone"],
-  hair: ["ทรงผม", "Hairstyle"],
-  hairColor: ["สีผม", "Hair color"],
-  outfitStyle: ["ทรงชุด", "Outfit style"],
-  top: ["สีเสื้อ", "Outfit color"],
-  bagStyle: ["ทรงกระเป๋า", "Bag / Gear"],
-  bag: ["สีกระเป๋า", "Bag color"],
-  hat: ["หมวก / ผ้าคลุม", "Hat / Headwear"],
-  accessory: ["เครื่องประดับ", "Accessory"],
-  handheld: ["ไอเทมถือในมือ", "Handheld item"],
-  pet: ["เพื่อนขาสี่ขา", "Travel Pet"],
-  pose: ["ท่าทาง", "Pose"],
-  aura: ["ฉากออร่า", "Aura"],
+  head: ["ทรงผมและหมวก (z-40)", "Head & Hat"],
+  body: ["โทนผิว & กางเกง (z-20)", "Body & Skin"],
+  outfit: ["เครื่องแต่งกาย (z-30)", "Outfit"],
+  gear: ["กระเป๋า & อุปกรณ์หลัง (z-10)", "Back Gear"],
+  handheld: ["ไอเทมในมือ & สัตว์เลี้ยง (z-50)", "Foreground Item"],
 };
 
 export const DEFAULT_LOOK = {
-  character: "coat-guide",
-  skin: "#f4c5a4",
-  hair: "wave",
-  hairColor: "#4a3228",
-  outfitStyle: "coat",
-  top: "#d27447",
-  bagStyle: "backpack",
-  bag: "#334e47",
-  hat: "none",
-  accessory: "scarf",
-  handheld: "coffee",
-  pet: "none",
-  pose: "stride",
-  aura: "warm",
+  gear: "backpack",
+  body: "base-light",
+  outfit: "coat",
+  head: "wave",
+  handheld: "camera",
 };
 
 export function getItemUnlockLevel(partKey, value) {
@@ -342,40 +244,31 @@ const COMPANION_PRESETS = [
   {
     name: "คู่หู #2",
     look: {
-      character: "parka-cafe",
-      skin: "#f4c5a4",
-      hair: "bob",
-      top: "#334e47",
-      bag: "#d27447",
-      hat: "bucket",
-      accessory: "glasses",
-      aura: "warm",
+      gear: "crossbody",
+      body: "base-light",
+      outfit: "parka",
+      head: "bucket",
+      handheld: "coffee",
     },
   },
   {
     name: "เพื่อน #3",
     look: {
-      character: "explorer-pack",
-      skin: "#c88558",
-      hair: "crop",
-      top: "#657c65",
-      bag: "#c2a269",
-      hat: "cap",
-      accessory: "none",
-      aura: "warm",
+      gear: "backpack",
+      body: "base-medium",
+      outfit: "safari",
+      head: "cap",
+      handheld: "map",
     },
   },
   {
     name: "เพื่อน #4",
     look: {
-      character: "city-shopper",
-      skin: "#f4c5a4",
-      hair: "wave",
-      top: "#315464",
-      bag: "#d27447",
-      hat: "none",
-      accessory: "sunglasses",
-      aura: "warm",
+      gear: "suitcase",
+      body: "base-light",
+      outfit: "cardigan",
+      head: "bob-glasses",
+      handheld: "passport",
     },
   },
 ];
@@ -924,71 +817,49 @@ export function suggestAvatarForTrips(trips = [], styles = [], locale = "th") {
 
   if (!isTropical && (month === 12 || month === 1 || month === 2 || (isColdDest && month === 11))) {
     seasonPatch = {
-      character: "custom",
-      outfitStyle: "coat",
-      top: "#d27447",
-      accessory: "scarf",
-      hat: "beanie",
+      gear: "backpack",
+      outfit: "coat",
+      head: "beanie",
       handheld: "coffee",
-      bagStyle: "backpack",
-      bag: "#334e47",
-      aura: "snow",
-      pose: "stride",
     };
     seasonLabelTh = targetTrip
-      ? `ทริปหน้าหนาว (${targetTrip.name}) → โค้ทยาว + ผ้าพันคอ + กาแฟร้อน`
-      : "ฤดูหนาว → โค้ทยาวส้มอิฐ + ผ้าพันคอ + กาแฟร้อน";
+      ? `ทริปหน้าหนาว (${targetTrip.name}) → โค้ทยาว + หมวกไหมพรม + กาแฟร้อน`
+      : "ฤดูหนาว → โค้ทยาวส้มอิฐ + หมวกไหมพรม + กาแฟร้อน";
     seasonLabelEn = targetTrip
-      ? `Winter trip (${targetTrip.name}) → Long coat + cozy scarf + hot coffee`
-      : "Winter season → Terracotta coat + scarf + hot coffee";
+      ? `Winter trip (${targetTrip.name}) → Long coat + beanie + hot coffee`
+      : "Winter season → Terracotta coat + beanie + hot coffee";
   } else if (!isTropical && (month === 3 || month === 4 || month === 5)) {
     seasonPatch = {
-      character: "custom",
-      outfitStyle: "cardigan",
-      top: "#d27447",
-      hat: "beret",
+      gear: "crossbody",
+      outfit: "cardigan",
+      head: "bob-glasses",
       handheld: "map",
-      bagStyle: "crossbody",
-      bag: "#334e47",
-      aura: "sakura",
-      pose: "peace",
     };
     seasonLabelTh = targetTrip
-      ? `ทริปฤดูใบไม้ผลิ (${targetTrip.name}) → คาร์ดิแกนอุ่นๆ + ออร่าซากุระ`
-      : "ฤดูใบไม้ผลิ → คาร์ดิแกนอุ่นๆ + แผนที่ + ออร่าซากุระ";
+      ? `ทริปฤดูใบไม้ผลิ (${targetTrip.name}) → คาร์ดิแกนอุ่นๆ + แผนที่`
+      : "ฤดูใบไม้ผลิ → คาร์ดิแกนอุ่นๆ + กระเป๋าสะพายข้าง + แผนที่";
     seasonLabelEn = targetTrip
-      ? `Spring trip (${targetTrip.name}) → Warm cardigan + sakura breeze`
-      : "Spring season → Cardigan + travel map + sakura aura";
+      ? `Spring trip (${targetTrip.name}) → Warm cardigan + travel map`
+      : "Spring season → Cardigan + crossbody + travel map";
   } else if (isTropical || (month >= 6 && month <= 8)) {
     seasonPatch = {
-      character: "custom",
-      outfitStyle: "safari",
-      top: "#657c65",
-      hat: "sunhat",
-      accessory: "sunglasses",
+      gear: "backpack",
+      outfit: "safari",
+      head: "cap",
       handheld: "map",
-      bagStyle: "backpack",
-      bag: "#c2a269",
-      aura: "warm",
-      pose: "wave",
     };
     seasonLabelTh = targetTrip
-      ? `ทริปอากาศอบอุ่น (${targetTrip.name}) → เสื้อกั๊กสายลุย + หมวกปีกกว้าง + แว่นกันแดด`
-      : "อากาศอบอุ่น/ซัมเมอร์ → เสื้อกั๊กสายลุย + หมวกปีกกว้าง + แว่นกันแดด";
+      ? `ทริปอากาศอบอุ่น (${targetTrip.name}) → เสื้อกั๊กสายลุย + หมวกแก๊ป + เป้`
+      : "อากาศอบอุ่น/ซัมเมอร์ → เสื้อกั๊กสายลุย + หมวกแก๊ป + แผนที่";
     seasonLabelEn = targetTrip
-      ? `Warm weather (${targetTrip.name}) → Camp vest + sun hat + sunglasses`
-      : "Summer / warm trip → Camp vest + sun hat + sunglasses";
+      ? `Warm weather (${targetTrip.name}) → Camp vest + travel cap + map`
+      : "Summer / warm trip → Camp vest + travel cap + map";
   } else {
     seasonPatch = {
-      character: "custom",
-      outfitStyle: "parka",
-      top: "#334e47",
-      hat: "bucket",
+      gear: "crossbody",
+      outfit: "parka",
+      head: "bucket",
       handheld: "coffee",
-      bagStyle: "crossbody",
-      bag: "#d27447",
-      aura: "warm",
-      pose: "stride",
     };
     seasonLabelTh = targetTrip
       ? `ทริปอากาศเย็นสบาย (${targetTrip.name}) → แจ็กเก็ตพาร์กา + หมวกบักเก็ต`
@@ -998,23 +869,16 @@ export function suggestAvatarForTrips(trips = [], styles = [], locale = "th") {
       : "Autumn season → Forest parka + bucket hat";
   }
 
-  // Layer Travel Style Tag recommendations on top
   const styleNotesTh = [];
   const styleNotesEn = [];
 
   if (safeStyles.includes("photo")) {
-    seasonPatch.accessory = "camera";
-    seasonPatch.pose = "camera";
+    seasonPatch.handheld = "camera";
     styleNotesTh.push("สไตล์ถ่ายรูป → กล้องฟิล์ม");
     styleNotesEn.push("Photography tag → Film camera");
-  } else if (safeStyles.includes("shopping")) {
-    seasonPatch.handheld = "shopping";
-    seasonPatch.accessory = "sunglasses";
-    styleNotesTh.push("สไตล์ช้อปปิ้ง → ถุงช้อปปิ้ง + แว่นกันแดด");
-    styleNotesEn.push("Shopping tag → Shopping bags + sunglasses");
   } else if (safeStyles.includes("nature")) {
-    seasonPatch.outfitStyle = "safari";
-    seasonPatch.bagStyle = "backpack";
+    seasonPatch.outfit = "safari";
+    seasonPatch.gear = "backpack";
     seasonPatch.handheld = "map";
     styleNotesTh.push("สไตล์ธรรมชาติ → เสื้อกั๊กแคมป์ + เป้ + แผนที่");
     styleNotesEn.push("Nature tag → Camp vest + backpack + map");
