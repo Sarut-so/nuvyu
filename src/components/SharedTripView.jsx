@@ -166,7 +166,26 @@ export default function SharedTripView({
       }
 
       // Otherwise save a clean copy (WebView-safe clone, keeping same ID if not already in user's trips)
+      const VALID_CATS = new Set([
+        "flights", "hotel", "train", "tickets", "rentalCar",
+        "rentalGear", "rentalClothes", "insurance", "sim", "documents", "other",
+      ]);
       const cloned = JSON.parse(JSON.stringify(trip));
+      if (Array.isArray(cloned.checklist)) {
+        cloned.checklist = cloned.checklist.map((item) => ({
+          ...item,
+          category: VALID_CATS.has(item.category) ? item.category : "other",
+          serviceDate: item.serviceDate || "",
+          endDate: item.endDate || "",
+          bookingDate: item.bookingDate || "",
+          dueDate: item.dueDate || "",
+          provider: item.provider || "",
+          reference: item.reference || "",
+          url: item.url || "",
+          notes: item.notes || "",
+          priceType: item.priceType === "confirmed" ? "confirmed" : "estimate",
+        }));
+      }
       const nextTrip = alreadyInMyTrips
         ? {
             ...cloned,
