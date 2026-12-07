@@ -1811,8 +1811,8 @@ body:has(dialog.activity-dialog[open]) {
 /* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
 @media (max-width: 860px) {
   .nv-ai-fab-wrap {
-    right: 12px;
-    bottom: 78px;
+    right: 14px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .nv-ai-fab {
@@ -1823,7 +1823,7 @@ body:has(dialog.activity-dialog[open]) {
 
   .nv-ai-popup {
     width: calc(100vw - 24px);
-    height: min(480px, calc(100vh - 165px));
+    height: min(480px, calc(100vh - 180px));
   }
   .trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list,
   .trip-preparation .check-summary-grid,
@@ -1839,15 +1839,18 @@ body:has(dialog.activity-dialog[open]) {
   }
 
   .bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0;
+    right: 0;
+    z-index: 900;
     display: grid !important;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     justify-items: center;
     width: 100%;
-    left: 0;
-    right: 0;
     gap: 4px;
-    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   }
 
   .bottom-nav > a,
