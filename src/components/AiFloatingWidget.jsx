@@ -161,7 +161,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
           className="nv-ai-popup"
           id="nuvyu-ai-popup"
           role="dialog"
-          aria-label={isThai ? "ผู้ช่วย AI วางแผนทริป" : "Nuvyu AI Assistant"}
+          aria-label={isThai ? "ผู้ช่วยวางแผนทริป Nuvyu" : "Nuvyu Travel Concierge"}
         >
           <header className="nv-ai-popup-head">
             <div className="nv-ai-popup-title">
@@ -169,7 +169,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
                 <Sparkles size={15} aria-hidden="true" />
               </span>
               <div>
-                <strong>{isThai ? "ผู้ช่วย AI Nuvyu" : "Nuvyu AI"}</strong>
+                <strong>{isThai ? "ผู้ช่วย Nuvyu" : "Nuvyu Concierge"}</strong>
                 <small>{activeTrip ? activeTrip.name : isThai ? "ถามเรื่องเที่ยวได้ทุกอย่าง" : "Ask anything about travel"}</small>
               </div>
             </div>
@@ -177,7 +177,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
               <Link
                 to={activeTrip ? `/ai?trip=${encodeURIComponent(activeTrip.id)}&tab=chat` : "/ai"}
                 className="nv-ai-popup-icon-btn"
-                title={isThai ? "เปิดหน้าผู้ช่วย AI เต็มจอ" : "Open full AI planner"}
+                title={isThai ? "เปิดหน้าผู้ช่วยเต็มจอ" : "Open full planner"}
                 onClick={() => setOpen(false)}
               >
                 <ExternalLink size={15} aria-hidden="true" />
@@ -186,7 +186,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
                 type="button"
                 id="nuvyu-ai-popup-close"
                 className="nv-ai-popup-icon-btn"
-                aria-label={isThai ? "ปิดหน้าต่าง AI" : "Close AI popup"}
+                aria-label={isThai ? "ปิดหน้าต่างผู้ช่วย" : "Close concierge popup"}
                 onClick={() => setOpen(false)}
               >
                 <X size={16} aria-hidden="true" />
@@ -292,7 +292,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isThai ? "พิมพ์ถาม AI ได้เลย…" : "Ask Nuvyu AI…"}
+              placeholder={isThai ? "พิมพ์ถามได้เลย…" : "Ask Nuvyu…"}
             />
             <button type="submit" disabled={loading || !input.trim()} aria-label={isThai ? "ส่ง" : "Send"}>
               <Send size={15} aria-hidden="true" />
@@ -310,7 +310,7 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
         onClick={() => setOpen((v) => !v)}
       >
         {open ? <X size={18} aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
-        <span>{open ? (isThai ? "ปิด AI" : "Close") : isThai ? "ถาม AI" : "Ask AI"}</span>
+        <span>{open ? (isThai ? "ปิด" : "Close") : isThai ? "ถาม Nuvyu" : "Ask Nuvyu"}</span>
       </button>
     </div>
   );
