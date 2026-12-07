@@ -55,6 +55,16 @@ import "../styles/profile.css";
 
 const WARDROBE_COLUMNS = [
   {
+    id: "style",
+    th: "สไตล์ตัวละครภาพวาด",
+    en: "Illustrated Style",
+    subTh: "8 สไตล์ภาพวาด + น้องคอร์กี้",
+    subEn: "8 Hand-drawn Travelers + Corgi",
+    previewPart: "character",
+    previewVal: "coat-guide",
+    parts: ["character", "pet"],
+  },
+  {
     id: "head",
     th: "ทรงผมและใบหน้า",
     en: "Head & Hair",
@@ -86,13 +96,13 @@ const WARDROBE_COLUMNS = [
   },
   {
     id: "props",
-    th: "ไอเทมถือ · สัตว์เลี้ยง · ท่าทาง",
-    en: "Props, Pet & Pose",
-    subTh: "กาแฟ · แผนที่ · คอร์กี้ · ท่าโพส",
-    subEn: "Coffee · Map · Corgi · Poses",
+    th: "ไอเทมถือ & ท่าทาง",
+    en: "Props & Pose",
+    subTh: "กาแฟ · แผนที่ · ท่าโพส · ออร่า",
+    subEn: "Coffee · Map · Poses · Aura",
     previewPart: "handheld",
     previewVal: "coffee",
-    parts: ["handheld", "pet", "pose", "aura"],
+    parts: ["handheld", "pose", "aura"],
   },
 ];
 
@@ -1454,7 +1464,13 @@ export default function ProfilePage({
                                             className={`nvp-item-tile ${selected ? "is-selected" : ""} ${unlocked ? "" : "is-locked"}`}
                                             aria-pressed={selected}
                                             onClick={() =>
-                                              setDraftLook((prev) => ({ ...prev, [partKey]: val }))
+                                              setDraftLook((prev) => ({
+                                                ...prev,
+                                                ...(partKey === "character" || partKey === "pet" || partKey === "aura"
+                                                  ? {}
+                                                  : { character: "custom" }),
+                                                [partKey]: val,
+                                              }))
                                             }
                                           >
                                             <WardrobeItemIcon

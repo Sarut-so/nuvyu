@@ -11,6 +11,17 @@ const PANTS_ALT = "#3a4d55";
 const KHAKI = "#8f7a58";
 const SHOE = "#8c4a2e";
 
+const ILLUSTRATED_CHARACTERS = new Set([
+  "coat-guide",
+  "parka-cafe",
+  "explorer-pack",
+  "camp-nature",
+  "cafe-tote",
+  "culture-knit",
+  "city-shopper",
+  "hoodie-backpacker",
+]);
+
 export default function TravelerAvatar({
   look: rawLook,
   face = false,
@@ -20,6 +31,92 @@ export default function TravelerAvatar({
   ...rest
 }) {
   const look = { ...DEFAULT_LOOK, ...(rawLook || {}) };
+  const charId = look.character || "coat-guide";
+  const baseUrl = import.meta.env?.BASE_URL || "/";
+
+  if (ILLUSTRATED_CHARACTERS.has(charId)) {
+    const imgSrc = `${baseUrl}images/travelers/${charId}.png`;
+    if (face) {
+      return (
+        <span
+          {...rest}
+          aria-hidden="true"
+          className={`traveler-art traveler-art-face ${className}`.trim()}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+            borderRadius: "50%",
+            width: "100%",
+            height: "100%",
+            background: "#f6eedf",
+            ...(rest.style || {}),
+          }}
+        >
+          <img
+            src={imgSrc}
+            alt=""
+            style={{
+              width: "185%",
+              height: "185%",
+              objectFit: "cover",
+              objectPosition: "50% 6%",
+              transform: "translateY(26%)",
+              pointerEvents: "none",
+            }}
+          />
+        </span>
+      );
+    }
+
+    return (
+      <span
+        {...rest}
+        aria-hidden="true"
+        className={`traveler-art traveler-art-illustrated ${walking ? "traveler-walking" : ""} ${className}`.trim()}
+        style={{
+          position: "relative",
+          display: "inline-flex",
+          alignItems: "flex-end",
+          justifyContent: "center",
+          lineHeight: 0,
+          ...(rest.style || {}),
+        }}
+      >
+        <img
+          src={imgSrc}
+          alt=""
+          className="traveler-illustrated-img"
+          style={{
+            height: "100%",
+            width: "auto",
+            maxWidth: "100%",
+            objectFit: "contain",
+            display: "block",
+            pointerEvents: "none",
+          }}
+        />
+        {look.pet === "corgi" && (
+          <img
+            src={`${baseUrl}images/travelers/pet-corgi.png`}
+            alt=""
+            className="traveler-illustrated-pet"
+            style={{
+              height: "36%",
+              width: "auto",
+              marginLeft: "-12px",
+              marginBottom: "2px",
+              objectFit: "contain",
+              display: "block",
+              pointerEvents: "none",
+            }}
+          />
+        )}
+      </span>
+    );
+  }
+
   const hairFill = look.hairColor || "#3d2d25";
   const activePose = face ? "default" : (poseProp || look.pose || "stride");
   const outfit = look.outfitStyle || "coat";
@@ -609,6 +706,27 @@ export default function TravelerAvatar({
 
 // Crisp miniature editorial SVG icons for each wardrobe option tile (matches reference sheet!)
 export function WardrobeItemIcon({ partKey, value, color = "#d27447" }) {
+  const baseUrl = import.meta.env?.BASE_URL || "/";
+  if (partKey === "character" && ILLUSTRATED_CHARACTERS.has(value)) {
+    return (
+      <img
+        src={`${baseUrl}images/travelers/${value}.png`}
+        alt=""
+        className="nvp-tile-img"
+        style={{ width: 42, height: 52, objectFit: "contain", display: "block" }}
+      />
+    );
+  }
+  if (partKey === "pet" && value === "corgi") {
+    return (
+      <img
+        src={`${baseUrl}images/travelers/pet-corgi.png`}
+        alt=""
+        className="nvp-tile-img"
+        style={{ width: 38, height: 38, objectFit: "contain", display: "block" }}
+      />
+    );
+  }
   if (typeof value === "string" && value.startsWith("#")) {
     return (
       <span

@@ -3,6 +3,17 @@ import { getAppStorage } from "./safeStorage.js";
 // ── Unlockable Wardrobe & Gear Catalog ───────────────────────────────────────
 // Index layout: [value, thLabel, enLabel, unlockLevel]
 export const TRAVELER_PARTS = {
+  character: [
+    ["coat-guide", "สายถ่ายรูปโค้ทยาว", "Coat Photographer", 1],
+    ["parka-cafe", "สายชิลพาร์กา", "Cozy Parka", 1],
+    ["explorer-pack", "นักสำรวจแบคแพค", "Trek Explorer", 1],
+    ["camp-nature", "สายแคมป์ลุยป่า", "Camp Nature", 1],
+    ["cafe-tote", "สายคาเฟ่ชิล", "Cafe Tote", 1],
+    ["culture-knit", "สายวัฒนธรรม", "Culture Knit", 1],
+    ["city-shopper", "สายซิตี้ช้อปปิ้ง", "City Shopper", 1],
+    ["hoodie-backpacker", "สายลุยฮู้ดดี้", "Backpacker Hoodie", 1],
+    ["custom", "แต่งเอง (SVG)", "Custom SVG", 1],
+  ],
   skin: [
     ["#fde0c8", "ขาวอมชมพู", "Porcelain", 1],
     ["#f4c5a4", "ผิวสว่าง", "Light", 1],
@@ -113,6 +124,7 @@ export const TRAVELER_PARTS = {
 };
 
 export const TRAVELER_LABELS = {
+  character: ["สไตล์ตัวละครภาพวาด", "Illustrated Character"],
   skin: ["โทนผิว", "Skin tone"],
   hair: ["ทรงผม", "Hairstyle"],
   hairColor: ["สีผม", "Hair color"],
@@ -129,6 +141,7 @@ export const TRAVELER_LABELS = {
 };
 
 export const DEFAULT_LOOK = {
+  character: "coat-guide",
   skin: "#f4c5a4",
   hair: "wave",
   hairColor: "#4a3228",
@@ -329,11 +342,12 @@ const COMPANION_PRESETS = [
   {
     name: "คู่หู #2",
     look: {
+      character: "parka-cafe",
       skin: "#f4c5a4",
       hair: "bob",
-      top: "#d27447",
-      bag: "#315464",
-      hat: "none",
+      top: "#334e47",
+      bag: "#d27447",
+      hat: "bucket",
       accessory: "glasses",
       aura: "warm",
     },
@@ -341,6 +355,7 @@ const COMPANION_PRESETS = [
   {
     name: "เพื่อน #3",
     look: {
+      character: "explorer-pack",
       skin: "#c88558",
       hair: "crop",
       top: "#657c65",
@@ -353,12 +368,13 @@ const COMPANION_PRESETS = [
   {
     name: "เพื่อน #4",
     look: {
+      character: "city-shopper",
       skin: "#f4c5a4",
       hair: "wave",
       top: "#315464",
-      bag: "#db834e",
-      hat: "bucket",
-      accessory: "none",
+      bag: "#d27447",
+      hat: "none",
+      accessory: "sunglasses",
       aura: "warm",
     },
   },
