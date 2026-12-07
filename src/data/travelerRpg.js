@@ -1,63 +1,37 @@
 import { getAppStorage } from "./safeStorage.js";
+import { COUNTRY_MATCHERS, detectTripCountryKey } from "../components/PresetAvatarIcons.jsx";
 
 /**
- * Minimal Editorial Avatar, Dynamic Traveler Tier & Interactive Trip Crew data layer for Nuvyu.
+ * Minimal Editorial Avatar, Dynamic Traveler Tier, Visited Countries & Interactive Trip Crew data layer.
  */
 
 export const AVATAR_PALETTES = [
   {
     id: "deep",
-    th: "Dark Slate",
-    en: "Dark Slate",
-    bg: "linear-gradient(135deg, #1a2e35 0%, #2f4d57 100%)",
-    solid: "#1a2e35",
+    th: "Deep Slate",
+    en: "Deep Slate",
+    bg: "#1D3036",
+    solid: "#1D3036",
     ring: "#E06D3B",
-    text: "#fffaf0",
+    text: "#FDFBF7",
   },
   {
     id: "terracotta",
     th: "Terracotta",
     en: "Terracotta",
-    bg: "linear-gradient(135deg, #E06D3B 0%, #c75625 100%)",
+    bg: "#E06D3B",
     solid: "#E06D3B",
-    ring: "#1a2e35",
-    text: "#fffaf0",
+    ring: "#1D3036",
+    text: "#FDFBF7",
   },
   {
     id: "sage",
-    th: "Sage",
-    en: "Sage",
-    bg: "linear-gradient(135deg, #4b6656 0%, #354d40 100%)",
-    solid: "#4b6656",
-    ring: "#d9a566",
-    text: "#fffaf0",
-  },
-  {
-    id: "sand",
-    th: "Warm Sand",
-    en: "Warm Sand",
-    bg: "linear-gradient(135deg, #c28e54 0%, #996a37 100%)",
-    solid: "#b8844c",
-    ring: "#1a2e35",
-    text: "#fffaf0",
-  },
-  {
-    id: "slate",
-    th: "Nordic Slate",
-    en: "Nordic Slate",
-    bg: "linear-gradient(135deg, #3b4d5c 0%, #24313c 100%)",
-    solid: "#3b4d5c",
-    ring: "#e6be8a",
-    text: "#fffaf0",
-  },
-  {
-    id: "plum",
-    th: "Editorial Plum",
-    en: "Editorial Plum",
-    bg: "linear-gradient(135deg, #5e3d4c 0%, #402733 100%)",
-    solid: "#5e3d4c",
+    th: "Sage Green",
+    en: "Sage Green",
+    bg: "#526658",
+    solid: "#526658",
     ring: "#E06D3B",
-    text: "#fffaf0",
+    text: "#FDFBF7",
   },
 ];
 
@@ -80,7 +54,7 @@ export const TRAVELER_PARTS = {
 };
 
 export const TRAVELER_LABELS = {
-  avatarPalette: { th: "โทนสีอวาตาร์", en: "Avatar Palette" },
+  avatarPalette: { th: "สีพื้นหลัง", en: "Background Color" },
 };
 
 export const PARTY_MODES = [
@@ -91,12 +65,9 @@ export const PARTY_MODES = [
 
 export const TRAVELER_CLASSES = [
   { id: "explorer", th: "Explorer", en: "Explorer" },
-  { id: "photographer", th: "Photography", en: "Photography" },
-  { id: "foodie", th: "Cafes & Food", en: "Cafes & Food" },
-  { id: "slow", th: "Slow Travel", en: "Slow Travel" },
 ];
 
-const COMPANION_PALETTE_CYCLE = ["terracotta", "sage", "sand", "slate", "plum", "deep"];
+const COMPANION_PALETTE_CYCLE = ["terracotta", "sage", "deep"];
 
 export function getInitialFromName(name, fallback = "N") {
   const clean = String(name || "").trim();
@@ -118,8 +89,8 @@ export function createDefaultCompanion(index = 0, locale = "th") {
   return {
     id: `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
-    role: isThai ? "ผู้ร่วมทริป" : "Co-Traveler",
-    online: false,
+    role: "Co-traveler",
+    online: index === 0,
     look: {
       avatarMode: "monogram",
       avatarPalette: paletteId,
@@ -160,7 +131,7 @@ function notifyRpgListeners() {
     try {
       fn();
     } catch {
-      // ignore listener errors
+      // ignore
     }
   }
 }
@@ -185,7 +156,7 @@ export function loadRpgState(userOrId) {
             typeof c?.name === "string" && c.name.trim()
               ? c.name.trim().slice(0, 40)
               : `เพื่อน #${idx + 2}`,
-          role: typeof c?.role === "string" && c.role.trim() ? c.role.trim().slice(0, 28) : "",
+          role: typeof c?.role === "string" && c.role.trim() ? c.role.trim().slice(0, 28) : "Co-traveler",
           online: Boolean(c?.online),
           look: {
             avatarMode: ["monogram", "preset", "photo"].includes(c?.look?.avatarMode)
@@ -226,7 +197,7 @@ export function saveRpgState(userOrId, nextState) {
     const storage = getAppStorage();
     storage.setItem(getStorageKey(userOrId), JSON.stringify(nextState));
   } catch {
-    // ignore storage quota error
+    // ignore
   }
   notifyRpgListeners();
   return nextState;
@@ -234,8 +205,8 @@ export function saveRpgState(userOrId, nextState) {
 
 /**
  * Dynamic Traveler Tier computed automatically from user's real trip database stats:
- * - 15+ travel days -> Seasoned Traveler
  * - 3+ countries    -> Globetrotter
+ * - 15+ travel days -> Seasoned Traveler
  * - 3-5 trips       -> Explorer
  * - 1-2 trips (or 0)-> First-Timer
  */
@@ -244,10 +215,9 @@ export function computeTravelerTier({ tripCount = 0, totalDays = 0, countryCount
     return {
       id: "seasoned",
       label: "Seasoned Traveler",
-      th: "Seasoned Traveler",
-      en: "Seasoned Traveler",
-      criteriaTh: "15+ วันเดินทาง",
-      criteriaEn: "15+ travel days",
+      level: 3,
+      criteriaTh: `${totalDays} วันเดินทาง`,
+      criteriaEn: `${totalDays} travel days`,
       tone: "seasoned",
     };
   }
@@ -255,10 +225,9 @@ export function computeTravelerTier({ tripCount = 0, totalDays = 0, countryCount
     return {
       id: "globetrotter",
       label: "Globetrotter",
-      th: "Globetrotter",
-      en: "Globetrotter",
-      criteriaTh: "3+ ประเทศ",
-      criteriaEn: "3+ countries",
+      level: 3,
+      criteriaTh: `${countryCount} ประเทศ`,
+      criteriaEn: `${countryCount} countries`,
       tone: "globetrotter",
     };
   }
@@ -266,27 +235,121 @@ export function computeTravelerTier({ tripCount = 0, totalDays = 0, countryCount
     return {
       id: "explorer",
       label: "Explorer",
-      th: "Explorer",
-      en: "Explorer",
-      criteriaTh: "3–5 ทริป",
-      criteriaEn: "3–5 trips",
+      level: 2,
+      criteriaTh: `${tripCount} ทริป`,
+      criteriaEn: `${tripCount} trips`,
       tone: "explorer",
     };
   }
   return {
     id: "first-timer",
     label: "First-Timer",
-    th: "First-Timer",
-    en: "First-Timer",
-    criteriaTh: tripCount >= 1 ? "1–2 ทริป" : "เริ่มต้นเดินทาง",
-    criteriaEn: tripCount >= 1 ? "1–2 trips" : "Getting started",
+    level: 1,
+    criteriaTh: tripCount >= 1 ? `${tripCount} ทริป` : "เริ่มต้นเดินทาง",
+    criteriaEn: tripCount >= 1 ? `${tripCount} trip(s)` : "Getting started",
     tone: "first-timer",
   };
 }
 
 /**
- * Returns editorial member bubbles with full name, role, and online status
- * for Interactive Avatar Stack on Trip Cards & Trip Detail Covers.
+ * Computes visited countries breakdown for the interactive Countries Popover.
+ */
+export function getVisitedCountriesBreakdown(trips = [], locale = "th") {
+  const safeTrips = Array.isArray(trips) ? trips : [];
+  const counts = new Map();
+
+  for (const trip of safeTrips) {
+    const key = detectTripCountryKey(trip);
+    if (key && COUNTRY_MATCHERS[key]) {
+      const info = COUNTRY_MATCHERS[key];
+      const existing = counts.get(key) || {
+        key,
+        flag: info.flag,
+        label: locale === "th" ? info.th : info.en,
+        count: 0,
+      };
+      existing.count += 1;
+      counts.set(key, existing);
+    } else if (trip?.country && String(trip.country).trim()) {
+      const raw = String(trip.country).trim();
+      const norm = raw.toLowerCase();
+      const existing = counts.get(norm) || {
+        key: norm,
+        flag: "🌍",
+        label: raw,
+        count: 0,
+      };
+      existing.count += 1;
+      counts.set(norm, existing);
+    }
+  }
+
+  return Array.from(counts.values()).sort((a, b) => b.count - a.count);
+}
+
+/**
+ * Derives next destination flag, short city tag, countdown days & GPS coordinates
+ * for the 3D Flip Peek back face, Tier/Countdown pill toggle, and Active Trip Card.
+ */
+export function getNextTripInfo(trips = []) {
+  const safeTrips = Array.isArray(trips) ? trips : [];
+  if (safeTrips.length === 0) {
+    return {
+      hasTrip: false,
+      flag: "✈️",
+      tag: "NUVYU",
+      cityLabel: "Next Trip",
+      daysUntil: null,
+      duration: 0,
+      coords: "13.7563° N, 100.5018° E",
+      trip: null,
+    };
+  }
+
+  const todayMs = new Date().setHours(0, 0, 0, 0);
+  // Prefer nearest upcoming trip, otherwise latest trip
+  let chosen = safeTrips[0];
+  let bestDiff = Infinity;
+  for (const tr of safeTrips) {
+    if (tr?.start) {
+      const ms = new Date(tr.start).setHours(0, 0, 0, 0);
+      if (Number.isFinite(ms)) {
+        const diff = Math.round((ms - todayMs) / 86400000);
+        if (diff >= 0 && diff < bestDiff) {
+          bestDiff = diff;
+          chosen = tr;
+        }
+      }
+    }
+  }
+
+  const countryKey = detectTripCountryKey(chosen);
+  const matcher = countryKey ? COUNTRY_MATCHERS[countryKey] : null;
+  const firstCity =
+    (Array.isArray(chosen?.cities) && chosen.cities[0]) ||
+    chosen?.country ||
+    chosen?.name ||
+    "TRIP";
+
+  const dayBuckets = Array.isArray(chosen?.days)
+    ? chosen.days
+    : Object.values(chosen?.days || {});
+  const duration = Number(chosen?.duration) > 0 ? Number(chosen.duration) : dayBuckets.length;
+
+  return {
+    hasTrip: true,
+    flag: matcher?.flag || "🌍",
+    tag: String(firstCity).trim().slice(0, 10).toUpperCase(),
+    cityLabel: String(firstCity).trim(),
+    daysUntil: Number.isFinite(bestDiff) ? bestDiff : null,
+    duration,
+    coords: matcher?.coords || "35.6762° N, 139.6503° E",
+    trip: chosen,
+  };
+}
+
+/**
+ * Returns editorial member bubbles with full name, role, and online status.
  */
 export function getTripCrewMembers({
   userId = "",
@@ -302,7 +365,7 @@ export function getTripCrewMembers({
   const visibleCount = Math.min(safeCount, maxVisible);
 
   const primaryName = String(nickname || "").trim() || (locale === "th" ? "คุณ" : "You");
-  const primaryPalette = PALETTE_MAP[look?.avatarPalette] ? look.avatarPalette : "deep";
+  const primaryPalette = PALETTE_MAP[look?.avatarPalette] ? look.avatarPalette : "terracotta";
 
   const members = [
     {
@@ -312,7 +375,9 @@ export function getTripCrewMembers({
       online: true,
       initial: getInitialFromName(look?.monogram || primaryName, "N"),
       look: {
-        avatarMode: look?.avatarMode || (look?.presetIcon ? "preset" : look?.photoDataUrl || photoUrl ? "photo" : "monogram"),
+        avatarMode:
+          look?.avatarMode ||
+          (look?.presetIcon ? "preset" : look?.photoDataUrl || photoUrl ? "photo" : "monogram"),
         avatarPalette: primaryPalette,
         presetIcon: look?.presetIcon || "",
         photoDataUrl: look?.photoDataUrl || photoUrl || "",
@@ -328,20 +393,20 @@ export function getTripCrewMembers({
       members.push({
         id: saved.id || `comp-${i}`,
         name: saved.name,
-        role: saved.role || (locale === "th" ? "Co-Traveler" : "Co-Traveler"),
+        role: saved.role || "Co-traveler",
         online: Boolean(saved.online),
         initial: getInitialFromName(saved.look?.monogram || saved.name, String(i + 1)),
         look: saved.look,
       });
     } else {
-      const fallbackPalette = COMPANION_PALETTE_CYCLE[(i - 1) % COMPANION_PALETTE_CYCLE.length];
+      const fallbackPalette = COMPANION_PALETTE_CYCLE[i % COMPANION_PALETTE_CYCLE.length];
       const fallbackLetters = ["P", "M", "K", "B"];
       const fallbackName = locale === "th" ? `เพื่อน #${i + 1}` : `Guest #${i + 1}`;
       members.push({
         id: `guest-${i}`,
         name: fallbackName,
-        role: "Co-Traveler",
-        online: false,
+        role: "Co-traveler",
+        online: i === 1,
         initial: fallbackLetters[(i - 1) % fallbackLetters.length],
         look: {
           avatarMode: "monogram",
@@ -361,9 +426,6 @@ export function getTripCrewMembers({
   };
 }
 
-/**
- * Lightweight traveler stats summary + Dynamic Traveler Tier.
- */
 export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
   const safeTrips = Array.isArray(trips) ? trips : [];
   let totalDays = 0;
@@ -374,7 +436,10 @@ export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
       ? trip.days
       : Object.values(trip?.days || {});
     totalDays += Number(trip?.duration) > 0 ? Number(trip.duration) : dayBuckets.length;
-    if (trip?.country && String(trip.country).trim()) {
+    const detected = detectTripCountryKey(trip);
+    if (detected) {
+      countries.add(detected);
+    } else if (trip?.country && String(trip.country).trim()) {
       countries.add(String(trip.country).trim().toLowerCase());
     }
   }
@@ -384,7 +449,7 @@ export function computeTravelerProgress({ trips = [], savedCount = 0 } = {}) {
   const tier = computeTravelerTier({ tripCount, totalDays, countryCount });
 
   return {
-    level: Math.max(1, tripCount),
+    level: tier.level,
     tripCount,
     totalDays,
     countryCount,

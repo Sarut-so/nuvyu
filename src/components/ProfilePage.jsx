@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Camera,
+  ArrowLeftRight,
   Check,
+  ChevronDown,
   ChevronRight,
   Cloud,
   Compass,
@@ -11,21 +12,16 @@ import {
   Heart,
   Image as ImageIcon,
   KeyRound,
-  Landmark,
   Lock,
   LogIn,
   LogOut,
   MapPin,
-  PawPrint,
   Pencil,
   Plus,
   RefreshCw,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
-  Type,
-  Upload,
   UserPlus,
   Users,
   X,
@@ -37,8 +33,11 @@ import {
   DEFAULT_LOOK,
   computeTravelerProgress,
   createDefaultCompanion,
+  getInitialFromName,
+  getNextTripInfo,
   getPaletteById,
   getTripCrewMembers,
+  getVisitedCountriesBreakdown,
   loadRpgState,
   saveRpgState,
   subscribeRpgState,
@@ -46,6 +45,7 @@ import {
 import TravelerAvatar, { MemberBubbles } from "./TravelerAvatar.jsx";
 import PresetAvatarIcon, {
   PRESET_AVATAR_ICONS,
+  PRESET_ICON_MAP,
   getUnlockedCountryKeys,
   isPresetIconUnlocked,
 } from "./PresetAvatarIcons.jsx";
@@ -182,6 +182,7 @@ export default function ProfilePage({
   const isThai = locale === "th";
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const popoverRef = useRef(null);
 
   const oauthPhoto =
     user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
@@ -203,21 +204,26 @@ export default function ProfilePage({
     ...(look || {}),
   }));
 
-  // Avatar Mode Switcher ("monogram" | "preset" | "photo") & Preset Category ("animals" | "landmarks")
-  const [avatarTab, setAvatarTab] = useState(() => {
-    const m = look?.avatarMode;
-    if (["monogram", "preset", "photo"].includes(m)) return m;
-    if (look?.presetIcon) return "preset";
-    if (look?.photoDataUrl) return "photo";
-    return "monogram";
+  // 4-tab switcher: "initial" | "animals" | "landmarks" | "photo"
+  const [modeTab, setModeTab] = useState(() => {
+    if (look?.avatarMode === "photo") return "photo";
+    if (look?.avatarMode === "preset" && look?.presetIcon) {
+      const info = PRESET_ICON_MAP[look.presetIcon];
+      return info?.category === "landmarks" ? "landmarks" : "animals";
+    }
+    return "initial";
   });
-  const [presetCategory, setPresetCategory] = useState("animals");
+
+  // Prototype Interactive States
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [showCountdownPill, setShowCountdownPill] = useState(false);
+  const [countriesOpen, setCountriesOpen] = useState(false);
   const [lockedNotice, setLockedNotice] = useState(null);
 
   const [editOpen, setEditOpen] = useState(false);
   const [crewOpen, setCrewOpen] = useState(false);
   const [crewState, setCrewState] = useState(() => loadRpgState(user));
-  const [savedToast, setSavedToast] = useState("");
+  const [toastMsg, setToastMsg] = useState("");
   const [uploadError, setUploadError] = useState("");
 
   // Account & password state
@@ -256,11 +262,28 @@ export default function ProfilePage({
     return subscribeRpgState(() => setCrewState(loadRpgState(user)));
   }, [user?.id]);
 
+  // Close countries popover on outside click
+  useEffect(() => {
+    if (!countriesOpen) return;
+    function handleOutside(e) {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setCountriesOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [countriesOpen]);
+
   const safeTrips = useMemo(() => (Array.isArray(trips) ? trips : []), [trips]);
   const safeDocs = useMemo(() => (Array.isArray(documents) ? documents : []), [documents]);
 
-  // Unlocked landmark countries derived directly from the user's trips
+  // Unlocked landmark countries derived directly from user's trips
   const unlockedCountries = useMemo(() => getUnlockedCountryKeys(safeTrips), [safeTrips]);
+  const visitedCountries = useMemo(
+    () => getVisitedCountriesBreakdown(safeTrips, locale),
+    [safeTrips, locale]
+  );
+  const nextTripInfo = useMemo(() => getNextTripInfo(safeTrips), [safeTrips]);
 
   const animalPresets = useMemo(
     () => PRESET_AVATAR_ICONS.filter((i) => i.category === "animals"),
@@ -269,10 +292,6 @@ export default function ProfilePage({
   const landmarkPresets = useMemo(
     () => PRESET_AVATAR_ICONS.filter((i) => i.category === "landmarks"),
     []
-  );
-  const unlockedLandmarkCount = useMemo(
-    () => landmarkPresets.filter((item) => isPresetIconUnlocked(item.id, unlockedCountries)).length,
-    [landmarkPresets, unlockedCountries]
   );
 
   // Saved destinations
@@ -321,14 +340,9 @@ export default function ProfilePage({
     (user?.email ? user.email.split("@")[0] : "") ||
     (isThai ? "นักเดินทาง Nuvyu" : "Nuvyu Traveler");
 
-  const primaryCountry = useMemo(() => {
-    if (meta.homeCity) return meta.homeCity;
-    const withCountry = safeTrips.find((tr) => tr?.country && String(tr.country).trim());
-    return withCountry ? String(withCountry.country).trim() : "";
-  }, [meta.homeCity, safeTrips]);
-
-  const featuredTrip = safeTrips[0] || null;
+  const userInitial = getInitialFromName(draftLook.monogram || displayName, "N");
   const activePalette = getPaletteById(draftLook.avatarPalette);
+  const featuredTrip = nextTripInfo.trip || safeTrips[0] || null;
 
   const previewCrew = useMemo(() => {
     const companionCount = Math.max(
@@ -345,13 +359,15 @@ export default function ProfilePage({
     });
   }, [user?.id, displayName, draftLook, oauthPhoto, featuredTrip, crewState.companions, locale]);
 
-  function flashSaved(msg) {
-    setSavedToast(msg || (isThai ? "บันทึกแล้ว" : "Saved"));
-    setTimeout(() => setSavedToast(""), 2400);
+  function flashToast(msg) {
+    setToastMsg(msg);
+    clearTimeout(window.__nvProfileToastTimer);
+    window.__nvProfileToastTimer = setTimeout(() => setToastMsg(""), 2500);
   }
 
   function persistLook(nextLook) {
     setDraftLook(nextLook);
+    setIsFlipped(false);
     if (typeof saveProfile === "function") {
       saveProfile({
         nickname: draftNickname.trim() || nickname || "",
@@ -360,15 +376,29 @@ export default function ProfilePage({
     }
   }
 
-  function handleSwitchAvatarTab(mode) {
-    setAvatarTab(mode);
+  function handleSelectModeTab(tab) {
+    setModeTab(tab);
     setLockedNotice(null);
-    if (mode === "monogram") {
+    if (tab === "initial") {
       persistLook({ ...draftLook, avatarMode: "monogram" });
-    } else if (mode === "preset") {
-      const nextPreset = draftLook.presetIcon || "shiba-scarf";
-      persistLook({ ...draftLook, avatarMode: "preset", presetIcon: nextPreset });
-    } else if (mode === "photo") {
+    } else if (tab === "animals") {
+      const currentInfo = PRESET_ICON_MAP[draftLook.presetIcon];
+      const nextIcon = currentInfo?.category === "animals" ? draftLook.presetIcon : "golden";
+      persistLook({ ...draftLook, avatarMode: "preset", presetIcon: nextIcon });
+    } else if (tab === "landmarks") {
+      const firstUnlocked = landmarkPresets.find((item) =>
+        isPresetIconUnlocked(item.id, unlockedCountries)
+      );
+      if (firstUnlocked) {
+        const currentInfo = PRESET_ICON_MAP[draftLook.presetIcon];
+        const nextIcon =
+          currentInfo?.category === "landmarks" &&
+          isPresetIconUnlocked(draftLook.presetIcon, unlockedCountries)
+            ? draftLook.presetIcon
+            : firstUnlocked.id;
+        persistLook({ ...draftLook, avatarMode: "preset", presetIcon: nextIcon });
+      }
+    } else if (tab === "photo") {
       if (draftLook.photoDataUrl || oauthPhoto) {
         persistLook({ ...draftLook, avatarMode: "photo" });
       }
@@ -376,29 +406,29 @@ export default function ProfilePage({
   }
 
   function handleSelectPalette(paletteId) {
-    const nextLook = {
+    persistLook({
       ...draftLook,
       avatarPalette: paletteId,
-    };
-    persistLook(nextLook);
-    flashSaved(isThai ? "เปลี่ยนโทนสีวงกลมแล้ว" : "Background color updated");
+    });
   }
 
   function handleSelectPresetIcon(item) {
     const unlocked = isPresetIconUnlocked(item.id, unlockedCountries);
     if (!unlocked) {
       setLockedNotice(item);
+      flashToast(
+        isThai
+          ? `🔒 สร้างทริปไป "${item.countryTh}" เพื่อปลดล็อกไอคอนนี้`
+          : `🔒 Create a trip to ${item.countryEn} to unlock`
+      );
       return;
     }
     setLockedNotice(null);
-    setAvatarTab("preset");
-    const nextLook = {
+    persistLook({
       ...draftLook,
       avatarMode: "preset",
       presetIcon: item.id,
-    };
-    persistLook(nextLook);
-    flashSaved(isThai ? `เลือกไอคอน "${item.th}" แล้ว` : `Selected "${item.en}"`);
+    });
   }
 
   async function handlePhotoUpload(event) {
@@ -414,14 +444,13 @@ export default function ProfilePage({
     setUploadError("");
     try {
       const dataUrl = await resizeAvatarFile(file);
-      setAvatarTab("photo");
-      const nextLook = {
+      setModeTab("photo");
+      persistLook({
         ...draftLook,
         avatarMode: "photo",
         photoDataUrl: dataUrl,
-      };
-      persistLook(nextLook);
-      flashSaved(isThai ? "อัปเดตรูปโปรไฟล์แล้ว" : "Profile photo updated");
+      });
+      flashToast(isThai ? "อัปเดตรูปโปรไฟล์เรียบร้อย ✨" : "Profile photo updated ✨");
     } catch {
       setUploadError(
         isThai ? "ไม่สามารถอ่านไฟล์รูปนี้ได้ ลองใหม่อีกครั้ง" : "Could not process image"
@@ -430,14 +459,13 @@ export default function ProfilePage({
   }
 
   function handleRemovePhoto() {
-    setAvatarTab("monogram");
-    const nextLook = {
+    setModeTab("initial");
+    persistLook({
       ...draftLook,
       avatarMode: "monogram",
       photoDataUrl: "",
-    };
-    persistLook(nextLook);
-    flashSaved(isThai ? "กลับไปใช้อักษรย่อแล้ว" : "Switched to monogram");
+    });
+    flashToast(isThai ? "กลับไปใช้อักษรย่อแล้ว" : "Switched to monogram");
   }
 
   function handleSaveProfileInfo(event) {
@@ -461,7 +489,7 @@ export default function ProfilePage({
       });
     }
     setEditOpen(false);
-    flashSaved(isThai ? "บันทึกโปรไฟล์เรียบร้อย" : "Profile saved");
+    flashToast(isThai ? "บันทึกโปรไฟล์เรียบร้อย ✨" : "Profile saved ✨");
   }
 
   function toggleStyle(styleId) {
@@ -577,202 +605,264 @@ export default function ProfilePage({
   }
 
   const hasCustomPhoto = Boolean(draftLook.photoDataUrl);
-  const activeStyleLabels = TRAVEL_STYLES.filter((s) => meta.styles.includes(s.id));
   const tier = stats.tier;
-  const visiblePresets = presetCategory === "animals" ? animalPresets : landmarkPresets;
+  const activePresetInfo = PRESET_ICON_MAP[draftLook.presetIcon];
+
+  // Dynamic Tier / Countdown Pill text
+  const primaryRegionLabel =
+    meta.homeCity ||
+    (visitedCountries[0]?.label?.split(" ")[0] || (isThai ? tier.criteriaTh : tier.criteriaEn));
+
+  const tierPillLabel = showCountdownPill
+    ? nextTripInfo.hasTrip
+      ? nextTripInfo.daysUntil !== null
+        ? isThai
+          ? `กำลังจะไป: ${nextTripInfo.cityLabel} (อีก ${nextTripInfo.daysUntil} วัน)`
+          : `Next up: ${nextTripInfo.cityLabel} (in ${nextTripInfo.daysUntil}d)`
+        : isThai
+          ? `ทริปถัดไป: ${nextTripInfo.cityLabel} (${nextTripInfo.duration || 1} วัน)`
+          : `Next trip: ${nextTripInfo.cityLabel} (${nextTripInfo.duration || 1}d)`
+      : isThai
+        ? "ยังไม่มีทริปถัดไป · กดสร้างทริปเลย"
+        : "No upcoming trip yet"
+    : `${tier.label} · ${primaryRegionLabel}`;
+
+  const unlockedFlagsStr = visitedCountries
+    .slice(0, 4)
+    .map((c) => c.flag)
+    .join(" ");
 
   return (
     <main className="nv-ed-profile" id="profile-page-root">
       <div className="nv-ed-container">
-        {/* Page Eyebrow */}
+        {/* Page Header */}
         <div className="nv-ed-page-head">
           <div>
             <span className="nv-ed-eyebrow">NUVYU · TRAVELER PASSPORT</span>
             <h1>{isThai ? "โปรไฟล์นักเดินทาง" : "Traveler Profile"}</h1>
           </div>
-          {savedToast && (
-            <span className="nv-ed-toast" role="status">
-              <Check size={14} aria-hidden="true" />
-              {savedToast}
-            </span>
-          )}
-        </div>
 
-        {/* HERO MINIMAL EDITORIAL PASSPORT CARD */}
-        <section className="nv-ed-passport-card" aria-label={t("profile")}>
-          <div className="nv-ed-passport-top">
-            <div className="nv-ed-identity">
-              <div className="nv-ed-avatar-wrap">
-                <TravelerAvatar
-                  look={draftLook}
-                  name={displayName}
-                  photoUrl={oauthPhoto}
-                  size={72}
-                />
-                <button
-                  type="button"
-                  className="nv-ed-avatar-cam"
-                  onClick={() => fileInputRef.current?.click()}
-                  title={isThai ? "อัปโหลดรูปโปรไฟล์" : "Upload profile photo"}
-                  aria-label={isThai ? "อัปโหลดรูปโปรไฟล์" : "Upload profile photo"}
-                >
-                  <Camera size={13} aria-hidden="true" />
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="nv-ed-hidden-input"
-                  onChange={handlePhotoUpload}
-                />
-              </div>
+          <div className="nv-ed-head-actions">
+            <button
+              type="button"
+              id="profile-edit-info-btn"
+              className="nv-ed-btn nv-ed-btn-ghost"
+              onClick={() => setEditOpen((v) => !v)}
+            >
+              {editOpen ? <X size={15} aria-hidden="true" /> : <Pencil size={15} aria-hidden="true" />}
+              <span>
+                {editOpen
+                  ? isThai
+                    ? "ปิดการแก้ไข"
+                    : "Close"
+                  : isThai
+                    ? "แก้ไขโปรไฟล์"
+                    : "Edit profile"}
+              </span>
+            </button>
 
-              <div className="nv-ed-identity-meta">
-                <div className="nv-ed-name-row">
-                  <h2>{displayName}</h2>
-                  {/* Dynamic Traveler Tier Pill */}
-                  <span
-                    id="profile-traveler-tier"
-                    className={`nv-ed-role-pill is-tier-${tier.tone}`}
-                    title={
-                      isThai
-                        ? "ระดับอัตโนมัติ: 1–2 ทริป = First-Timer · 3–5 ทริป = Explorer · 3+ ประเทศ = Globetrotter · 15+ วัน = Seasoned Traveler"
-                        : "Auto tier: 1–2 trips = First-Timer · 3–5 trips = Explorer · 3+ countries = Globetrotter · 15+ days = Seasoned Traveler"
-                    }
-                  >
-                    {tier.label}
-                    {primaryCountry ? ` · ${primaryCountry}` : ""}
-                  </span>
-                </div>
-                <p className="nv-ed-subline">
-                  {user?.email ? (
-                    <>
-                      <span>{user.email}</span>
-                      <span className="nv-ed-dot">·</span>
-                      <span className="nv-ed-sync-tag is-cloud">
-                        <Cloud size={12} aria-hidden="true" />
-                        {isThai ? "ซิงก์คลาวด์" : "Cloud synced"}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="nv-ed-sync-tag">
-                      <HardDrive size={12} aria-hidden="true" />
-                      {isThai ? "บันทึกบนอุปกรณ์นี้" : "Saved on this device"}
-                    </span>
-                  )}
-                </p>
-                {meta.bio && <p className="nv-ed-bio">{meta.bio}</p>}
-              </div>
-            </div>
-
-            <div className="nv-ed-head-actions">
+            {user ? (
               <button
                 type="button"
-                id="profile-edit-info-btn"
-                className="nv-ed-btn nv-ed-btn-ghost"
-                onClick={() => setEditOpen((v) => !v)}
+                id="profile-signout-btn"
+                className="nv-ed-btn nv-ed-btn-subtle"
+                onClick={handleSignOut}
+                disabled={busy}
               >
-                {editOpen ? <X size={15} aria-hidden="true" /> : <Pencil size={15} aria-hidden="true" />}
-                <span>
-                  {editOpen
-                    ? isThai
-                      ? "ปิดการแก้ไข"
-                      : "Close"
-                    : isThai
-                      ? "แก้ไขโปรไฟล์"
-                      : "Edit profile"}
-                </span>
+                <LogOut size={15} aria-hidden="true" />
+                <span>{isThai ? "ออกจากระบบ" : "Sign out"}</span>
               </button>
-
-              {user ? (
-                <button
-                  type="button"
-                  id="profile-signout-btn"
-                  className="nv-ed-btn nv-ed-btn-subtle"
-                  onClick={handleSignOut}
-                  disabled={busy}
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                  <span>{isThai ? "ออกจากระบบ" : "Sign out"}</span>
-                </button>
-              ) : (
-                <Link
-                  to={loginPath || "/login"}
-                  id="profile-signin-link"
-                  className="nv-ed-btn nv-ed-btn-primary"
-                >
-                  <LogIn size={15} aria-hidden="true" />
-                  <span>{isThai ? "เข้าสู่ระบบ" : "Sign in"}</span>
-                </Link>
-              )}
-            </div>
+            ) : (
+              <Link
+                to={loginPath || "/login"}
+                id="profile-signin-link"
+                className="nv-ed-btn nv-ed-btn-primary"
+              >
+                <LogIn size={15} aria-hidden="true" />
+                <span>{isThai ? "เข้าสู่ระบบ" : "Sign in"}</span>
+              </Link>
+            )}
           </div>
+        </div>
 
-          {/* Clean 3-Column Stats Strip */}
-          <div className="nv-ed-stats-strip">
-            <div className="nv-ed-stat-box">
-              <strong>{stats.tripCount}</strong>
-              <span>{isThai ? "ทริปทั้งหมด" : "Total trips"}</span>
-            </div>
-            <div className="nv-ed-stat-box">
-              <strong>{stats.totalDays}</strong>
-              <span>{isThai ? "วันเดินทาง" : "Travel days"}</span>
-            </div>
-            <div className="nv-ed-stat-box">
-              <strong>{stats.countryCount}</strong>
-              <span>{isThai ? "ประเทศ" : "Countries"}</span>
-            </div>
-          </div>
+        {/* HERO MINIMAL EDITORIAL INTERACTIVE PASSPORT CARD */}
+        <section className="nv-ed-passport-card" aria-label={t("profile")}>
+          {/* 1. User Profile Header with 80px Flip Avatar + Orbiting Status Ring */}
+          <div className="nv-ed-identity-header">
+            <div
+              id="avatarTrigger"
+              className={`nv-flip-avatar ${isFlipped ? "is-flipped" : ""}`}
+              onClick={() => setIsFlipped((v) => !v)}
+              title={isThai ? "แตะหรือชี้เพื่อดูจุดหมายถัดไป" : "Hover or tap to peek next destination"}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setIsFlipped((v) => !v);
+                }
+              }}
+            >
+              {/* Animated Orbiting Status Ring */}
+              <svg className="nv-status-ring-orbit" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#E5DFD5" strokeWidth="2.5" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="46"
+                  fill="none"
+                  stroke="#E06D3B"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="195 95"
+                />
+              </svg>
+              {/* Live Pulsing Dot on Ring */}
+              <span className="nv-status-ring-dot" aria-hidden="true" />
 
-          {/* AVATAR MODE SWITCHER + COLOR PALETTE BAR */}
-          <div className="nv-ed-avatar-studio">
-            <div className="nv-ed-mode-bar">
-              <div className="nv-ed-mode-tabs" role="tablist" aria-label={isThai ? "โหมดอวาตาร์" : "Avatar mode"}>
+              {/* 3D Flip Inner */}
+              <div className="nv-flip-inner">
+                {/* Front Face */}
+                <div className="nv-flip-face nv-flip-front">
+                  <TravelerAvatar
+                    look={draftLook}
+                    name={displayName}
+                    photoUrl={oauthPhoto}
+                    size={80}
+                    ring={false}
+                  />
+                </div>
+                {/* Back Face: Next Destination Flag & City Tag */}
+                <div className="nv-flip-face nv-flip-back">
+                  <span className="nv-flip-flag">{nextTripInfo.flag}</span>
+                  <span className="nv-flip-tag">{nextTripInfo.tag}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Name, Interactive Tier/Countdown Pill & Subline */}
+            <div className="nv-ed-identity-meta">
+              <div className="nv-ed-name-row">
+                <h2>{displayName}</h2>
                 <button
                   type="button"
-                  role="tab"
-                  id="avatar-mode-monogram"
-                  aria-selected={avatarTab === "monogram"}
-                  className={`nv-ed-mode-tab ${avatarTab === "monogram" ? "is-active" : ""}`}
-                  onClick={() => handleSwitchAvatarTab("monogram")}
+                  id="profile-traveler-tier"
+                  className="nv-tier-toggle-pill"
+                  onClick={() => setShowCountdownPill((v) => !v)}
                 >
-                  <Type size={13} aria-hidden="true" />
-                  <span>{isThai ? "อักษรย่อ" : "Monogram"}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="avatar-mode-preset"
-                  aria-selected={avatarTab === "preset"}
-                  className={`nv-ed-mode-tab ${avatarTab === "preset" ? "is-active" : ""}`}
-                  onClick={() => handleSwitchAvatarTab("preset")}
-                >
-                  <Sparkles size={13} aria-hidden="true" />
-                  <span>{isThai ? "Preset Icons" : "Preset Icons"}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="avatar-mode-photo"
-                  aria-selected={avatarTab === "photo"}
-                  className={`nv-ed-mode-tab ${avatarTab === "photo" ? "is-active" : ""}`}
-                  onClick={() => handleSwitchAvatarTab("photo")}
-                >
-                  <ImageIcon size={13} aria-hidden="true" />
-                  <span>{isThai ? "รูปจริง" : "Photo"}</span>
+                  <span>{tierPillLabel}</span>
+                  <ArrowLeftRight size={12} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Circle Background Swatches (Dark Slate, Terracotta, Sage + Editorial tones) */}
-              <div className="nv-ed-swatch-group">
-                <span className="nv-ed-bar-label">
-                  {isThai ? "สีพื้นหลัง:" : "Circle color:"}
+              <p className="nv-ed-subline">
+                {user?.email ? (
+                  <>
+                    <span>{user.email}</span>
+                    <span className="nv-ed-dot">·</span>
+                    <span className="nv-ed-sync-tag is-cloud">
+                      <Cloud size={12} aria-hidden="true" />
+                      {isThai ? "ซิงก์คลาวด์" : "Cloud synced"}
+                    </span>
+                  </>
+                ) : (
+                  <span className="nv-ed-sync-tag">
+                    <HardDrive size={12} aria-hidden="true" />
+                    {isThai ? "บันทึกบนอุปกรณ์นี้" : "Saved on this device"}
+                  </span>
+                )}
+              </p>
+
+              <p className="nv-ed-micro-hint">
+                <span className="nv-micro-dot" aria-hidden="true" />
+                <span>
+                  {meta.bio ||
+                    (isThai
+                      ? "แตะที่ป้ายระดับเพื่อสลับดูวันนับถอยหลัง · แตะรูปเพื่อพลิกดูจุดหมาย"
+                      : "Tap tier badge for countdown · tap avatar to peek destination")}
                 </span>
-                <div
-                  className="nv-ed-swatches"
-                  role="radiogroup"
-                  aria-label={isThai ? "เลือกสีพื้นหลังอวาตาร์" : "Choose avatar background"}
-                >
+              </p>
+            </div>
+          </div>
+
+          <div className="nv-ed-divider" />
+
+          {/* 2. Stats Row (3 Cards + Interactive Visited Countries Popover) */}
+          <div className="nv-ed-stats-wrap" ref={popoverRef}>
+            <div className="nv-ed-stats-strip">
+              <div className="nv-ed-stat-box">
+                <strong>{stats.tripCount}</strong>
+                <span>{isThai ? "ทริปทั้งหมด" : "Total trips"}</span>
+              </div>
+
+              <div className="nv-ed-stat-box">
+                <strong>{stats.totalDays}</strong>
+                <span>{isThai ? "วันเดินทาง" : "Travel days"}</span>
+              </div>
+
+              <button
+                type="button"
+                id="profile-countries-btn"
+                className="nv-ed-stat-box is-clickable"
+                onClick={() => setCountriesOpen((v) => !v)}
+                aria-expanded={countriesOpen}
+              >
+                <div className="nv-stat-val-row">
+                  <strong>{stats.countryCount}</strong>
+                  <ChevronDown size={15} className="nv-stat-caret" aria-hidden="true" />
+                </div>
+                <span>{isThai ? "ประเทศ" : "Countries"}</span>
+              </button>
+            </div>
+
+            {countriesOpen && (
+              <div className="nv-countries-popover" id="profile-countries-popover" role="dialog">
+                <div className="nv-popover-head">
+                  <span>{isThai ? "ประเทศที่ปักหมุดแล้ว" : "Pinned Countries"}</span>
+                  <button
+                    type="button"
+                    className="nv-popover-close"
+                    onClick={() => setCountriesOpen(false)}
+                    aria-label="Close"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+
+                {visitedCountries.length === 0 ? (
+                  <p className="nv-popover-empty">
+                    {isThai
+                      ? "ยังไม่มีประเทศที่บันทึกไว้ สร้างทริปแรกเพื่อเริ่มสะสมหมุดประเทศ!"
+                      : "No countries pinned yet. Create your first trip to start collecting!"}
+                  </p>
+                ) : (
+                  <div className="nv-popover-list">
+                    {visitedCountries.map((c) => (
+                      <div key={c.key} className="nv-popover-row">
+                        <span className="nv-popover-country">
+                          {c.flag} {c.label}
+                        </span>
+                        <span className="nv-popover-count">
+                          {c.count} {isThai ? "ทริป" : "trip(s)"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Avatar Customization Switcher (Exact 4 Tabs + 3 Core Swatches) */}
+          <div className="nv-ed-customizer">
+            <div className="nv-ed-customizer-top">
+              <span className="nv-ed-bar-label">
+                {isThai ? "รูปแบบอวาตาร์:" : "Avatar style:"}
+              </span>
+
+              <div className="nv-ed-swatch-group" title={isThai ? "เปลี่ยนสีพื้นหลังวงกลม" : "Change circle color"}>
+                <span className="nv-ed-swatch-label">{isThai ? "สีพื้น:" : "Color:"}</span>
+                <div className="nv-ed-swatches" role="radiogroup" aria-label={isThai ? "สีพื้นหลัง" : "Background color"}>
                   {AVATAR_PALETTES.map((pal) => {
                     const active = (draftLook.avatarPalette || "deep") === pal.id;
                     return (
@@ -782,185 +872,234 @@ export default function ProfilePage({
                         role="radio"
                         aria-checked={active}
                         className={`nv-ed-swatch ${active ? "is-active" : ""}`}
-                        style={{ background: pal.solid, borderColor: pal.ring }}
+                        style={{ backgroundColor: pal.solid }}
                         title={isThai ? pal.th : pal.en}
                         onClick={() => handleSelectPalette(pal.id)}
-                      >
-                        {active && <Check size={11} color="#fffaf0" strokeWidth={3} />}
-                      </button>
+                      />
                     );
                   })}
                 </div>
               </div>
             </div>
 
-            {/* PRESET ICONS PICKER PANEL */}
-            {avatarTab === "preset" && (
-              <div className="nv-ed-preset-panel" id="profile-preset-panel">
-                <div className="nv-ed-preset-head">
-                  <div className="nv-ed-preset-cats">
-                    <button
-                      type="button"
-                      id="preset-cat-animals"
-                      className={`nv-ed-cat-pill ${presetCategory === "animals" ? "is-active" : ""}`}
-                      onClick={() => {
-                        setPresetCategory("animals");
-                        setLockedNotice(null);
-                      }}
-                    >
-                      <PawPrint size={13} aria-hidden="true" />
-                      <span>
-                        {isThai
-                          ? `สัตว์น่ารัก & เท่ (${animalPresets.length})`
-                          : `Cute & Cool Animals (${animalPresets.length})`}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      id="preset-cat-landmarks"
-                      className={`nv-ed-cat-pill ${presetCategory === "landmarks" ? "is-active" : ""}`}
-                      onClick={() => {
-                        setPresetCategory("landmarks");
-                        setLockedNotice(null);
-                      }}
-                    >
-                      <Landmark size={13} aria-hidden="true" />
-                      <span>
-                        {isThai
-                          ? `แลนด์มาร์กโลก (${unlockedLandmarkCount}/${landmarkPresets.length})`
-                          : `World Landmarks (${unlockedLandmarkCount}/${landmarkPresets.length})`}
-                      </span>
-                    </button>
-                  </div>
+            {/* 4-Tab Segmented Pill Bar */}
+            <div className="nv-mode-tabs-4" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                id="avatar-mode-monogram"
+                aria-selected={modeTab === "initial"}
+                className={`nv-mode-tab-btn ${modeTab === "initial" ? "is-active" : ""}`}
+                onClick={() => handleSelectModeTab("initial")}
+              >
+                {isThai ? "อักษรย่อ" : "Initials"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="avatar-mode-animals"
+                aria-selected={modeTab === "animals"}
+                className={`nv-mode-tab-btn ${modeTab === "animals" ? "is-active" : ""}`}
+                onClick={() => handleSelectModeTab("animals")}
+              >
+                {isThai ? "สัตว์น่ารัก" : "Animals"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="avatar-mode-landmarks"
+                aria-selected={modeTab === "landmarks"}
+                className={`nv-mode-tab-btn ${modeTab === "landmarks" ? "is-active" : ""}`}
+                onClick={() => handleSelectModeTab("landmarks")}
+              >
+                {isThai ? "แลนด์มาร์ก" : "Landmarks"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="avatar-mode-photo"
+                aria-selected={modeTab === "photo"}
+                className={`nv-mode-tab-btn ${modeTab === "photo" ? "is-active" : ""}`}
+                onClick={() => handleSelectModeTab("photo")}
+              >
+                {isThai ? "อัปโหลดรูป" : "Photo"}
+              </button>
+            </div>
 
-                  {presetCategory === "landmarks" && (
-                    <span className="nv-ed-preset-hint">
-                      {isThai
-                        ? "สร้างทริปไปประเทศนั้นเพื่อปลดล็อกแลนด์มาร์ก"
-                        : "Create a trip to that country to unlock its landmark"}
-                    </span>
+            {/* Dynamic Mode Tray */}
+            <div className="nv-mode-tray">
+              {modeTab === "initial" && (
+                <div className="nv-tray-initial">
+                  {isThai ? (
+                    <>
+                      แสดงอักษรย่อชื่อ <strong>"{userInitial}"</strong> สไตล์มินิมอลคลีนๆ พร้อมเปลี่ยนสีพื้นหลังได้ 3 โทนหลักของ Nuvyu
+                    </>
+                  ) : (
+                    <>
+                      Minimal monogram <strong>"{userInitial}"</strong> with 3 signature Nuvyu editorial tones.
+                    </>
                   )}
                 </div>
+              )}
 
-                <div className="nv-ed-preset-grid">
-                  {visiblePresets.map((item) => {
-                    const unlocked = isPresetIconUnlocked(item.id, unlockedCountries);
-                    const selected =
-                      draftLook.avatarMode === "preset" && draftLook.presetIcon === item.id;
-                    const lockLabel = item.countryKey
-                      ? isThai
-                        ? `สร้างทริปไป${item.countryTh}เพื่อปลดล็อก`
-                        : `Create a ${item.countryEn} trip to unlock`
-                      : "";
-
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        id={`preset-icon-${item.id}`}
-                        className={`nv-ed-preset-card ${selected ? "is-selected" : ""} ${
-                          unlocked ? "" : "is-locked"
-                        }`}
-                        title={unlocked ? (isThai ? item.th : item.en) : lockLabel}
-                        onClick={() => handleSelectPresetIcon(item)}
-                      >
-                        <span
-                          className="nv-ed-preset-circle"
-                          style={{
-                            background: activePalette.bg,
-                            borderColor: selected ? activePalette.ring : "transparent",
-                          }}
+              {modeTab === "animals" && (
+                <div className="nv-tray-grid-wrap" id="profile-preset-animals">
+                  <div className="nv-icon-tile-grid is-animals">
+                    {animalPresets.map((item) => {
+                      const selected =
+                        draftLook.avatarMode === "preset" && draftLook.presetIcon === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          id={`preset-icon-${item.id}`}
+                          className={`nv-icon-tile ${selected ? "is-selected" : ""}`}
+                          style={{ backgroundColor: activePalette.solid }}
+                          title={isThai ? item.th : item.en}
+                          onClick={() => handleSelectPresetIcon(item)}
                         >
-                          <PresetAvatarIcon id={item.id} />
-                          {!unlocked && (
-                            <span className="nv-ed-lock-badge" aria-hidden="true">
-                              <Lock size={10} />
-                            </span>
-                          )}
-                        </span>
-                        <span className="nv-ed-preset-name">
-                          {isThai ? item.th : item.en}
-                        </span>
-                        {!unlocked && (
-                          <span className="nv-ed-preset-lock-sub">
-                            {isThai ? `ไป${item.countryTh}` : item.countryEn}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {lockedNotice && (
-                  <div className="nv-ed-locked-banner" role="status" id="preset-locked-banner">
-                    <div className="nv-ed-locked-text">
-                      <Lock size={14} aria-hidden="true" />
-                      <span>
-                        {isThai
-                          ? `ไอคอน "${lockedNotice.th}" ยังล็อกอยู่ — สร้างทริปไป${lockedNotice.countryTh}เพื่อปลดล็อกได้เลย`
-                          : `"${lockedNotice.en}" is locked — create a trip to ${lockedNotice.countryEn} to unlock it`}
-                      </span>
-                    </div>
-                    <Link to="/plan" className="nv-ed-btn nv-ed-btn-primary nv-ed-btn-xs">
-                      <Plus size={13} aria-hidden="true" />
-                      <span>{isThai ? "สร้างทริปเลย" : "Plan trip"}</span>
-                    </Link>
+                          <PresetAvatarIcon id={item.id} style={{ width: "80%", height: "80%" }} />
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* PHOTO UPLOAD PANEL */}
-            {avatarTab === "photo" && (
-              <div className="nv-ed-photo-panel">
-                <div className="nv-ed-photo-panel-left">
-                  <p>
-                    {isThai
-                      ? "อัปโหลดรูปโปรไฟล์จริง (ระบบครอปวงกลมและย่อขนาดให้คมชัดอัตโนมัติ) หรือใช้รูปจากบัญชี Google / LINE"
-                      : "Upload a real profile photo (auto-cropped to a crisp circle) or use your Google / LINE account photo."}
+                  <p className="nv-tray-caption">
+                    {activePresetInfo?.category === "animals"
+                      ? isThai
+                        ? activePresetInfo.th
+                        : activePresetInfo.en
+                      : isThai
+                        ? "เลือกไอคอนสัตว์คู่ใจ (เปลี่ยนสีพื้นหลังวงกลมด้านบนได้)"
+                        : "Choose a companion icon (switch circle color above)"}
                   </p>
                 </div>
-                <div className="nv-ed-photo-actions">
-                  <button
-                    type="button"
-                    id="profile-upload-photo-btn"
-                    className="nv-ed-btn nv-ed-btn-primary"
+              )}
+
+              {modeTab === "landmarks" && (
+                <div className="nv-tray-grid-wrap" id="profile-preset-landmarks">
+                  <div className="nv-icon-tile-grid is-landmarks">
+                    {landmarkPresets.map((item) => {
+                      const unlocked = isPresetIconUnlocked(item.id, unlockedCountries);
+                      const selected =
+                        draftLook.avatarMode === "preset" && draftLook.presetIcon === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          id={`preset-icon-${item.id}`}
+                          className={`nv-icon-tile ${selected ? "is-selected" : ""} ${
+                            unlocked ? "" : "is-locked"
+                          }`}
+                          style={{ backgroundColor: activePalette.solid }}
+                          title={
+                            unlocked
+                              ? isThai
+                                ? `${item.th} (ปลดล็อกแล้ว)`
+                                : `${item.en} (Unlocked)`
+                              : isThai
+                                ? `สร้างทริปไป${item.countryTh}เพื่อปลดล็อก`
+                                : `Create a ${item.countryEn} trip to unlock`
+                          }
+                          onClick={() => handleSelectPresetIcon(item)}
+                        >
+                          <PresetAvatarIcon id={item.id} style={{ width: "80%", height: "80%" }} />
+                          {!unlocked && (
+                            <span className="nv-tile-lock" aria-hidden="true">
+                              <Lock size={9} />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="nv-tray-caption">
+                    {activePresetInfo?.category === "landmarks" &&
+                    isPresetIconUnlocked(activePresetInfo.id, unlockedCountries)
+                      ? isThai
+                        ? `${activePresetInfo.th} (ปลดล็อกแล้ว)`
+                        : `${activePresetInfo.en} (Unlocked)`
+                      : unlockedFlagsStr
+                        ? isThai
+                          ? `${unlockedFlagsStr} ปลดล็อกแล้วจากทริปของคุณ · แตะไอคอนที่ล็อกเพื่อดูเงื่อนไข`
+                          : `${unlockedFlagsStr} unlocked from your trips · tap locked icons for info`
+                        : isThai
+                          ? "สร้างทริปไปประเทศนั้นๆ เพื่อปลดล็อกไอคอนแลนด์มาร์กโลก"
+                          : "Create a trip to any country to unlock its world landmark"}
+                  </p>
+
+                  {lockedNotice && (
+                    <div className="nv-ed-locked-banner" id="preset-locked-banner" role="status">
+                      <div className="nv-ed-locked-text">
+                        <Lock size={13} aria-hidden="true" />
+                        <span>
+                          {isThai
+                            ? `สร้างทริปไป "${lockedNotice.countryTh}" เพื่อปลดล็อก ${lockedNotice.th}`
+                            : `Create a trip to ${lockedNotice.countryEn} to unlock ${lockedNotice.en}`}
+                        </span>
+                      </div>
+                      <Link to="/plan" className="nv-ed-btn nv-ed-btn-primary nv-ed-btn-xs">
+                        <Plus size={12} aria-hidden="true" />
+                        <span>{isThai ? "สร้างทริปเลย" : "Plan trip"}</span>
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {modeTab === "photo" && (
+                <div className="nv-tray-photo">
+                  <div
+                    className="nv-photo-dropzone"
                     onClick={() => fileInputRef.current?.click()}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
                   >
-                    <Upload size={14} aria-hidden="true" />
-                    <span>{isThai ? "อัปโหลดรูปจริง" : "Upload photo"}</span>
-                  </button>
+                    <div className="nv-photo-drop-left">
+                      <span className="nv-photo-icon-circle">
+                        <ImageIcon size={16} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <strong>{isThai ? "เลือกรูปโปรไฟล์ของคุณ" : "Choose your profile photo"}</strong>
+                        <span>{isThai ? "รองรับ JPG, PNG หรือ WebP" : "Supports JPG, PNG or WebP"}</span>
+                      </div>
+                    </div>
+                    <span className="nv-photo-choose-pill">
+                      {isThai ? "เลือกไฟล์" : "Choose file"}
+                    </span>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="nv-ed-hidden-input"
+                    onChange={handlePhotoUpload}
+                  />
                   {hasCustomPhoto && (
                     <button
                       type="button"
                       id="profile-remove-photo-btn"
-                      className="nv-ed-btn nv-ed-btn-subtle"
+                      className="nv-photo-remove-link"
                       onClick={handleRemovePhoto}
                     >
-                      <Trash2 size={14} aria-hidden="true" />
-                      <span>{isThai ? "ลบรูป" : "Remove"}</span>
+                      <Trash2 size={12} aria-hidden="true" />
+                      <span>{isThai ? "ลบรูปและกลับไปใช้อักษรย่อ" : "Remove photo"}</span>
                     </button>
                   )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {uploadError && (
             <p className="nv-ed-inline-error" role="alert">
               {uploadError}
             </p>
-          )}
-
-          {/* Active Travel Style Chips */}
-          {activeStyleLabels.length > 0 && !editOpen && (
-            <div className="nv-ed-style-row">
-              {activeStyleLabels.map((st) => (
-                <span key={st.id} className="nv-ed-style-chip">
-                  {isThai ? st.th : st.en}
-                </span>
-              ))}
-            </div>
           )}
 
           {/* Collapsible Inline Profile Editor */}
@@ -1046,33 +1185,49 @@ export default function ProfilePage({
               </div>
             </form>
           )}
+        </section>
 
-          {/* Mini Trip Cover Preview with Interactive Avatar Stack */}
-          <div className="nv-ed-cover-preview">
-            <div className="nv-ed-cover-info">
-              <span className="nv-ed-cover-kicker">
-                {featuredTrip
-                  ? `${(featuredTrip.country || "TRIP").toUpperCase()} · ${getTripMetrics(featuredTrip).dayCount || 1} ${isThai ? "วัน" : "days"}`
-                  : isThai
-                    ? "INTERACTIVE AVATAR STACK · ลองเอาเมาส์ชี้ที่วงกลม"
-                    : "INTERACTIVE AVATAR STACK · HOVER BUBBLES"}
-              </span>
-              <strong>
+        {/* 4. ACTIVE TRIP CARD (Deep Slate #1D3036 + GPS Watermark + Interactive Avatar Stack) */}
+        <section className="nv-active-trip-banner" aria-label={isThai ? "ทริปปัจจุบันและผู้ร่วมเดินทาง" : "Active trip"}>
+          <div className="nv-gps-watermark" aria-hidden="true">
+            {nextTripInfo.coords}
+          </div>
+
+          <div className="nv-active-trip-inner">
+            <div className="nv-active-trip-left">
+              <div className="nv-active-trip-kicker">
+                <span>
+                  {featuredTrip
+                    ? (featuredTrip.country || "NUVYU TRIP").toUpperCase()
+                    : isThai
+                      ? "ACTIVE TRIP · NUVYU"
+                      : "ACTIVE TRIP · NUVYU"}
+                </span>
+                <span>·</span>
+                <span className="nv-active-trip-days">
+                  {featuredTrip
+                    ? `${getTripMetrics(featuredTrip).dayCount || 1} ${isThai ? "วัน" : "days"}`
+                    : isThai
+                      ? "พร้อมออกเดินทาง"
+                      : "Ready to go"}
+                </span>
+              </div>
+              <h3>
                 {featuredTrip
                   ? featuredTrip.name
                   : isThai
-                    ? "ป้ายสมาชิกวงกลมซ้อนกัน + สถานะออนไลน์"
-                    : "Expandable member bubbles with live status"}
-              </strong>
+                    ? "ยังไม่มีทริปที่กำลังจะไป"
+                    : "No active trip yet"}
+              </h3>
             </div>
 
-            <div className="nv-ed-cover-right">
+            <div className="nv-active-trip-right">
               <div className="nv-ed-cover-bubbles-row">
                 <MemberBubbles
                   members={previewCrew.members}
                   overflow={previewCrew.overflow}
-                  size={32}
-                  borderColor="#142b35"
+                  size={34}
+                  borderColor="#1D3036"
                 />
                 <span className="nv-ed-cover-count">
                   {previewCrew.total} {isThai ? "ผู้เดินทาง" : "travelers"}
@@ -1090,97 +1245,97 @@ export default function ProfilePage({
               </button>
             </div>
           </div>
-
-          {/* Collapsible Companion Bubbles Manager */}
-          {crewOpen && (
-            <div className="nv-ed-crew-drawer" id="profile-crew-drawer">
-              <div className="nv-ed-crew-head">
-                <div>
-                  <h3>{isThai ? "รายชื่อเพื่อนร่วมทริปประจำ" : "Saved Travel Companions"}</h3>
-                  <p>
-                    {isThai
-                      ? "แสดงเป็นวงกลมซ้อนกันบนการ์ดทริป เมื่อชี้จะขยายพร้อมชื่อและบทบาท"
-                      : "Shown as interactive stacked bubbles on trip cards with name, role, and online dot."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  id="profile-party-add"
-                  className="nv-ed-btn nv-ed-btn-ghost"
-                  onClick={handleAddCompanion}
-                  disabled={(crewState.companions || []).length >= 5}
-                >
-                  <UserPlus size={14} aria-hidden="true" />
-                  <span>{isThai ? "เพิ่มเพื่อน" : "Add companion"}</span>
-                </button>
-              </div>
-
-              {(crewState.companions || []).length === 0 ? (
-                <div className="nv-ed-crew-empty">
-                  {isThai
-                    ? "ยังไม่มีรายชื่อเพื่อนร่วมทริป กด \"เพิ่มเพื่อน\" เพื่อกำหนดชื่อ บทบาท และสีวงกลมบนปกทริป"
-                    : "No saved companions yet. Click \"Add companion\" to customize names, roles, and colors."}
-                </div>
-              ) : (
-                <div className="nv-ed-crew-list">
-                  {crewState.companions.map((comp) => (
-                    <div key={comp.id} className="nv-ed-crew-item">
-                      <TravelerAvatar look={comp.look} name={comp.name} size={36} />
-                      <input
-                        type="text"
-                        className="nv-ed-crew-name-input"
-                        maxLength={32}
-                        value={comp.name}
-                        onChange={(e) =>
-                          handleUpdateCompanion(comp.id, { name: e.target.value })
-                        }
-                        aria-label={isThai ? "ชื่อเพื่อนร่วมทริป" : "Companion name"}
-                      />
-                      <input
-                        type="text"
-                        className="nv-ed-crew-role-input"
-                        maxLength={24}
-                        value={comp.role || ""}
-                        placeholder="Co-Traveler"
-                        onChange={(e) =>
-                          handleUpdateCompanion(comp.id, { role: e.target.value })
-                        }
-                        aria-label={isThai ? "บทบาทในทริป" : "Trip role"}
-                      />
-                      <div className="nv-ed-crew-swatches">
-                        {AVATAR_PALETTES.slice(0, 5).map((pal) => (
-                          <button
-                            key={pal.id}
-                            type="button"
-                            className={`nv-ed-mini-swatch ${
-                              (comp.look?.avatarPalette || "terracotta") === pal.id ? "is-active" : ""
-                            }`}
-                            style={{ background: pal.solid }}
-                            title={isThai ? pal.th : pal.en}
-                            onClick={() =>
-                              handleUpdateCompanion(comp.id, {
-                                look: { ...comp.look, avatarPalette: pal.id },
-                              })
-                            }
-                          />
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        className="nv-ed-icon-del"
-                        onClick={() => handleRemoveCompanion(comp.id)}
-                        title={isThai ? "ลบ" : "Remove"}
-                        aria-label={isThai ? "ลบเพื่อนร่วมทริป" : "Remove companion"}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </section>
+
+        {/* Collapsible Companion Bubbles Manager */}
+        {crewOpen && (
+          <section className="nv-ed-crew-drawer" id="profile-crew-drawer">
+            <div className="nv-ed-crew-head">
+              <div>
+                <h3>{isThai ? "รายชื่อเพื่อนร่วมทริปประจำ" : "Saved Travel Companions"}</h3>
+                <p>
+                  {isThai
+                    ? "แสดงเป็นวงกลมซ้อนกันบนการ์ดทริป เมื่อชี้จะขยายพร้อมชื่อและบทบาท"
+                    : "Shown as interactive stacked bubbles on trip cards with name, role, and online dot."}
+                </p>
+              </div>
+              <button
+                type="button"
+                id="profile-party-add"
+                className="nv-ed-btn nv-ed-btn-ghost"
+                onClick={handleAddCompanion}
+                disabled={(crewState.companions || []).length >= 5}
+              >
+                <UserPlus size={14} aria-hidden="true" />
+                <span>{isThai ? "เพิ่มเพื่อน" : "Add companion"}</span>
+              </button>
+            </div>
+
+            {(crewState.companions || []).length === 0 ? (
+              <div className="nv-ed-crew-empty">
+                {isThai
+                  ? "ยังไม่มีรายชื่อเพื่อนร่วมทริป กด \"เพิ่มเพื่อน\" เพื่อกำหนดชื่อ บทบาท และสีวงกลมบนปกทริป"
+                  : "No saved companions yet. Click \"Add companion\" to customize names, roles, and colors."}
+              </div>
+            ) : (
+              <div className="nv-ed-crew-list">
+                {crewState.companions.map((comp) => (
+                  <div key={comp.id} className="nv-ed-crew-item">
+                    <TravelerAvatar look={comp.look} name={comp.name} size={36} />
+                    <input
+                      type="text"
+                      className="nv-ed-crew-name-input"
+                      maxLength={32}
+                      value={comp.name}
+                      onChange={(e) =>
+                        handleUpdateCompanion(comp.id, { name: e.target.value })
+                      }
+                      aria-label={isThai ? "ชื่อเพื่อนร่วมทริป" : "Companion name"}
+                    />
+                    <input
+                      type="text"
+                      className="nv-ed-crew-role-input"
+                      maxLength={24}
+                      value={comp.role || ""}
+                      placeholder="Co-traveler"
+                      onChange={(e) =>
+                        handleUpdateCompanion(comp.id, { role: e.target.value })
+                      }
+                      aria-label={isThai ? "บทบาทในทริป" : "Trip role"}
+                    />
+                    <div className="nv-ed-crew-swatches">
+                      {AVATAR_PALETTES.map((pal) => (
+                        <button
+                          key={pal.id}
+                          type="button"
+                          className={`nv-ed-mini-swatch ${
+                            (comp.look?.avatarPalette || "terracotta") === pal.id ? "is-active" : ""
+                          }`}
+                          style={{ background: pal.solid }}
+                          title={isThai ? pal.th : pal.en}
+                          onClick={() =>
+                            handleUpdateCompanion(comp.id, {
+                              look: { ...comp.look, avatarPalette: pal.id },
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="nv-ed-icon-del"
+                      onClick={() => handleRemoveCompanion(comp.id)}
+                      title={isThai ? "ลบ" : "Remove"}
+                      aria-label={isThai ? "ลบเพื่อนร่วมทริป" : "Remove companion"}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Local-to-Cloud Migration Notice */}
         {localOnlyTrips.length > 0 && !migrateDone && (
@@ -1288,7 +1443,7 @@ export default function ProfilePage({
                               members={crew.members}
                               overflow={crew.overflow}
                               size={26}
-                              borderColor="#fffcf6"
+                              borderColor="#FDFBF7"
                             />
                           </div>
                           <p className="nv-ed-trip-meta">
@@ -1499,6 +1654,13 @@ export default function ProfilePage({
           </aside>
         </div>
       </div>
+
+      {/* Floating Bottom Toast */}
+      {toastMsg && (
+        <div className="nv-floating-toast" role="status">
+          {toastMsg}
+        </div>
+      )}
     </main>
   );
 }

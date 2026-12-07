@@ -2,52 +2,74 @@ import React from "react";
 
 /**
  * Clean Minimal Editorial Vector SVG Preset Icons for Nuvyu.
- * Color system: Cream (#fffaf0), Deep Ink (#142228), Terracotta (#E06D3B), Warm Sand (#e8c49a).
- * Designed on a unified 64x64 viewBox so every icon looks crisp on Dark Slate, Terracotta, or Sage circles.
+ * Crafted to match the user's Minimal Editorial Interactive prototype:
+ * - 7 Cute & Cool Animals (Golden Retriever, Shiba, Cool Black Cat, Sleepy Orange Cat, Corgi, Capybara, Aviator Bear)
+ * - 9 World Landmarks (Mt. Fuji, Tokyo Tower, Wat Arun, Eiffel Tower, Colosseum, N Seoul Tower, Swiss Alps, Liberty Torch, Marina Bay Sands)
  */
 
 export const PRESET_AVATAR_ICONS = [
-  // ================= CUTE & COOL ANIMALS (6 — Always Unlocked) =================
+  // ================= CUTE & COOL ANIMALS (7) =================
+  {
+    id: "golden",
+    category: "animals",
+    th: "Golden Retriever · โกลเด้นรีทรีฟเวอร์ใจดี",
+    en: "Golden Retriever",
+    shortTh: "โกลเด้น",
+    shortEn: "Golden",
+    countryKey: null,
+  },
   {
     id: "shiba-scarf",
     category: "animals",
-    th: "ชิบะใส่ผ้าพันคอ",
-    en: "Shiba with Scarf",
+    th: "Shiba Traveler · ชิบะใส่ผ้าพันคอ",
+    en: "Shiba Traveler",
+    shortTh: "ชิบะ",
+    shortEn: "Shiba",
     countryKey: null,
   },
   {
     id: "black-cat-shades",
     category: "animals",
-    th: "แมวดำใส่แว่นกันแดด",
+    th: "Cool Black Cat · แมวดำแว่นกันแดด",
     en: "Cool Black Cat",
+    shortTh: "แมวดำ",
+    shortEn: "Cool Cat",
     countryKey: null,
   },
   {
     id: "orange-cat-coffee",
     category: "animals",
-    th: "แมวส้มกับแก้วกาแฟ",
-    en: "Orange Cat & Coffee",
+    th: "Sleepy Orange Cat · แมวส้มกับแก้วกาแฟ",
+    en: "Sleepy Orange Cat",
+    shortTh: "แมวส้ม",
+    shortEn: "Cat & Coffee",
     countryKey: null,
   },
   {
     id: "corgi-backpack",
     category: "animals",
-    th: "คอร์กี้สะพายเป้",
-    en: "Backpack Corgi",
+    th: "Corgi Backpacker · คอร์กี้สะพายเป้",
+    en: "Corgi Backpacker",
+    shortTh: "คอร์กี้",
+    shortEn: "Corgi",
     countryKey: null,
   },
   {
     id: "capybara-yuzu",
     category: "animals",
-    th: "คาปิบาร่ามีส้มบนหัว",
-    en: "Capybara & Yuzu",
+    th: "Capybara Onsen · คาปิบาร่าส้มยูซุ",
+    en: "Capybara Onsen",
+    shortTh: "คาปิบาร่า",
+    shortEn: "Capybara",
     countryKey: null,
   },
   {
     id: "bear-aviator",
     category: "animals",
-    th: "หมีหมวกนักบิน",
+    th: "Aviator Bear · หมีนักบินรอบโลก",
     en: "Aviator Bear",
+    shortTh: "หมีนักบิน",
+    shortEn: "Aviator Bear",
     countryKey: null,
   },
 
@@ -55,8 +77,8 @@ export const PRESET_AVATAR_ICONS = [
   {
     id: "fuji",
     category: "landmarks",
-    th: "ภูเขาไฟฟูจิ",
-    en: "Mt. Fuji",
+    th: "Mt. Fuji · ญี่ปุ่น",
+    en: "Mt. Fuji · Japan",
     countryKey: "japan",
     countryTh: "ญี่ปุ่น",
     countryEn: "Japan",
@@ -64,17 +86,26 @@ export const PRESET_AVATAR_ICONS = [
   {
     id: "tokyo-tower",
     category: "landmarks",
-    th: "โตเกียวทาวเวอร์",
-    en: "Tokyo Tower",
+    th: "Tokyo Tower · ญี่ปุ่น",
+    en: "Tokyo Tower · Japan",
     countryKey: "japan",
     countryTh: "ญี่ปุ่น",
     countryEn: "Japan",
   },
   {
+    id: "wat-arun",
+    category: "landmarks",
+    th: "Wat Arun · ไทย",
+    en: "Wat Arun · Thailand",
+    countryKey: "thailand",
+    countryTh: "ไทย",
+    countryEn: "Thailand",
+  },
+  {
     id: "eiffel",
     category: "landmarks",
-    th: "หอไอเฟล",
-    en: "Eiffel Tower",
+    th: "Eiffel Tower · ฝรั่งเศส",
+    en: "Eiffel Tower · France",
     countryKey: "france",
     countryTh: "ฝรั่งเศส",
     countryEn: "France",
@@ -82,44 +113,35 @@ export const PRESET_AVATAR_ICONS = [
   {
     id: "colosseum",
     category: "landmarks",
-    th: "โคลอสเซียม",
-    en: "Colosseum",
+    th: "Colosseum · อิตาลี",
+    en: "Colosseum · Italy",
     countryKey: "italy",
     countryTh: "อิตาลี",
     countryEn: "Italy",
   },
   {
-    id: "swiss-alps",
-    category: "landmarks",
-    th: "เทือกเขาแอลป์",
-    en: "Swiss Alps",
-    countryKey: "switzerland",
-    countryTh: "สวิตเซอร์แลนด์",
-    countryEn: "Switzerland",
-  },
-  {
-    id: "wat-arun",
-    category: "landmarks",
-    th: "วัดอรุณฯ",
-    en: "Wat Arun",
-    countryKey: "thailand",
-    countryTh: "ไทย",
-    countryEn: "Thailand",
-  },
-  {
     id: "n-seoul-tower",
     category: "landmarks",
-    th: "N Seoul Tower",
-    en: "N Seoul Tower",
+    th: "N Seoul Tower · เกาหลีใต้",
+    en: "N Seoul Tower · South Korea",
     countryKey: "korea",
     countryTh: "เกาหลีใต้",
     countryEn: "South Korea",
   },
   {
+    id: "swiss-alps",
+    category: "landmarks",
+    th: "Swiss Alps · สวิตเซอร์แลนด์",
+    en: "Swiss Alps · Switzerland",
+    countryKey: "switzerland",
+    countryTh: "สวิตเซอร์แลนด์",
+    countryEn: "Switzerland",
+  },
+  {
     id: "liberty-torch",
     category: "landmarks",
-    th: "คบเพลิงเทพีเสรีภาพ",
-    en: "Liberty Torch",
+    th: "Liberty Torch · สหรัฐอเมริกา",
+    en: "Liberty Torch · USA",
     countryKey: "usa",
     countryTh: "สหรัฐอเมริกา",
     countryEn: "USA",
@@ -127,8 +149,8 @@ export const PRESET_AVATAR_ICONS = [
   {
     id: "marina-bay",
     category: "landmarks",
-    th: "Marina Bay Sands",
-    en: "Marina Bay Sands",
+    th: "Marina Bay Sands · สิงคโปร์",
+    en: "Marina Bay Sands · Singapore",
     countryKey: "singapore",
     countryTh: "สิงคโปร์",
     countryEn: "Singapore",
@@ -139,128 +161,103 @@ export const PRESET_ICON_MAP = Object.fromEntries(
   PRESET_AVATAR_ICONS.map((item) => [item.id, item])
 );
 
-const COUNTRY_MATCHERS = {
-  japan: [
-    "japan",
-    "ญี่ปุ่น",
-    "tokyo",
-    "โตเกียว",
-    "osaka",
-    "โอซาก้า",
-    "kyoto",
-    "เกียวโต",
-    "hokkaido",
-    "ฮอกไกโด",
-    "sapporo",
-    "fukuoka",
-    "fuji",
-    "ฟูจิ",
-    "yuzawa",
-    "nagoya",
-    "okinawa",
-    "jp",
-  ],
-  france: ["france", "ฝรั่งเศส", "paris", "ปารีส", "lyon", "nice", "marseille", "fr"],
-  italy: ["italy", "อิตาลี", "rome", "โรม", "milan", "มิลาน", "venice", "เวนิส", "florence", "naples", "it"],
-  switzerland: [
-    "switzerland",
-    "swiss",
-    "สวิตเซอร์แลนด์",
-    "สวิส",
-    "zurich",
-    "ซูริค",
-    "interlaken",
-    "zermatt",
-    "lucerne",
-    "geneva",
-    "grindelwald",
-    "ch",
-  ],
-  thailand: [
-    "thailand",
-    "ไทย",
-    "ประเทศไทย",
-    "bangkok",
-    "กรุงเทพ",
-    "chiang mai",
-    "เชียงใหม่",
-    "phuket",
-    "ภูเก็ต",
-    "krabi",
-    "samui",
-    "pattaya",
-    "hua hin",
-    "th",
-  ],
-  korea: [
-    "korea",
-    "south korea",
-    "เกาหลี",
-    "เกาหลีใต้",
-    "seoul",
-    "โซล",
-    "busan",
-    "ปูซาน",
-    "jeju",
-    "เชจู",
-    "incheon",
-    "kr",
-  ],
-  usa: [
-    "usa",
-    "u.s.a",
-    "united states",
-    "america",
-    "อเมริกา",
-    "สหรัฐ",
-    "new york",
-    "นิวยอร์ก",
-    "los angeles",
-    "san francisco",
-    "chicago",
-    "las vegas",
-    "seattle",
-    "hawaii",
-  ],
-  singapore: ["singapore", "สิงคโปร์", "sentosa", "marina bay", "sg"],
+export const COUNTRY_MATCHERS = {
+  japan: {
+    flag: "🇯🇵",
+    th: "ญี่ปุ่น (Japan)",
+    en: "Japan",
+    coords: "35.6762° N, 139.6503° E",
+    keywords: [
+      "japan", "ญี่ปุ่น", "tokyo", "โตเกียว", "osaka", "โอซาก้า", "kyoto", "เกียวโต",
+      "hokkaido", "ฮอกไกโด", "sapporo", "fukuoka", "fuji", "ฟูจิ", "yuzawa", "nagoya", "okinawa", "jp",
+    ],
+  },
+  thailand: {
+    flag: "🇹🇭",
+    th: "ไทย (Thailand)",
+    en: "Thailand",
+    coords: "13.7563° N, 100.5018° E",
+    keywords: [
+      "thailand", "ไทย", "ประเทศไทย", "bangkok", "กรุงเทพ", "chiang mai", "เชียงใหม่",
+      "phuket", "ภูเก็ต", "krabi", "samui", "pattaya", "hua hin", "th",
+    ],
+  },
+  france: {
+    flag: "🇫🇷",
+    th: "ฝรั่งเศส (France)",
+    en: "France",
+    coords: "48.8566° N, 2.3522° E",
+    keywords: ["france", "ฝรั่งเศส", "paris", "ปารีส", "lyon", "nice", "marseille", "fr"],
+  },
+  italy: {
+    flag: "🇮🇹",
+    th: "อิตาลี (Italy)",
+    en: "Italy",
+    coords: "41.9028° N, 12.4964° E",
+    keywords: ["italy", "อิตาลี", "rome", "โรม", "milan", "มิลาน", "venice", "เวนิส", "florence", "naples", "it"],
+  },
+  switzerland: {
+    flag: "🇨🇭",
+    th: "สวิตเซอร์แลนด์ (Switzerland)",
+    en: "Switzerland",
+    coords: "46.8182° N, 8.2275° E",
+    keywords: ["switzerland", "swiss", "สวิตเซอร์แลนด์", "สวิส", "zurich", "ซูริค", "interlaken", "zermatt", "lucerne", "geneva", "grindelwald", "ch"],
+  },
+  korea: {
+    flag: "🇰🇷",
+    th: "เกาหลีใต้ (South Korea)",
+    en: "South Korea",
+    coords: "37.5665° N, 126.9780° E",
+    keywords: ["korea", "south korea", "เกาหลี", "เกาหลีใต้", "seoul", "โซล", "busan", "ปูซาน", "jeju", "เชจู", "incheon", "kr"],
+  },
+  usa: {
+    flag: "🇺🇸",
+    th: "สหรัฐอเมริกา (USA)",
+    en: "United States",
+    coords: "40.7128° N, 74.0060° W",
+    keywords: ["usa", "u.s.a", "united states", "america", "อเมริกา", "สหรัฐ", "new york", "นิวยอร์ก", "los angeles", "san francisco", "chicago", "las vegas", "seattle", "hawaii"],
+  },
+  singapore: {
+    flag: "🇸🇬",
+    th: "สิงคโปร์ (Singapore)",
+    en: "Singapore",
+    coords: "1.3521° N, 103.8198° E",
+    keywords: ["singapore", "สิงคโปร์", "sentosa", "marina bay", "sg"],
+  },
 };
 
-/**
- * Returns a Set of unlocked countryKeys (e.g., "japan", "france")
- * derived from the user's trips (country, cities, and trip name).
- */
-export function getUnlockedCountryKeys(trips = []) {
-  const unlocked = new Set();
-  const safeTrips = Array.isArray(trips) ? trips : [];
+export function detectTripCountryKey(trip) {
+  const haystack = [
+    trip?.country || "",
+    trip?.name || "",
+    ...(Array.isArray(trip?.cities) ? trip.cities : []),
+  ]
+    .join(" ")
+    .toLowerCase();
 
-  for (const trip of safeTrips) {
-    const haystack = [
-      trip?.country || "",
-      trip?.name || "",
-      ...(Array.isArray(trip?.cities) ? trip.cities : []),
-    ]
-      .join(" ")
-      .toLowerCase();
+  if (!haystack.trim()) return null;
 
-    if (!haystack.trim()) continue;
-
-    for (const [countryKey, keywords] of Object.entries(COUNTRY_MATCHERS)) {
-      if (unlocked.has(countryKey)) continue;
-      for (const kw of keywords) {
-        if (kw.length <= 2) {
-          // Exact token match for 2-letter codes like "jp", "fr"
-          if (new RegExp(`(^|[^a-z])${kw}([^a-z]|$)`, "i").test(haystack)) {
-            unlocked.add(countryKey);
-            break;
-          }
-        } else if (haystack.includes(kw)) {
-          unlocked.add(countryKey);
-          break;
+  for (const [countryKey, info] of Object.entries(COUNTRY_MATCHERS)) {
+    for (const kw of info.keywords) {
+      if (kw.length <= 2) {
+        if (new RegExp(`(^|[^a-z])${kw}([^a-z]|$)`, "i").test(haystack)) {
+          return countryKey;
         }
+      } else if (haystack.includes(kw)) {
+        return countryKey;
       }
     }
   }
+  return null;
+}
 
+export function getUnlockedCountryKeys(trips = []) {
+  const unlocked = new Set();
+  const safeTrips = Array.isArray(trips) ? trips : [];
+  for (const trip of safeTrips) {
+    const key = detectTripCountryKey(trip);
+    if (key) unlocked.add(key);
+  }
   return unlocked;
 }
 
@@ -272,9 +269,6 @@ export function isPresetIconUnlocked(iconId, unlockedCountries) {
   return unlockedCountries.has(item.countryKey);
 }
 
-/**
- * Renders the crisp minimal editorial vector SVG for any of the 15 preset icons.
- */
 export default function PresetAvatarIcon({ id, className = "", style = {} }) {
   const common = {
     viewBox: "0 0 64 64",
@@ -286,308 +280,224 @@ export default function PresetAvatarIcon({ id, className = "", style = {} }) {
   };
 
   switch (id) {
+    // 0. Golden Retriever
+    case "golden":
+      return (
+        <svg {...common}>
+          <path d="M18 22C12 24 10 34 13 42C15 45 19 43 20 38" fill="#D99B43" stroke="#FDFBF7" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M46 22C52 24 54 34 51 42C49 45 45 43 44 38" fill="#D99B43" stroke="#FDFBF7" strokeWidth="1.8" strokeLinecap="round" />
+          <ellipse cx="32" cy="30" rx="16" ry="15" fill="#F2C374" stroke="#FDFBF7" strokeWidth="1.6" />
+          <ellipse cx="32" cy="35" rx="9" ry="7.5" fill="#FDF3DF" />
+          <circle cx="25" cy="27" r="2.2" fill="#1D3036" />
+          <circle cx="39" cy="27" r="2.2" fill="#1D3036" />
+          <circle cx="25.7" cy="26.3" r="0.7" fill="#FDFBF7" />
+          <circle cx="39.7" cy="26.3" r="0.7" fill="#FDFBF7" />
+          <ellipse cx="32" cy="32.5" rx="3.2" ry="2.2" fill="#1D3036" />
+          <path d="M27 36.5Q32 40 37 36.5" stroke="#1D3036" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M30 38.2V41.5C30 42.8 34 42.8 34 41.5V38.2" fill="#E87A7A" />
+          <path d="M20 44Q32 49 44 44L32 55L20 44Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
+      );
+
     // 1. Shiba with Scarf
     case "shiba-scarf":
       return (
         <svg {...common}>
-          {/* Ears */}
-          <path d="M18 26 L15 12 L27 19 Z" fill="#e8b878" stroke="#142228" strokeWidth="2.2" strokeLinejoin="round" />
-          <path d="M46 26 L49 12 L37 19 Z" fill="#e8b878" stroke="#142228" strokeWidth="2.2" strokeLinejoin="round" />
-          <path d="M18.5 22 L17.5 15.5 L23.5 19.5 Z" fill="#fffaf0" />
-          <path d="M45.5 22 L46.5 15.5 L40.5 19.5 Z" fill="#fffaf0" />
-          {/* Head */}
-          <ellipse cx="32" cy="31" rx="16.5" ry="14" fill="#e8b878" stroke="#142228" strokeWidth="2.2" />
-          {/* Cream cheeks */}
-          <path d="M17.5 34 C19 29 25 28 32 30 C39 28 45 29 46.5 34 C45 41 39 45 32 45 C25 45 19 41 17.5 34 Z" fill="#fffaf0" />
-          {/* Brows & Eyes */}
-          <circle cx="25.5" cy="26" r="1.4" fill="#fffaf0" />
-          <circle cx="38.5" cy="26" r="1.4" fill="#fffaf0" />
-          <circle cx="25.5" cy="30.5" r="2" fill="#142228" />
-          <circle cx="38.5" cy="30.5" r="2" fill="#142228" />
-          {/* Nose & smile */}
-          <ellipse cx="32" cy="34.5" rx="2.5" ry="1.8" fill="#142228" />
-          <path d="M29 38 Q32 40.5 35 38" stroke="#142228" strokeWidth="1.9" strokeLinecap="round" />
-          {/* Terracotta Scarf */}
-          <path d="M18 44 Q32 49 46 44 L44 51 Q32 55 20 51 Z" fill="#E06D3B" stroke="#142228" strokeWidth="2.1" strokeLinejoin="round" />
-          <path d="M36 48 L43 47 L45 57 L38 56 Z" fill="#E06D3B" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <line x1="25" y1="48" x2="34" y2="49" stroke="#fffaf0" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+          <path d="M17 24L14 11L26 18" fill="#F5E6D3" stroke="#FDFBF7" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M47 24L50 11L38 18" fill="#F5E6D3" stroke="#FDFBF7" strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="32" cy="31" rx="17" ry="15" fill="#E8B87D" />
+          <path d="M16 32C16 40 23 45 32 45C41 45 48 40 48 32C43 33 38 30 32 30C26 30 21 33 16 32Z" fill="#FDFBF7" />
+          <circle cx="25" cy="28" r="2" fill="#1D3036" />
+          <circle cx="39" cy="28" r="2" fill="#1D3036" />
+          <ellipse cx="32" cy="33" rx="2.8" ry="2" fill="#1D3036" />
+          <path d="M29 36.5Q32 39 35 36.5" stroke="#1D3036" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M18 44Q32 49 46 44L44 51Q32 55 20 51Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.5" />
+          <path d="M38 48L41 56L35 56L34 49" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.3" />
         </svg>
       );
 
-    // 2. Black Cat with Sunglasses
+    // 2. Cool Black Cat with Sunglasses
     case "black-cat-shades":
       return (
         <svg {...common}>
-          {/* Ears */}
-          <path d="M18 28 L16 12 L29 20 Z" fill="#142228" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M46 28 L48 12 L35 20 Z" fill="#142228" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />
-          {/* Head */}
-          <ellipse cx="32" cy="35" rx="16.5" ry="14.5" fill="#142228" stroke="#fffaf0" strokeWidth="2" />
-          {/* Cool Sunglasses */}
-          <rect x="17" y="29" width="12.5" height="8" rx="3" fill="#E06D3B" stroke="#fffaf0" strokeWidth="2" />
-          <rect x="34.5" y="29" width="12.5" height="8" rx="3" fill="#E06D3B" stroke="#fffaf0" strokeWidth="2" />
-          <line x1="29.5" y1="32" x2="34.5" y2="32" stroke="#fffaf0" strokeWidth="2" />
-          <line x1="20" y1="32" x2="23" y2="35" stroke="#fffaf0" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
-          <line x1="37.5" y1="32" x2="40.5" y2="35" stroke="#fffaf0" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
-          {/* Whiskers & Nose */}
-          <path d="M30.5 40 L33.5 40 L32 42 Z" fill="#fffaf0" />
-          <path d="M29.5 44 Q32 46 34.5 44" stroke="#fffaf0" strokeWidth="1.7" strokeLinecap="round" />
-          <line x1="12" y1="39" x2="19" y2="40" stroke="#fffaf0" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
-          <line x1="13" y1="43" x2="19.5" y2="42.5" stroke="#fffaf0" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
-          <line x1="52" y1="39" x2="45" y2="40" stroke="#fffaf0" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
-          <line x1="51" y1="43" x2="44.5" y2="42.5" stroke="#fffaf0" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+          <path d="M17 25L15 11L27 19" fill="#182226" stroke="#FDFBF7" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M47 25L49 11L37 19" fill="#182226" stroke="#FDFBF7" strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="32" cy="33" rx="17" ry="15" fill="#182226" stroke="#FDFBF7" strokeWidth="1.8" />
+          <rect x="17" y="26" width="13" height="8" rx="2" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.8" />
+          <rect x="34" y="26" width="13" height="8" rx="2" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.8" />
+          <line x1="30" y1="29" x2="34" y2="29" stroke="#FDFBF7" strokeWidth="2" />
+          <line x1="20" y1="28" x2="23" y2="31" stroke="#FDFBF7" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="37" y1="28" x2="40" y2="31" stroke="#FDFBF7" strokeWidth="1.5" strokeLinecap="round" />
+          <polygon points="32,37 30,35 34,35" fill="#F5E6D3" />
+          <line x1="12" y1="36" x2="18" y2="37" stroke="#FDFBF7" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="46" y1="37" x2="52" y2="36" stroke="#FDFBF7" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
 
-    // 3. Orange Cat with Coffee Cup
+    // 3. Sleepy Orange Cat with Coffee
     case "orange-cat-coffee":
       return (
         <svg {...common}>
-          {/* Cat Ears & Head (shifted slightly left) */}
-          <path d="M14 26 L13 13 L24 19 Z" fill="#f0a25a" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M38 26 L39 13 L28 19 Z" fill="#f0a25a" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <ellipse cx="26" cy="31" rx="14" ry="12.5" fill="#f0a25a" stroke="#142228" strokeWidth="2" />
-          {/* Tabby stripes */}
-          <line x1="26" y1="19" x2="26" y2="23" stroke="#E06D3B" strokeWidth="2" strokeLinecap="round" />
-          <line x1="22" y1="20" x2="23" y2="23" stroke="#E06D3B" strokeWidth="1.8" strokeLinecap="round" />
-          <line x1="30" y1="20" x2="29" y2="23" stroke="#E06D3B" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Happy eyes & muzzle */}
-          <path d="M19.5 30 Q21.5 28 23.5 30" stroke="#142228" strokeWidth="2" strokeLinecap="round" />
-          <path d="M28.5 30 Q30.5 28 32.5 30" stroke="#142228" strokeWidth="2" strokeLinecap="round" />
-          <ellipse cx="26" cy="35" rx="5.5" ry="3.8" fill="#fffaf0" />
-          <circle cx="26" cy="33.5" r="1.4" fill="#142228" />
-          {/* Coffee Cup (right foreground) */}
-          <path d="M39 36 H53 L51 54 H41 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <rect x="37.5" y="32.5" width="17" height="4" rx="1.8" fill="#142228" />
-          <path d="M40.3 42 H51.7 L51.1 48 H40.9 Z" fill="#E06D3B" />
-          {/* Steam */}
-          <path d="M43.5 29 Q42.5 26 44 24" stroke="#fffaf0" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M48.5 29 Q47.5 26 49 24" stroke="#fffaf0" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M18 24L16 12L27 19" fill="#E59858" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M46 24L48 12L37 19" fill="#E59858" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <ellipse cx="32" cy="31" rx="16" ry="14" fill="#E59858" />
+          <line x1="32" y1="17" x2="32" y2="22" stroke="#B86B2B" strokeWidth="2" strokeLinecap="round" />
+          <path d="M22 29Q25 32 28 29" stroke="#1D3036" strokeWidth="2" strokeLinecap="round" />
+          <path d="M36 29Q39 32 42 29" stroke="#1D3036" strokeWidth="2" strokeLinecap="round" />
+          <rect x="23" y="41" width="18" height="13" rx="2.5" fill="#FDFBF7" stroke="#1D3036" strokeWidth="1.5" />
+          <path d="M41 44H44C45.5 44 45.5 50 44 50H41" stroke="#FDFBF7" strokeWidth="2" />
+          <rect x="23" y="45" width="18" height="4" fill="#E06D3B" />
         </svg>
       );
 
-    // 4. Corgi with Backpack
+    // 4. Corgi Backpacker
     case "corgi-backpack":
       return (
         <svg {...common}>
-          {/* Backpack behind */}
-          <rect x="14" y="36" width="36" height="17" rx="7" fill="#E06D3B" stroke="#142228" strokeWidth="2.1" />
-          <line x1="20" y1="43" x2="44" y2="43" stroke="#fffaf0" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
-          {/* Big Corgi Ears */}
-          <path d="M18 26 C12 16 14 10 21 12 C25 14 27 19 27 23 Z" fill="#e89d58" stroke="#142228" strokeWidth="2.1" strokeLinejoin="round" />
-          <path d="M46 26 C52 16 50 10 43 12 C39 14 37 19 37 23 Z" fill="#e89d58" stroke="#142228" strokeWidth="2.1" strokeLinejoin="round" />
-          {/* Head */}
-          <ellipse cx="32" cy="32" rx="15" ry="13" fill="#e89d58" stroke="#142228" strokeWidth="2.1" />
-          {/* White blaze & chest */}
-          <path d="M32 21 C34 26 35 30 42 33 C43 40 38 45 32 45 C26 45 21 40 22 33 C29 30 30 26 32 21 Z" fill="#fffaf0" />
-          {/* Eyes & big smile */}
-          <circle cx="25.5" cy="30" r="2" fill="#142228" />
-          <circle cx="38.5" cy="30" r="2" fill="#142228" />
-          <ellipse cx="32" cy="34.5" rx="2.4" ry="1.7" fill="#142228" />
-          <path d="M28.5 38 Q32 41.5 35.5 38" stroke="#142228" strokeWidth="1.9" strokeLinecap="round" />
-          {/* Backpack straps on chest */}
-          <path d="M22 44 L23 53" stroke="#142228" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M42 44 L41 53" stroke="#142228" strokeWidth="2.6" strokeLinecap="round" />
+          <ellipse cx="20" cy="18" rx="5" ry="9" transform="rotate(-18 20 18)" fill="#E39D59" stroke="#FDFBF7" strokeWidth="1.8" />
+          <ellipse cx="44" cy="18" rx="5" ry="9" transform="rotate(18 44 18)" fill="#E39D59" stroke="#FDFBF7" strokeWidth="1.8" />
+          <circle cx="32" cy="27" r="13" fill="#E39D59" />
+          <path d="M29 15L32 24L35 15" fill="#FDFBF7" />
+          <circle cx="27" cy="26" r="1.8" fill="#1D3036" />
+          <circle cx="37" cy="26" r="1.8" fill="#1D3036" />
+          <ellipse cx="32" cy="30" rx="2.5" ry="1.8" fill="#1D3036" />
+          <rect x="21" y="38" width="22" height="16" rx="5" fill="#526658" stroke="#FDFBF7" strokeWidth="1.8" />
+          <rect x="25" y="43" width="14" height="7" rx="2" fill="#E06D3B" />
         </svg>
       );
 
-    // 5. Capybara with Yuzu/Orange on Head
+    // 5. Capybara Onsen
     case "capybara-yuzu":
       return (
         <svg {...common}>
-          {/* Yuzu Orange on top */}
-          <circle cx="32" cy="16" r="6" fill="#E06D3B" stroke="#142228" strokeWidth="2" />
-          <path d="M32 10 Q36 6 39 9 Q36 12 32 10 Z" fill="#6ca372" stroke="#142228" strokeWidth="1.6" strokeLinejoin="round" />
-          {/* Small round ears */}
-          <circle cx="19" cy="24" r="3.6" fill="#a87c54" stroke="#142228" strokeWidth="2" />
-          <circle cx="45" cy="24" r="3.6" fill="#a87c54" stroke="#142228" strokeWidth="2" />
-          {/* Chill square-rounded Capybara Head */}
-          <rect x="14" y="22" width="36" height="27" rx="12.5" fill="#c2946a" stroke="#142228" strokeWidth="2.2" />
-          {/* Snout patch */}
-          <rect x="21" y="32" width="22" height="14" rx="7" fill="#a87c54" />
-          {/* Zen closed eyes */}
-          <line x1="21" y1="30" x2="26" y2="30" stroke="#142228" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="38" y1="30" x2="43" y2="30" stroke="#142228" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Nostrils & tiny calm mouth */}
-          <circle cx="28" cy="36" r="1.4" fill="#142228" />
-          <circle cx="36" cy="36" r="1.4" fill="#142228" />
-          <path d="M32 37.5 V41 M29.5 41.5 Q32 43 34.5 41.5" stroke="#142228" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Hot spring steam / water line */}
-          <path d="M16 53 Q24 50.5 32 53 Q40 55.5 48 53" stroke="#fffaf0" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          <rect x="17" y="23" width="30" height="22" rx="11" fill="#A67B5B" stroke="#FDFBF7" strokeWidth="1.8" />
+          <circle cx="21" cy="23" r="3.5" fill="#7A563C" />
+          <circle cx="43" cy="23" r="3.5" fill="#7A563C" />
+          <line x1="23" y1="31" x2="28" y2="31" stroke="#1D3036" strokeWidth="2" strokeLinecap="round" />
+          <line x1="36" y1="31" x2="41" y2="31" stroke="#1D3036" strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="32" cy="36" rx="4" ry="2.5" fill="#5C3D28" />
+          <circle cx="32" cy="18" r="5.5" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.5" />
+          <path d="M32 12.5C34 10 37 11 36 13" stroke="#76A87E" strokeWidth="2" strokeLinecap="round" />
+          <path d="M13 48Q22 45 32 48T51 48" stroke="#FDFBF7" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       );
 
-    // 6. Bear with Aviator Cap & Goggles
+    // 6. Aviator Bear
     case "bear-aviator":
       return (
         <svg {...common}>
-          {/* Round bear ears */}
-          <circle cx="18" cy="22" r="6" fill="#b37f54" stroke="#142228" strokeWidth="2.1" />
-          <circle cx="46" cy="22" r="6" fill="#b37f54" stroke="#142228" strokeWidth="2.1" />
-          {/* Bear head */}
-          <circle cx="32" cy="35" r="15.5" fill="#b37f54" stroke="#142228" strokeWidth="2.1" />
-          {/* Aviator cap dome */}
-          <path d="M16.5 31 C16.5 21 23 16 32 16 C41 16 47.5 21 47.5 31 Z" fill="#142228" stroke="#fffaf0" strokeWidth="1.6" />
-          {/* Vintage Goggles */}
-          <circle cx="25.5" cy="24.5" r="5" fill="#fffaf0" stroke="#E06D3B" strokeWidth="2.2" />
-          <circle cx="38.5" cy="24.5" r="5" fill="#fffaf0" stroke="#E06D3B" strokeWidth="2.2" />
-          <line x1="30.5" y1="24.5" x2="33.5" y2="24.5" stroke="#E06D3B" strokeWidth="2.2" />
-          {/* Eyes & cream snout */}
-          <circle cx="25.5" cy="35" r="1.9" fill="#142228" />
-          <circle cx="38.5" cy="35" r="1.9" fill="#142228" />
-          <ellipse cx="32" cy="41.5" rx="7" ry="5.2" fill="#fffaf0" />
-          <ellipse cx="32" cy="39.5" rx="2.6" ry="1.8" fill="#142228" />
-          <path d="M29.5 43.5 Q32 45.5 34.5 43.5" stroke="#142228" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="32" cy="33" r="15" fill="#8D6346" />
+          <path d="M17 32C17 21 23 16 32 16C41 16 47 21 47 32V40L42 37V31H22V37L17 40V32Z" fill="#4A3525" stroke="#FDFBF7" strokeWidth="1.6" />
+          <rect x="20" y="20" width="10" height="6" rx="2.5" fill="#FDFBF7" stroke="#E06D3B" strokeWidth="2" />
+          <rect x="34" y="20" width="10" height="6" rx="2.5" fill="#FDFBF7" stroke="#E06D3B" strokeWidth="2" />
+          <ellipse cx="32" cy="37" rx="6.5" ry="5" fill="#F5E6D3" />
+          <circle cx="32" cy="35.5" r="2" fill="#1D3036" />
+          <circle cx="26" cy="31" r="1.6" fill="#1D3036" />
+          <circle cx="38" cy="31" r="1.6" fill="#1D3036" />
         </svg>
       );
 
-    // 7. Mt. Fuji (Japan)
+    // 7. Mt. Fuji
     case "fuji":
       return (
         <svg {...common}>
-          {/* Rising Sun */}
-          <circle cx="45" cy="20" r="6.5" fill="#E06D3B" />
-          {/* Mountain body */}
-          <path d="M9 48 L25.5 23 H38.5 L55 48 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2.2" strokeLinejoin="round" />
-          {/* Mountain lower dark slope */}
-          <path d="M18.5 33.5 L24 36 L28.5 32.5 L32 36 L36 32.5 L40.5 36 L45.5 33.5 L55 48 H9 Z" fill="#142228" opacity="0.22" />
-          {/* Snow cap outline */}
-          <path d="M20.5 31 L25 34.5 L29 31.5 L32 34.5 L35.5 31.5 L39.5 34.5 L43.5 31" stroke="#142228" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          {/* Minimal mist line */}
-          <line x1="13" y1="53" x2="51" y2="53" stroke="#fffaf0" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
+          <circle cx="44" cy="20" r="5" fill="#E06D3B" />
+          <path d="M10 47L26 23H38L54 47H10Z" fill="#526658" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M26 23H38L42 29L37 27L32 30L27 27L22 29L26 23Z" fill="#FDFBF7" />
+          <path d="M15 38H29" stroke="#FDFBF7" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
 
-    // 8. Tokyo Tower (Japan)
+    // 8. Tokyo Tower
     case "tokyo-tower":
       return (
         <svg {...common}>
-          {/* Spire */}
-          <line x1="32" y1="8" x2="32" y2="18" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Main tower silhouette */}
-          <path d="M32 14 L22 52 H27 L29.5 43 H34.5 L37 52 H42 L32 14 Z" fill="#E06D3B" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />
-          {/* White bands */}
-          <rect x="27" y="25" width="10" height="4" rx="1" fill="#fffaf0" />
-          <rect x="24" y="36" width="16" height="4.5" rx="1.2" fill="#fffaf0" />
-          {/* Base arch */}
-          <path d="M28 52 Q32 45 36 52" stroke="#fffaf0" strokeWidth="2" fill="none" />
-          <line x1="16" y1="52" x2="48" y2="52" stroke="#fffaf0" strokeWidth="2" strokeLinecap="round" />
+          <path d="M21 51L29 22H35L43 51" stroke="#E06D3B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M26 51Q32 43 38 51" stroke="#FDFBF7" strokeWidth="2.2" fill="none" />
+          <rect x="24" y="34" width="16" height="4" rx="1" fill="#FDFBF7" />
+          <rect x="27" y="21" width="10" height="3.5" rx="1" fill="#FDFBF7" />
+          <line x1="32" y1="10" x2="32" y2="21" stroke="#E06D3B" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
 
-    // 9. Eiffel Tower (France)
-    case "eiffel":
-      return (
-        <svg {...common}>
-          <line x1="32" y1="8" x2="32" y2="15" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M32 14 C31 27 28 39 18 52 H24.5 C26.5 46 28.5 43.5 32 43.5 C35.5 43.5 37.5 46 39.5 52 H46 C36 39 33 27 32 14 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Decks */}
-          <rect x="26" y="28" width="12" height="3" rx="1" fill="#E06D3B" />
-          <rect x="22" y="38" width="20" height="3.5" rx="1" fill="#E06D3B" />
-          <line x1="14" y1="52" x2="50" y2="52" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      );
-
-    // 10. Colosseum (Italy)
-    case "colosseum":
-      return (
-        <svg {...common}>
-          {/* Stepped amphitheater silhouette */}
-          <path d="M12 49 V26 H25 V21 H42 V28 H52 V49 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2.1" strokeLinejoin="round" />
-          {/* Terracotta horizontal cornice */}
-          <line x1="12" y1="36" x2="52" y2="36" stroke="#E06D3B" strokeWidth="2.4" />
-          {/* Arches Row 1 */}
-          <path d="M17 49 V42 A2.5 2.5 0 0 1 22 42 V49" fill="#142228" />
-          <path d="M29.5 49 V42 A2.5 2.5 0 0 1 34.5 42 V49" fill="#142228" />
-          <path d="M42 49 V42 A2.5 2.5 0 0 1 47 42 V49" fill="#142228" />
-          {/* Arches Row 2 */}
-          <path d="M17 34 V30 A2 2 0 0 1 21 30 V34" fill="#142228" />
-          <path d="M30 34 V28 A2 2 0 0 1 34 28 V34" fill="#142228" />
-          <path d="M43 34 V31 A2 2 0 0 1 47 31 V34" fill="#142228" />
-          <line x1="10" y1="49" x2="54" y2="49" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      );
-
-    // 11. Swiss Alps (Switzerland)
-    case "swiss-alps":
-      return (
-        <svg {...common}>
-          {/* Back peak */}
-          <path d="M8 49 L22 25 L34 49 Z" fill="#fffaf0" opacity="0.72" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Main sharp Matterhorn-style peak */}
-          <path d="M21 49 L38 15 L55 49 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2.2" strokeLinejoin="round" />
-          {/* Shadow ridge */}
-          <path d="M38 15 L36 33 L42 49 H55 Z" fill="#142228" opacity="0.2" />
-          {/* Little Swiss Cross badge */}
-          <circle cx="17" cy="18" r="6" fill="#E06D3B" />
-          <path d="M17 14.8 V21.2 M13.8 18 H20.2" stroke="#fffaf0" strokeWidth="2.1" strokeLinecap="round" />
-          <line x1="10" y1="49" x2="54" y2="49" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      );
-
-    // 12. Wat Arun (Thailand)
+    // 9. Wat Arun
     case "wat-arun":
       return (
         <svg {...common}>
-          {/* Central Prang */}
-          <path d="M32 10 L35.5 22 L38 35 L42 49 H22 L26 35 L28.5 22 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2.1" strokeLinejoin="round" />
-          {/* Side Prangs */}
-          <path d="M16 28 L19.5 38 L22 49 H11 L13 38 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M48 28 L51 38 L53 49 H42 L44.5 38 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Terracotta ornamental tiers */}
-          <line x1="27" y1="27" x2="37" y2="27" stroke="#E06D3B" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="25" y1="35" x2="39" y2="35" stroke="#E06D3B" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="23" y1="43" x2="41" y2="43" stroke="#E06D3B" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Chao Phraya ripple */}
-          <path d="M12 53 Q22 50.5 32 53 Q42 55.5 52 53" stroke="#fffaf0" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
+          <path d="M32 11L37 27L41 48H23L27 27L32 11Z" fill="#FDFBF7" stroke="#E06D3B" strokeWidth="1.6" strokeLinejoin="round" />
+          <line x1="26" y1="32" x2="38" y2="32" stroke="#E06D3B" strokeWidth="1.8" />
+          <line x1="25" y1="39" x2="39" y2="39" stroke="#E06D3B" strokeWidth="1.8" />
+          <path d="M18 33L21 48H14L18 33Z" fill="#F5E6D3" />
+          <path d="M46 33L50 48H43L46 33Z" fill="#F5E6D3" />
         </svg>
       );
 
-    // 13. N Seoul Tower (South Korea)
+    // 10. Eiffel Tower
+    case "eiffel":
+      return (
+        <svg {...common}>
+          <path d="M22 50C26 39 29 27 32 12C35 27 38 39 42 50" stroke="#FDFBF7" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M26 50Q32 42 38 50" stroke="#FDFBF7" strokeWidth="2" />
+          <line x1="24" y1="38" x2="40" y2="38" stroke="#E06D3B" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="28" y1="26" x2="36" y2="26" stroke="#E06D3B" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    // 11. Colosseum
+    case "colosseum":
+      return (
+        <svg {...common}>
+          <path d="M15 46V24H35L49 32V46H15Z" fill="#F5E6D3" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="20" y="37" width="4" height="9" rx="2" fill="#1D3036" />
+          <rect x="28" y="37" width="4" height="9" rx="2" fill="#1D3036" />
+          <rect x="36" y="37" width="4" height="9" rx="2" fill="#1D3036" />
+          <rect x="20" y="27" width="4" height="6" rx="2" fill="#E06D3B" />
+          <rect x="28" y="27" width="4" height="6" rx="2" fill="#E06D3B" />
+        </svg>
+      );
+
+    // 12. N Seoul Tower
     case "n-seoul-tower":
       return (
         <svg {...common}>
-          {/* Antenna */}
-          <line x1="32" y1="8" x2="32" y2="19" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Observation Pod */}
-          <rect x="21" y="19" width="22" height="10" rx="3" fill="#fffaf0" stroke="#142228" strokeWidth="2.1" />
-          <rect x="21" y="23" width="22" height="3.2" fill="#E06D3B" />
-          {/* Column */}
-          <rect x="29.5" y="29" width="5" height="19" fill="#fffaf0" stroke="#142228" strokeWidth="2" />
-          {/* Namsan Hill */}
-          <path d="M12 52 Q32 42 52 52" fill="#fffaf0" opacity="0.28" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M16 49Q32 41 48 49" stroke="#526658" strokeWidth="4" strokeLinecap="round" />
+          <rect x="30" y="26" width="4" height="19" fill="#FDFBF7" />
+          <rect x="24" y="20" width="16" height="6" rx="2" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.5" />
+          <line x1="32" y1="10" x2="32" y2="20" stroke="#FDFBF7" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
 
-    // 14. Statue of Liberty Torch (USA)
+    // 13. Swiss Alps
+    case "swiss-alps":
+      return (
+        <svg {...common}>
+          <path d="M8 49 L22 25 L34 49 Z" fill="#FDFBF7" opacity="0.72" stroke="#1D3036" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M21 49 L38 15 L55 49 Z" fill="#FDFBF7" stroke="#1D3036" strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="17" cy="18" r="6" fill="#E06D3B" />
+          <path d="M17 14.8 V21.2 M13.8 18 H20.2" stroke="#FDFBF7" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      );
+
+    // 14. Statue of Liberty Torch
     case "liberty-torch":
       return (
         <svg {...common}>
-          {/* Flame */}
-          <path d="M32 10 C37 15 39 20 36 25 C34.5 27 33 27.5 32 27.5 C28 27.5 26 23.5 28 19 C29.5 16 31.5 13.5 32 10 Z" fill="#E06D3B" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />
-          {/* Torch Balcony */}
-          <rect x="23" y="28" width="18" height="4.5" rx="2" fill="#fffaf0" stroke="#142228" strokeWidth="2" />
-          <path d="M25.5 32.5 H38.5 L36.5 39 H27.5 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Handle */}
-          <path d="M29 39 H35 L34 54 H30 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Light rays */}
-          <line x1="20" y1="16" x2="23" y2="18" stroke="#fffaf0" strokeWidth="1.8" strokeLinecap="round" />
-          <line x1="44" y1="16" x2="41" y2="18" stroke="#fffaf0" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M32 10 C37 15 39 20 36 25 C34.5 27 33 27.5 32 27.5 C28 27.5 26 23.5 28 19 C29.5 16 31.5 13.5 32 10 Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="23" y="28" width="18" height="4.5" rx="2" fill="#FDFBF7" />
+          <path d="M25.5 32.5 H38.5 L36.5 39 H27.5 Z" fill="#F5E6D3" />
+          <path d="M29 39 H35 L34 54 H30 Z" fill="#FDFBF7" />
         </svg>
       );
 
-    // 15. Marina Bay Sands (Singapore)
+    // 15. Marina Bay Sands
     case "marina-bay":
       return (
         <svg {...common}>
-          {/* SkyPark Boat Deck */}
-          <path d="M10 24 C20 20 44 20 55 22 C52 27 45 28 32 28 H13 Z" fill="#E06D3B" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />
-          {/* Three Iconic Towers */}
-          <path d="M16 28 H22 L20.5 49 H14.5 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M29 28 H35 L34 49 H28 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M42 28 H48 L47.5 49 H41.5 Z" fill="#fffaf0" stroke="#142228" strokeWidth="2" strokeLinejoin="round" />
-          {/* Bay Waterline */}
-          <line x1="11" y1="53" x2="53" y2="53" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+          <path d="M10 24 C20 20 44 20 55 22 C52 27 45 28 32 28 H13 Z" fill="#E06D3B" stroke="#FDFBF7" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M16 28 H22 L20.5 49 H14.5 Z" fill="#FDFBF7" />
+          <path d="M29 28 H35 L34 49 H28 Z" fill="#FDFBF7" />
+          <path d="M42 28 H48 L47.5 49 H41.5 Z" fill="#FDFBF7" />
+          <line x1="11" y1="53" x2="53" y2="53" stroke="#FDFBF7" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
         </svg>
       );
 
