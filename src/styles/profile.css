@@ -2334,3 +2334,10 @@
   }
 }
 
+.nvp-studio-preview .traveler-art {
+  height: 224px !important;
+  width: auto !important;
+  max-width: 100%;
+  margin: 4px auto;
+}
+
