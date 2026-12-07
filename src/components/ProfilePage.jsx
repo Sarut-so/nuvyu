@@ -229,7 +229,7 @@ export default function ProfilePage({
   const [draftLook, setDraftLook] = useState(() => ({ ...defaultLook, ...(look || {}) }));
   const [heroWalking, setHeroWalking] = useState(false);
   const [studioWalking, setStudioWalking] = useState(false);
-  const [studioOpen, setStudioOpen] = useState(Boolean(user && !nickname));
+  const [studioOpen, setStudioOpen] = useState(true);
   const [studioTab, setStudioTab] = useState("wardrobe");
   const [openWardrobeCol, setOpenWardrobeCol] = useState(null);
 
@@ -1254,14 +1254,81 @@ export default function ProfilePage({
             </div>
           </div>
 
-          <div className="nvp-studio-grid">
-            {/* Live Preview Stage */}
-            <div className={`nvp-studio-preview is-aura-${draftLook.aura || "warm"}`}>
-              <span className="nvp-stage-lv">Lv.{rpg.level}</span>
-              <TravelerArt look={draftLook} pose={draftLook.pose || "stride"} walking={false} />
-              <div className="nvp-preview-class-line">
-                {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
+          <div className="nvp-studio-grid nvp-editorial-grid">
+            {/* Left Column: Full-Crew Warm-Paper Editorial Canvas (IMG_7253 style) */}
+            <div className={`nvp-studio-preview nvp-editorial-canvas is-aura-${draftLook.aura || "warm"}`}>
+              {/* Decorative Mt. Fuji Postage Stamp & Postmark */}
+              <svg className="nvp-deco-stamp" viewBox="0 0 86 70" aria-hidden="true">
+                <g transform="rotate(8 43 35)">
+                  <rect x="24" y="6" width="46" height="54" rx="2" fill="#fffaf0" stroke="#31424a" strokeWidth="1.6" strokeDasharray="3 2" />
+                  <rect x="30" y="12" width="34" height="42" fill="#d97149" />
+                  <circle cx="48" cy="24" r="5" fill="#fffaf0" />
+                  <path d="M30 54 L47 32 L64 54 Z" fill="#2d4847" />
+                  <path d="M42 38 L47 32 L52 38 L49 40 L47 38 L45 40 Z" fill="#fffaf0" />
+                </g>
+                <path d="M4 22q10-4 20 0M4 28q10-4 20 0M4 34q10-4 20 0" fill="none" stroke="#c8946e" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+
+              {/* Decorative Passport Sticker */}
+              <svg className="nvp-deco-passport" viewBox="0 0 64 56" aria-hidden="true">
+                <g transform="rotate(-10 32 28)">
+                  <rect x="14" y="8" width="34" height="42" rx="3" fill="#d26c47" stroke="#fffaf0" strokeWidth="2" strokeDasharray="3 2" />
+                  <circle cx="31" cy="25" r="8" fill="none" stroke="#fffaf0" strokeWidth="1.3" />
+                  <ellipse cx="31" cy="25" rx="4" ry="8" fill="none" stroke="#fffaf0" strokeWidth="1.1" />
+                  <path d="M23 25h16" stroke="#fffaf0" strokeWidth="1.1" />
+                  <text x="31" y="42" textAnchor="middle" fill="#fffaf0" fontSize="6" fontWeight="700" letterSpacing="0.8">PASSPORT</text>
+                </g>
+              </svg>
+
+              <div className="nvp-editorial-stage-top">
+                <span className="nvp-stage-lv">Lv.{rpg.level}</span>
+                <div className="nvp-preview-class-line">
+                  {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
+                </div>
               </div>
+
+              {/* Full Crew Lineup standing together on warm editorial paper */}
+              <div className={`nvp-editorial-lineup is-count-${1 + visibleCompanions.length}`}>
+                <div className="nvp-editorial-member is-main" title={draftNickname || displayName}>
+                  <TravelerArt look={draftLook} pose={draftLook.pose || "stride"} walking={false} />
+                  <span className="nvp-member-tag">{draftNickname || displayName}</span>
+                </div>
+                {visibleCompanions.map((comp, idx) => (
+                  <button
+                    key={comp.id || idx}
+                    type="button"
+                    className="nvp-editorial-member is-comp"
+                    onClick={() => handleRandomizeCompanion(idx)}
+                    title={isThai ? "คลิกเพื่อสุ่มลุคเพื่อนคนนี้" : "Click to randomize this companion"}
+                  >
+                    <TravelerArt
+                      look={comp.look}
+                      pose={comp.look?.pose || TRIP_COVER_POSES[(idx + 1) % TRIP_COVER_POSES.length]}
+                      walking={false}
+                    />
+                    <span className="nvp-member-tag">{comp.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Solo / Duo / Squad Switcher right below the lineup */}
+              <div className="nvp-editorial-party-bar" role="group" aria-label={isThai ? "โหมดทีมเดินทาง" : "Travel crew mode"}>
+                {PARTY_MODES.map((pm) => {
+                  const isActive = activePartyMode === pm.id;
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      className={`nvp-party-pill ${isActive ? "is-active" : ""}`}
+                      aria-pressed={isActive}
+                      onClick={() => handleChangePartyMode(pm.id)}
+                    >
+                      {isThai ? pm.th : pm.en}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="nvp-preview-controls">
                 <button
                   type="button"
@@ -1285,10 +1352,15 @@ export default function ProfilePage({
               </div>
             </div>
 
-            {/* Studio Content Form */}
-            <form className="nvp-form" onSubmit={handleSaveStudio}>
+            {/* Right Column: Dashed-Border Editorial Wardrobe Panel (IMG_7253 style) */}
+            <form className="nvp-form nvp-editorial-panel" onSubmit={handleSaveStudio}>
               {studioTab === "wardrobe" && (
                 <div className="nvp-wardrobe-groups">
+                  <div className="nvp-editorial-panel-head">
+                    <h3>{isThai ? "ระบบแต่งตัวตามสายอาชีพ & จุดหมาย" : "Traveler Wardrobe & Gear"}</h3>
+                    <small>{isThai ? "กดที่หมวดหมู่ด้านล่างเพื่อกางไอเทม" : "Tap any category below to expand items"}</small>
+                  </div>
+
                   <div className="nvp-field">
                     <label htmlFor="profile-nickname">
                       {isThai ? "ชื่อเล่นนักเดินทาง" : "Traveler nickname"}
@@ -1326,107 +1398,89 @@ export default function ProfilePage({
                     </div>
                   )}
 
-                  {/* Collapsible Category Columns — tap a column to reveal its illustrated items */}
-                  <div className="nvp-cat-grid" role="tablist" aria-label={isThai ? "หมวดหมู่แต่งตัวละคร" : "Character categories"}>
+                  {/* 4 Dashed-Divider Collapsible Sections (starts collapsed; click any section to expand inline!) */}
+                  <div className="nvp-editorial-sections">
                     {WARDROBE_COLUMNS.map((col) => {
                       const isOpen = openWardrobeCol === col.id;
                       const itemCount = col.parts.reduce((sum, pk) => sum + (travelerParts[pk]?.length || 0), 0);
                       return (
-                        <button
-                          key={col.id}
-                          type="button"
-                          id={`wardrobe-col-${col.id}`}
-                          className={`nvp-cat-card ${isOpen ? "is-open" : ""}`}
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenWardrobeCol((prev) => (prev === col.id ? null : col.id))}
-                        >
-                          <span className="nvp-cat-icon">
-                            <WardrobeItemIcon
-                              partKey={col.previewPart}
-                              value={col.previewVal}
-                              color={draftLook.top || "#d27447"}
-                            />
-                          </span>
-                          <span className="nvp-cat-copy">
-                            <strong>{isThai ? col.th : col.en}</strong>
-                            <small>{isThai ? col.subTh : col.subEn}</small>
-                          </span>
-                          <span className="nvp-cat-count">
-                            {itemCount}
-                            <ChevronRight
-                              size={15}
-                              aria-hidden="true"
-                              className={`nvp-cat-chev ${isOpen ? "is-open" : ""}`}
-                            />
-                          </span>
-                        </button>
+                        <div key={col.id} className={`nvp-editorial-sec ${isOpen ? "is-open" : ""}`}>
+                          <button
+                            type="button"
+                            id={`wardrobe-col-${col.id}`}
+                            className={`nvp-cat-card ${isOpen ? "is-open" : ""}`}
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenWardrobeCol((prev) => (prev === col.id ? null : col.id))}
+                          >
+                            <span className="nvp-cat-icon">
+                              <WardrobeItemIcon
+                                partKey={col.previewPart}
+                                value={col.previewVal}
+                                color={draftLook.top || "#d27447"}
+                              />
+                            </span>
+                            <span className="nvp-cat-copy">
+                              <strong>
+                                {isThai ? col.th : col.en}{" "}
+                                <span className="nvp-cat-en">({isThai ? col.en : col.th})</span>
+                              </strong>
+                              <small>{isThai ? col.subTh : col.subEn}</small>
+                            </span>
+                            <span className="nvp-cat-count">
+                              {itemCount}
+                              <ChevronRight
+                                size={15}
+                                aria-hidden="true"
+                                className={`nvp-cat-chev ${isOpen ? "is-open" : ""}`}
+                              />
+                            </span>
+                          </button>
+
+                          {isOpen && (
+                            <div className="nvp-cat-drawer" role="region" aria-label={isThai ? col.th : col.en}>
+                              {col.parts
+                                .filter((pk) => Array.isArray(travelerParts[pk]))
+                                .map((partKey) => (
+                                  <fieldset key={partKey} className="nvp-wardrobe-group" disabled={busy}>
+                                    <legend>{(travelerLabels[partKey] || [partKey, partKey])[isThai ? 0 : 1]}</legend>
+                                    <div className="nvp-tile-grid">
+                                      {travelerParts[partKey].map(([val, thLabel, enLabel, unlockLv = 1]) => {
+                                        const unlocked = isLookItemUnlocked(partKey, val, rpg.level);
+                                        const selected = draftLook[partKey] === val;
+                                        return (
+                                          <button
+                                            key={val}
+                                            type="button"
+                                            className={`nvp-item-tile ${selected ? "is-selected" : ""} ${unlocked ? "" : "is-locked"}`}
+                                            aria-pressed={selected}
+                                            onClick={() =>
+                                              setDraftLook((prev) => ({ ...prev, [partKey]: val }))
+                                            }
+                                          >
+                                            <WardrobeItemIcon
+                                              partKey={partKey}
+                                              value={val}
+                                              color={partKey === "bagStyle" || partKey === "hat" ? (draftLook.bag || "#d27447") : (draftLook.top || "#d27447")}
+                                            />
+                                            <span className="nvp-tile-label">{isThai ? thLabel : enLabel}</span>
+                                            {!unlocked && (
+                                              <span className="nvp-lock-tag">
+                                                <Lock size={10} aria-hidden="true" />
+                                                Lv.{unlockLv}
+                                              </span>
+                                            )}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </fieldset>
+                                ))}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
-
-                  {!openWardrobeCol && (
-                    <p className="nvp-cat-hint">
-                      {isThai
-                        ? "กดเลือกหมวดหมู่ด้านบนเพื่อเปิดดูและเลือกไอเทมแต่งตัวละคร"
-                        : "Tap any category above to expand and customize its items."}
-                    </p>
-                  )}
-
-                  {openWardrobeCol && (() => {
-                    const activeCol = WARDROBE_COLUMNS.find((c) => c.id === openWardrobeCol);
-                    if (!activeCol) return null;
-                    return (
-                      <div className="nvp-cat-drawer" role="region" aria-label={isThai ? activeCol.th : activeCol.en}>
-                        <div className="nvp-cat-drawer-head">
-                          <strong>{isThai ? activeCol.th : activeCol.en}</strong>
-                          <button
-                            type="button"
-                            className="nvp-cat-close"
-                            onClick={() => setOpenWardrobeCol(null)}
-                          >
-                            {isThai ? "ซ่อนรายการ" : "Hide"}
-                          </button>
-                        </div>
-                        {activeCol.parts
-                          .filter((pk) => Array.isArray(travelerParts[pk]))
-                          .map((partKey) => (
-                            <fieldset key={partKey} className="nvp-wardrobe-group" disabled={busy}>
-                              <legend>{(travelerLabels[partKey] || [partKey, partKey])[isThai ? 0 : 1]}</legend>
-                              <div className="nvp-tile-grid">
-                                {travelerParts[partKey].map(([val, thLabel, enLabel, unlockLv = 1]) => {
-                                  const unlocked = isLookItemUnlocked(partKey, val, rpg.level);
-                                  const selected = draftLook[partKey] === val;
-                                  return (
-                                    <button
-                                      key={val}
-                                      type="button"
-                                      className={`nvp-item-tile ${selected ? "is-selected" : ""} ${unlocked ? "" : "is-locked"}`}
-                                      aria-pressed={selected}
-                                      onClick={() =>
-                                        setDraftLook((prev) => ({ ...prev, [partKey]: val }))
-                                      }
-                                    >
-                                      <WardrobeItemIcon
-                                        partKey={partKey}
-                                        value={val}
-                                        color={partKey === "bagStyle" || partKey === "hat" ? (draftLook.bag || "#d27447") : (draftLook.top || "#d27447")}
-                                      />
-                                      <span className="nvp-tile-label">{isThai ? thLabel : enLabel}</span>
-                                      {!unlocked && (
-                                        <span className="nvp-lock-tag">
-                                          <Lock size={10} aria-hidden="true" />
-                                          Lv.{unlockLv}
-                                        </span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </fieldset>
-                          ))}
-                      </div>
-                    );
-                  })()}
                 </div>
               )}
 
