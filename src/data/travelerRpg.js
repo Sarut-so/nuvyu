@@ -730,3 +730,43 @@ export function computeTravelerProgress({
     ],
   };
 }
+
+export const TRIP_COVER_POSES = ["stride", "peace", "wave", "camera"];
+
+export function getTripCrewMembers({
+  userId,
+  nickname = "",
+  look = DEFAULT_LOOK,
+  count = 1,
+  locale = "th",
+} = {}) {
+  const total = Math.max(1, Math.min(99, Number(count) || 1));
+  const shown = Math.min(4, total);
+  const overflow = Math.max(0, total - shown);
+  const rpg = loadRpgState(userId);
+  const savedCompanions = Array.isArray(rpg.companions) ? rpg.companions : [];
+
+  const members = [
+    {
+      id: "main",
+      name: String(nickname || (locale === "th" ? "คุณ" : "You")).trim().slice(0, 18),
+      look: { ...DEFAULT_LOOK, ...(look || {}) },
+      pose: TRIP_COVER_POSES[0],
+      isMain: true,
+    },
+  ];
+
+  for (let i = 1; i < shown; i++) {
+    const saved = savedCompanions[i - 1];
+    const preset = COMPANION_PRESETS[(i - 1) % COMPANION_PRESETS.length];
+    members.push({
+      id: saved?.id || `auto-comp-${i + 1}`,
+      name: String(saved?.name || preset.name).trim().slice(0, 18),
+      look: { ...DEFAULT_LOOK, ...(saved?.look || preset.look) },
+      pose: TRIP_COVER_POSES[i % TRIP_COVER_POSES.length],
+      isMain: false,
+    });
+  }
+
+  return { members, total, overflow };
+}

@@ -1939,3 +1939,119 @@ body:has(dialog.activity-dialog[open]) {
     font-size: 12px;
   }
 }
+
+/* ── Trip Cover Auto-Linked Dynamic Crew Stage ───────────────────────────── */
+.journey-cover-crew {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 8px 18px 8px 12px;
+  border-radius: 18px;
+  background: rgba(255, 250, 240, 0.1);
+  border: 1px solid rgba(255, 250, 240, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  text-decoration: none;
+  color: #fffaf0;
+  max-width: 100%;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.journey-cover-crew:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 250, 240, 0.16);
+  border-color: rgba(243, 117, 73, 0.55);
+}
+
+.journey-cover-crew-figures {
+  display: inline-flex;
+  align-items: flex-end;
+  padding: 2px 4px 0;
+  flex-shrink: 0;
+}
+
+.journey-cover-figure {
+  display: inline-flex;
+  align-items: flex-end;
+  margin-left: -14px;
+  transition: transform 0.2s ease;
+}
+
+.journey-cover-figure:first-child {
+  margin-left: 0;
+}
+
+.journey-cover-crew:hover .journey-cover-figure:nth-child(odd) {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+
+.journey-cover-crew:hover .journey-cover-figure:nth-child(even) {
+  transform: translateY(-2px) rotate(1.5deg);
+}
+
+.journey-cover-avatar {
+  width: 68px !important;
+  height: 82px !important;
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(9, 20, 26, 0.35));
+}
+
+.journey-cover-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  margin-left: 4px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: var(--tc-coral);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.journey-cover-crew-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.journey-cover-crew-meta strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fffaf0;
+  line-height: 1.25;
+}
+
+.journey-cover-crew-meta small {
+  font-size: 11.5px;
+  color: rgba(255, 250, 240, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+
+@media (max-width: 640px) {
+  .journey-cover-crew {
+    padding: 6px 12px 6px 8px;
+    gap: 10px;
+  }
+
+  .journey-cover-avatar {
+    width: 56px !important;
+    height: 68px !important;
+  }
+
+  .journey-cover-figure {
+    margin-left: -12px;
+  }
+
+  .journey-cover-crew-meta small {
+    max-width: 150px;
+  }
+}

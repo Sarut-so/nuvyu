@@ -14,17 +14,27 @@ export default function TravelerAvatar({
   look: rawLook,
   face = false,
   walking = false,
+  pose = "default",
   className = "",
   ...rest
 }) {
   const look = { ...DEFAULT_LOOK, ...(rawLook || {}) };
+  const activePose = face ? "default" : pose;
+  const bodyTransform =
+    activePose === "stride"
+      ? "rotate(-3 50 96)"
+      : activePose === "peace"
+        ? "rotate(2.5 50 100)"
+        : activePose === "wave"
+          ? "rotate(-2.5 50 98)"
+          : undefined;
 
   return (
     <svg
       {...rest}
-      viewBox={face ? "16 6 68 68" : "0 0 100 144"}
+      viewBox={face ? "16 6 68 68" : activePose === "default" ? "0 0 100 144" : "-10 0 120 146"}
       aria-hidden="true"
-      className={`traveler-art ${walking ? "traveler-walking" : ""} ${className}`.trim()}
+      className={`traveler-art ${walking ? "traveler-walking" : ""} ${activePose !== "default" ? `traveler-pose-${activePose}` : ""} ${className}`.trim()}
     >
       {/* Subtle Background Aura Decorations (full-body mode) */}
       {!face && look.aura === "sakura" && (
@@ -53,9 +63,18 @@ export default function TravelerAvatar({
       )}
 
       {/* Soft flat ground shadow */}
-      {!face && <ellipse cx="50" cy="137" rx="26" ry="4.5" fill="#182732" opacity=".14" />}
+      {!face && (
+        <ellipse
+          cx="50"
+          cy="138"
+          rx={activePose === "stride" ? 31 : 26}
+          ry="4.5"
+          fill="#182732"
+          opacity=".18"
+        />
+      )}
 
-      <g className="traveler-character">
+      <g className="traveler-character" transform={bodyTransform}>
         {/* Back hair silhouette for bob / bun */}
         {look.hair === "bob" && (
           <path
@@ -77,20 +96,102 @@ export default function TravelerAvatar({
             <rect x="23" y="68" width="54" height="34" rx="11" fill={look.bag} />
             <rect x="25" y="84" width="50" height="14" rx="6" fill="#182732" opacity=".16" />
 
-            {/* Legs & sleek editorial boots */}
-            <path d="M36 105h11l-1 26h-9z" fill={PANTS} />
-            <path d="M53 105h11l1 26h-9z" fill={PANTS_SHADE} />
-            <path d="M34 129h14v5.5c0 1.4-1 2.2-2.5 2.2H32.5c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.9 5-4.9z" fill={SHOE} />
-            <path d="M52 129h14c3 0 5 2.3 5 4.9 0 1.6-1 2.8-3.5 2.8H54.5c-1.5 0-2.5-.8-2.5-2.2z" fill={SHOE} />
-            <path d="M30 135.2h17M53 135.2h17" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+            {/* Dynamic Legs & Sleek Editorial Boots per pose */}
+            {activePose === "stride" ? (
+              <g>
+                <path d="M36 105 L26 131 L36 133 L47 106 Z" fill={PANTS} />
+                <path d="M52 105 L65 128 L74 124 L61 103 Z" fill={PANTS_SHADE} />
+                <path d="M23 129h14v5.2c0 1.4-1 2.2-2.5 2.2H22c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.6 4.5-4.6z" fill={SHOE} />
+                <path d="M62 124l13-5c2.8-1 5.4.6 6.3 3 .5 1.5-.1 3-2.4 3.8l-12.5 4.6c-1.4.5-2.6 0-3.1-1.3z" fill={SHOE} />
+                <path d="M19.5 135h16M64 130l14-5" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".85" />
+              </g>
+            ) : activePose === "peace" || activePose === "camera" ? (
+              <g>
+                <path d="M36 105 L31 131 L41 131 L46 105 Z" fill={PANTS} />
+                <path d="M54 105 L59 131 L69 131 L64 105 Z" fill={PANTS_SHADE} />
+                <path d="M28 129h14v5.5c0 1.4-1 2.2-2.5 2.2H26.5c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.9 5-4.9z" fill={SHOE} />
+                <path d="M58 129h14c3 0 5 2.3 5 4.9 0 1.6-1 2.8-3.5 2.8H60.5c-1.5 0-2.5-.8-2.5-2.2z" fill={SHOE} />
+                <path d="M24 135.2h17M59 135.2h17" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+              </g>
+            ) : activePose === "wave" ? (
+              <g>
+                <path d="M37 105 L35 131 L45 131 L47 105 Z" fill={PANTS} />
+                <path d="M53 105 L61 129 L70 127 L62 104 Z" fill={PANTS_SHADE} />
+                <path d="M32 129h14v5.5c0 1.4-1 2.2-2.5 2.2H30.5c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.9 5-4.9z" fill={SHOE} />
+                <path d="M59 126l13-2c3-.4 5.2 1.6 5.6 4.1.2 1.6-.6 2.9-3.1 3.3l-12.5 2c-1.5.2-2.6-.5-2.8-1.9z" fill={SHOE} />
+                <path d="M28 135.2h17M61 132.5l15-2.3" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+              </g>
+            ) : (
+              <g>
+                <path d="M36 105h11l-1 26h-9z" fill={PANTS} />
+                <path d="M53 105h11l1 26h-9z" fill={PANTS_SHADE} />
+                <path d="M34 129h14v5.5c0 1.4-1 2.2-2.5 2.2H32.5c-2.5 0-3.5-1.2-3.5-2.8 0-2.6 2-4.9 5-4.9z" fill={SHOE} />
+                <path d="M52 129h14c3 0 5 2.3 5 4.9 0 1.6-1 2.8-3.5 2.8H54.5c-1.5 0-2.5-.8-2.5-2.2z" fill={SHOE} />
+                <path d="M30 135.2h17M53 135.2h17" stroke={look.bag} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+              </g>
+            )}
 
-            {/* Coat / Jacket sleeves & hands */}
-            <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill={look.top} />
-            <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill="#182732" opacity=".1" />
-            <circle cx="25.5" cy="100" r="4.8" fill={look.skin} />
-            <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill={look.top} />
-            <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill="#182732" opacity=".1" />
-            <circle cx="74.5" cy="100" r="4.8" fill={look.skin} />
+            {/* Back/Side Coat Sleeves per pose */}
+            {activePose === "stride" && (
+              <g>
+                {/* Left arm gripping strap / forward swing */}
+                <path d="M32 71c-10 4-15 11-12 20 2 5 8 7 13 4l4-10z" fill={look.top} />
+                <path d="M32 71c-10 4-15 11-12 20 2 5 8 7 13 4l4-10z" fill="#182732" opacity=".1" />
+                <circle cx="33" cy="91" r="4.6" fill={look.skin} />
+                {/* Right arm swinging back/out */}
+                <path d="M68 71c10 4 17 12 18 22 0 4-3 7-7 6l-10-16z" fill={look.top} />
+                <path d="M68 71c10 4 17 12 18 22 0 4-3 7-7 6l-10-16z" fill="#182732" opacity=".1" />
+                <circle cx="83" cy="96" r="4.6" fill={look.skin} />
+              </g>
+            )}
+
+            {activePose === "peace" && (
+              <g>
+                {/* Left arm akimbo on hip */}
+                <path d="M32 71c-12 5-16 14-10 23 3 4 8 6 13 4l-1-9c-4 0-5-4-2-7z" fill={look.top} />
+                <path d="M32 71c-12 5-16 14-10 23 3 4 8 6 13 4l-1-9c-4 0-5-4-2-7z" fill="#182732" opacity=".1" />
+                <circle cx="33" cy="94" r="4.4" fill={look.skin} />
+                {/* Right arm raised flashing V Peace Sign */}
+                <path d="M67 73c10-1 17-7 19-18 1-4-2-7-6-7-3 0-5 2-6 6-1 5-4 8-8 9z" fill={look.top} />
+                <path d="M67 73c10-1 17-7 19-18 1-4-2-7-6-7-3 0-5 2-6 6-1 5-4 8-8 9z" fill="#182732" opacity=".08" />
+                <circle cx="82" cy="46" r="4.7" fill={look.skin} />
+                <path d="M80 43 L77 33 M84 43 L88 33" stroke={look.skin} strokeWidth="2.8" strokeLinecap="round" />
+              </g>
+            )}
+
+            {activePose === "wave" && (
+              <g>
+                {/* Left arm relaxed in jacket pocket */}
+                <path d="M32 71c-9 5-12 14-9 23 1 4 6 6 10 4l2-14z" fill={look.top} />
+                <path d="M32 71c-9 5-12 14-9 23 1 4 6 6 10 4l2-14z" fill="#182732" opacity=".1" />
+                {/* Right arm raised high waving hello */}
+                <path d="M67 71c11-4 20-14 23-28 1-4-2-7-6-7-3 0-5 2-6 6-3 10-8 16-13 19z" fill={look.top} />
+                <path d="M67 71c11-4 20-14 23-28 1-4-2-7-6-7-3 0-5 2-6 6-3 10-8 16-13 19z" fill="#182732" opacity=".08" />
+                <circle cx="87" cy="36" r="5" fill={look.skin} />
+                <path d="M94 28q4 4 2 10 M98 30q3 3 2 7" fill="none" stroke="#f37549" strokeWidth="1.8" strokeLinecap="round" opacity=".85" />
+              </g>
+            )}
+
+            {activePose === "camera" && (
+              <g>
+                {/* Both arms bent up holding camera */}
+                <path d="M32 71c-10 4-13 13-8 20 3 4 9 4 15 1l1-9c-4 1-6-1-5-5z" fill={look.top} />
+                <path d="M68 71c10 4 13 13 8 20-3 4-9 4-15 1l-1-9c4 1 6-1 5-5z" fill={look.top} />
+                <path d="M32 71c-10 4-13 13-8 20 3 4 9 4 15 1l1-9c-4 1-6-1-5-5z" fill="#182732" opacity=".1" />
+                <path d="M68 71c10 4 13 13 8 20-3 4-9 4-15 1l-1-9c4 1 6-1 5-5z" fill="#182732" opacity=".1" />
+              </g>
+            )}
+
+            {activePose === "default" && (
+              <g>
+                <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill={look.top} />
+                <path d="M31 71c-8 4-12 14-10 25 1 4 4 7 8 6l5-20z" fill="#182732" opacity=".1" />
+                <circle cx="25.5" cy="100" r="4.8" fill={look.skin} />
+                <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill={look.top} />
+                <path d="M69 71c8 4 12 14 10 25-1 4-4 7-8 6l-5-20z" fill="#182732" opacity=".1" />
+                <circle cx="74.5" cy="100" r="4.8" fill={look.skin} />
+              </g>
+            )}
 
             {/* Tailored Travel Coat / Sweater Torso */}
             <path
@@ -119,8 +220,21 @@ export default function TravelerAvatar({
               </g>
             )}
 
-            {/* Retro Film Camera */}
-            {look.accessory === "camera" && (
+            {/* Held Camera for camera pose (hands gripping sides + shutter sparkle) */}
+            {activePose === "camera" && (
+              <g>
+                <rect x="38" y="75" width="24" height="15.5" rx="3.8" fill="#1e2c38" />
+                <rect x="43" y="72" width="8" height="3.5" rx="1.2" fill="#cbd5e1" />
+                <circle cx="50" cy="82.7" r="5" fill="#0f172a" stroke="#f8fafc" strokeWidth="1.6" />
+                <circle cx="51.6" cy="81.2" r="1.4" fill="#38bdf8" />
+                <circle cx="38" cy="83" r="4.3" fill={look.skin} />
+                <circle cx="62" cy="83" r="4.3" fill={look.skin} />
+                <path d="M66 70l1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4z" fill="#f5b841" />
+              </g>
+            )}
+
+            {/* Retro Film Camera (accessory mode when not already holding camera) */}
+            {activePose !== "camera" && look.accessory === "camera" && (
               <g>
                 <path d="M37 65 L55 84" fill="none" stroke="#2c3e50" strokeWidth="2.2" />
                 <rect x="44" y="78" width="17" height="11.5" rx="2.8" fill="#23323d" />
