@@ -38,6 +38,7 @@ import { getTripShareRecord, getUserTripRole } from "../data/tripSharing.js";
 import {
   PARTY_MODES,
   TRAVELER_CLASSES,
+  TRIP_COVER_POSES,
   computeTravelerProgress,
   createDefaultCompanion,
   getItemUnlockLevel,
@@ -49,7 +50,51 @@ import {
   saveRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
+import { WardrobeItemIcon } from "./TravelerAvatar.jsx";
 import "../styles/profile.css";
+
+const WARDROBE_COLUMNS = [
+  {
+    id: "head",
+    th: "ทรงผมและใบหน้า",
+    en: "Head & Hair",
+    subTh: "สีผิว · ทรงผม · สีผม · หมวก",
+    subEn: "Skin · Hair · Color · Hat",
+    previewPart: "hat",
+    previewVal: "cap",
+    parts: ["skin", "hair", "hairColor", "hat"],
+  },
+  {
+    id: "outfit",
+    th: "เครื่องแต่งกาย",
+    en: "Outfits",
+    subTh: "ทรงชุด · สีเสื้อผ้า",
+    subEn: "Coat · Parka · Hoodie · Colors",
+    previewPart: "outfitStyle",
+    previewVal: "coat",
+    parts: ["outfitStyle", "top"],
+  },
+  {
+    id: "gear",
+    th: "อุปกรณ์เสริม",
+    en: "Gears & Bags",
+    subTh: "เป้ · ล้อลาก · แว่น · กล้อง",
+    subEn: "Packs · Suitcase · Accessories",
+    previewPart: "bagStyle",
+    previewVal: "backpack",
+    parts: ["bagStyle", "bag", "accessory"],
+  },
+  {
+    id: "props",
+    th: "ไอเทมถือ · สัตว์เลี้ยง · ท่าทาง",
+    en: "Props, Pet & Pose",
+    subTh: "กาแฟ · แผนที่ · คอร์กี้ · ท่าโพส",
+    subEn: "Coffee · Map · Corgi · Poses",
+    previewPart: "handheld",
+    previewVal: "coffee",
+    parts: ["handheld", "pet", "pose", "aura"],
+  },
+];
 
 const TRAVEL_STYLES = [
   { id: "cafe", th: "คาเฟ่ & อาหาร", en: "Cafes & Food" },
@@ -186,6 +231,7 @@ export default function ProfilePage({
   const [studioWalking, setStudioWalking] = useState(false);
   const [studioOpen, setStudioOpen] = useState(Boolean(user && !nickname));
   const [studioTab, setStudioTab] = useState("wardrobe");
+  const [openWardrobeCol, setOpenWardrobeCol] = useState(null);
 
   // Traveler RPG progression state (Class, Quests, Daily Check-in)
   const [rpgState, setRpgState] = useState(() => loadRpgState(user));
@@ -846,7 +892,7 @@ export default function ProfilePage({
                 }}
                 title={displayName}
               >
-                <TravelerArt look={activeLook} walking={false} />
+                <TravelerArt look={activeLook} pose={activeLook.pose || "stride"} walking={false} />
               </div>
               {visibleCompanions.map((comp, idx) => (
                 <button
@@ -866,7 +912,7 @@ export default function ProfilePage({
                     zIndex: 3 - idx,
                   }}
                 >
-                  <TravelerArt look={comp.look} walking={false} />
+                  <TravelerArt look={comp.look} pose={comp.look?.pose || TRIP_COVER_POSES[(idx + 1) % TRIP_COVER_POSES.length]} walking={false} />
                 </button>
               ))}
             </div>
@@ -1212,7 +1258,7 @@ export default function ProfilePage({
             {/* Live Preview Stage */}
             <div className={`nvp-studio-preview is-aura-${draftLook.aura || "warm"}`}>
               <span className="nvp-stage-lv">Lv.{rpg.level}</span>
-              <TravelerArt look={draftLook} walking={false} />
+              <TravelerArt look={draftLook} pose={draftLook.pose || "stride"} walking={false} />
               <div className="nvp-preview-class-line">
                 {rpg.activeClass.icon} {isThai ? rpg.activeClass.nameTh : rpg.activeClass.nameEn}
               </div>
@@ -1280,42 +1326,107 @@ export default function ProfilePage({
                     </div>
                   )}
 
-                  {Object.keys(travelerParts).map((partKey) => (
-                    <fieldset key={partKey} className="nvp-wardrobe-group" disabled={busy}>
-                      <legend>{(travelerLabels[partKey] || [partKey, partKey])[isThai ? 0 : 1]}</legend>
-                      <div className="nvp-swatch-list">
-                        {travelerParts[partKey].map(([val, thLabel, enLabel, unlockLv = 1]) => {
-                          const unlocked = isLookItemUnlocked(partKey, val, rpg.level);
-                          return (
-                            <button
-                              key={val}
-                              type="button"
-                              className={`nvp-swatch-btn ${unlocked ? "" : "is-locked"}`}
-                              aria-pressed={draftLook[partKey] === val}
-                              onClick={() =>
-                                setDraftLook((prev) => ({ ...prev, [partKey]: val }))
-                              }
-                            >
-                              {val.startsWith("#") && (
-                                <span
-                                  className="nvp-swatch-dot"
-                                  style={{ background: val }}
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span>{isThai ? thLabel : enLabel}</span>
-                              {!unlocked && (
-                                <span className="nvp-lock-tag">
-                                  <Lock size={11} aria-hidden="true" />
-                                  Lv.{unlockLv}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
+                  {/* Collapsible Category Columns — tap a column to reveal its illustrated items */}
+                  <div className="nvp-cat-grid" role="tablist" aria-label={isThai ? "หมวดหมู่แต่งตัวละคร" : "Character categories"}>
+                    {WARDROBE_COLUMNS.map((col) => {
+                      const isOpen = openWardrobeCol === col.id;
+                      const itemCount = col.parts.reduce((sum, pk) => sum + (travelerParts[pk]?.length || 0), 0);
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          id={`wardrobe-col-${col.id}`}
+                          className={`nvp-cat-card ${isOpen ? "is-open" : ""}`}
+                          aria-expanded={isOpen}
+                          onClick={() => setOpenWardrobeCol((prev) => (prev === col.id ? null : col.id))}
+                        >
+                          <span className="nvp-cat-icon">
+                            <WardrobeItemIcon
+                              partKey={col.previewPart}
+                              value={col.previewVal}
+                              color={draftLook.top || "#d27447"}
+                            />
+                          </span>
+                          <span className="nvp-cat-copy">
+                            <strong>{isThai ? col.th : col.en}</strong>
+                            <small>{isThai ? col.subTh : col.subEn}</small>
+                          </span>
+                          <span className="nvp-cat-count">
+                            {itemCount}
+                            <ChevronRight
+                              size={15}
+                              aria-hidden="true"
+                              className={`nvp-cat-chev ${isOpen ? "is-open" : ""}`}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!openWardrobeCol && (
+                    <p className="nvp-cat-hint">
+                      {isThai
+                        ? "กดเลือกหมวดหมู่ด้านบนเพื่อเปิดดูและเลือกไอเทมแต่งตัวละคร"
+                        : "Tap any category above to expand and customize its items."}
+                    </p>
+                  )}
+
+                  {openWardrobeCol && (() => {
+                    const activeCol = WARDROBE_COLUMNS.find((c) => c.id === openWardrobeCol);
+                    if (!activeCol) return null;
+                    return (
+                      <div className="nvp-cat-drawer" role="region" aria-label={isThai ? activeCol.th : activeCol.en}>
+                        <div className="nvp-cat-drawer-head">
+                          <strong>{isThai ? activeCol.th : activeCol.en}</strong>
+                          <button
+                            type="button"
+                            className="nvp-cat-close"
+                            onClick={() => setOpenWardrobeCol(null)}
+                          >
+                            {isThai ? "ซ่อนรายการ" : "Hide"}
+                          </button>
+                        </div>
+                        {activeCol.parts
+                          .filter((pk) => Array.isArray(travelerParts[pk]))
+                          .map((partKey) => (
+                            <fieldset key={partKey} className="nvp-wardrobe-group" disabled={busy}>
+                              <legend>{(travelerLabels[partKey] || [partKey, partKey])[isThai ? 0 : 1]}</legend>
+                              <div className="nvp-tile-grid">
+                                {travelerParts[partKey].map(([val, thLabel, enLabel, unlockLv = 1]) => {
+                                  const unlocked = isLookItemUnlocked(partKey, val, rpg.level);
+                                  const selected = draftLook[partKey] === val;
+                                  return (
+                                    <button
+                                      key={val}
+                                      type="button"
+                                      className={`nvp-item-tile ${selected ? "is-selected" : ""} ${unlocked ? "" : "is-locked"}`}
+                                      aria-pressed={selected}
+                                      onClick={() =>
+                                        setDraftLook((prev) => ({ ...prev, [partKey]: val }))
+                                      }
+                                    >
+                                      <WardrobeItemIcon
+                                        partKey={partKey}
+                                        value={val}
+                                        color={partKey === "bagStyle" || partKey === "hat" ? (draftLook.bag || "#d27447") : (draftLook.top || "#d27447")}
+                                      />
+                                      <span className="nvp-tile-label">{isThai ? thLabel : enLabel}</span>
+                                      {!unlocked && (
+                                        <span className="nvp-lock-tag">
+                                          <Lock size={10} aria-hidden="true" />
+                                          Lv.{unlockLv}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
+                          ))}
                       </div>
-                    </fieldset>
-                  ))}
+                    );
+                  })()}
                 </div>
               )}
 
