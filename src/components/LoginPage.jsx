@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,9 +10,14 @@ import {
   Mail,
   Plane,
   UserPlus,
+  X,
 } from "lucide-react";
 import {
-  listRecentLocalAccounts,
+  getRememberMePref,
+  listRememberedAccounts,
+  removeRememberedAccount,
+  saveRememberedAccount,
+  setRememberMePref,
   signInLocal,
   signUpLocal,
 } from "../data/accountAuth.js";
@@ -43,6 +48,15 @@ function GoogleLogoIcon() {
   );
 }
 
+async function storeBrowserPasswordCredential(id, password, name = "") {
+  try {
+    if (typeof window !== "undefined" && window.PasswordCredential && navigator.credentials?.store) {
+      const cred = new window.PasswordCredential({ id, password, name: name || id });
+      await navigator.credentials.store(cred);
+    }
+  } catch {}
+}
+
 export default function LoginPage({
   user,
   locale,
@@ -55,16 +69,22 @@ export default function LoginPage({
   const nextPath = searchParams.get("next") || "/profile";
   const initialMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
 
+  const [rememberMe, setRememberMe] = useState(() => getRememberMePref());
+  const [recentAccounts, setRecentAccounts] = useState(() => listRememberedAccounts());
   const [mode, setMode] = useState(initialMode);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => {
+    if (!getRememberMePref()) return "";
+    const firstEmail = listRememberedAccounts().find((a) => a.provider === "email");
+    return firstEmail ? firstEmail.email : "";
+  });
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [lineConfig, setLineConfig] = useState({ loaded: false, configured: false, channelId: null });
+  const passwordInputRef = useRef(null);
 
-  const recentAccounts = !supabase ? listRecentLocalAccounts() : [];
   const isEmbedded = window.self !== window.top;
 
   useEffect(() => {
@@ -111,8 +131,15 @@ export default function LoginPage({
       nonce: cb.nonce,
       redirectUri: cb.redirectUri,
     })
-      .then(() => {
+      .then((res) => {
         if (active) {
+          if (getRememberMePref() && res?.user?.email) {
+            saveRememberedAccount({
+              email: res.user.email,
+              nickname: res.user.user_metadata?.nickname || res.user.user_metadata?.full_name || "",
+              provider: "line",
+            });
+          }
           navigate(cb.nextPath || nextPath, { replace: true });
         }
       })
@@ -191,6 +218,14 @@ export default function LoginPage({
               : "Confirmation email sent. Open the link in your inbox, then sign in.",
           });
         } else {
+          if (rememberMe) {
+            saveRememberedAccount({
+              email: creds.email,
+              nickname: res.data?.user?.user_metadata?.nickname || nickname.trim(),
+              provider: "email",
+            });
+            await storeBrowserPasswordCredential(creds.email, creds.password, nickname.trim());
+          }
           navigate(nextPath, { replace: true });
         }
       } else {
@@ -199,6 +234,10 @@ export default function LoginPage({
           await signUpLocal({ email, password, nickname });
         } else {
           await signInLocal({ email, password });
+        }
+        if (rememberMe) {
+          saveRememberedAccount({ email: email.trim(), nickname: nickname.trim(), provider: "email" });
+          await storeBrowserPasswordCredential(email.trim(), password, nickname.trim());
         }
         navigate(nextPath, { replace: true });
       }
@@ -317,9 +356,9 @@ export default function LoginPage({
       <div className="nva-login-card">
         <div className="nva-login-hero">
           <div className="nva-login-top">
-            <Link to="/profile" className="nva-back-link">
+            <Link to="/" className="nva-back-link">
               <ArrowLeft size={16} aria-hidden="true" />
-              <span>{isThai ? "กลับหน้าโปรไฟล์" : "Back to Profile"}</span>
+              <span>{isThai ? "กลับหน้าหลัก" : "Back to Home"}</span>
             </Link>
 
             <span className={`nva-mode-pill ${supabase ? "is-cloud" : ""}`}>
@@ -414,6 +453,7 @@ export default function LoginPage({
             <label htmlFor="login-email">{isThai ? "อีเมล" : "Email address"}</label>
             <input
               id="login-email"
+              name="email"
               className="nva-input"
               type="email"
               autoComplete={isSignUp ? "email" : "username"}
@@ -429,7 +469,9 @@ export default function LoginPage({
             <label htmlFor="login-password">{isThai ? "รหัสผ่าน" : "Password"}</label>
             <div className="nva-input-wrap">
               <input
+                ref={passwordInputRef}
                 id="login-password"
+                name="password"
                 className="nva-input has-toggle"
                 type={showPassword ? "text" : "password"}
                 minLength={isSignUp ? 6 : undefined}
@@ -457,8 +499,47 @@ export default function LoginPage({
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {supabase && !isSignUp && (
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+                marginTop: 6,
+              }}
+            >
+              <label
+                htmlFor="login-remember-me"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: 12.5,
+                  color: "#435652",
+                  cursor: "pointer",
+                  userSelect: "none",
+                }}
+              >
+                <input
+                  id="login-remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setRememberMe(next);
+                    setRememberMePref(next);
+                  }}
+                  style={{ width: 15, height: 15, accentColor: "#f37549", cursor: "pointer" }}
+                />
+                <span>
+                  {isThai
+                    ? "จำบัญชีและช่วยกรอกรหัสผ่านในเบราว์เซอร์นี้"
+                    : "Remember account & autofill in this browser"}
+                </span>
+              </label>
+
+              {supabase && !isSignUp && (
                 <button
                   type="button"
                   id="login-reset-pw-btn"
@@ -481,10 +562,10 @@ export default function LoginPage({
                       : "Sending link…"
                     : isThai
                       ? "ลืมรหัสผ่าน / ตั้งรหัสผ่านให้บัญชี Google"
-                      : "Forgot or set password for Google account"}
+                      : "Forgot or set password"}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {feedback && (
@@ -588,24 +669,59 @@ export default function LoginPage({
         )}
 
         {recentAccounts.length > 0 && !isSignUp && (
-          <div className="nva-recent-box">
+          <div className="nva-recent-box" id="login-remembered-accounts">
             <span className="nva-recent-label">
-              {isThai ? "บัญชีที่เคยใช้งานบนเครื่องนี้" : "Recent accounts on this device"}
+              {isThai ? "บัญชีที่เคยเข้าสู่ระบบบนเบราว์เซอร์นี้" : "Recent accounts in this browser"}
             </span>
             <div className="nva-recent-list">
               {recentAccounts.map((acc) => (
-                <button
+                <div
                   key={acc.email}
-                  type="button"
-                  className="nva-recent-chip"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setFeedback(null);
-                  }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 2 }}
                 >
-                  <Mail size={13} aria-hidden="true" />
-                  <span>{acc.nickname ? `${acc.nickname} (${acc.email})` : acc.email}</span>
-                </button>
+                  <button
+                    type="button"
+                    className="nva-recent-chip"
+                    onClick={() => {
+                      setFeedback(null);
+                      if (acc.provider === "google" && supabase) {
+                        handleGoogle();
+                        return;
+                      }
+                      if (acc.provider === "line" && supabase) {
+                        handleLine();
+                        return;
+                      }
+                      setEmail(acc.email);
+                      setTimeout(() => passwordInputRef.current?.focus(), 40);
+                    }}
+                  >
+                    <Mail size={13} aria-hidden="true" />
+                    <span>
+                      {acc.nickname ? `${acc.nickname} (${acc.email})` : acc.email}
+                      {acc.provider === "google" ? " · Google" : acc.provider === "line" ? " · LINE" : ""}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isThai ? `ลบบัญชี ${acc.email} ออกจากรายการจำ` : `Forget ${acc.email}`}
+                    onClick={() => {
+                      removeRememberedAccount(acc.email);
+                      setRecentAccounts(listRememberedAccounts());
+                    }}
+                    style={{
+                      border: 0,
+                      background: "transparent",
+                      color: "#7a8984",
+                      cursor: "pointer",
+                      padding: 4,
+                      display: "inline-flex",
+                      alignItems: "center",
+                    }}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
               ))}
             </div>
           </div>

@@ -1790,16 +1790,40 @@ body:has(dialog.activity-dialog[open]) {
   cursor: default;
 }
 
+.welcome {
+  background: var(--tc-paper);
+}
+
+.create-flow,
+.create-flow-card {
+  padding-bottom: 112px;
+}
+
+.journey-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.journey-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 /* ── Responsive Breakpoints (strictly ordered desktop -> mobile) ─────────── */
 @media (max-width: 860px) {
   .nv-ai-fab-wrap {
-    right: 14px;
-    bottom: 76px;
+    right: 12px;
+    bottom: 78px;
+  }
+
+  .nv-ai-fab {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 12.5px;
   }
 
   .nv-ai-popup {
     width: calc(100vw - 24px);
-    height: min(500px, calc(100vh - 165px));
+    height: min(480px, calc(100vh - 165px));
   }
   .trip-preparation section[aria-labelledby="payment-reminders-title"] .tool-list,
   .trip-preparation .check-summary-grid,

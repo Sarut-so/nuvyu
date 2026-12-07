@@ -919,6 +919,7 @@ export default function ProfilePage({
                 <button
                   type="button"
                   id="profile-party-add"
+                  aria-label={isThai ? "เพิ่มเพื่อนในแก๊ง" : "Add crew member"}
                   onClick={handleAddCompanion}
                   title={isThai ? "เพิ่มเพื่อนในแก๊ง (สูงสุด 4 คน)" : "Add crew member (max 4)"}
                   style={{
@@ -944,6 +945,7 @@ export default function ProfilePage({
                 <button
                   type="button"
                   id="profile-party-remove"
+                  aria-label={isThai ? "ลดจำนวนสมาชิกในแก๊ง" : "Remove crew member"}
                   onClick={() => handleRemoveCompanion(visibleCompanions.length - 1)}
                   title={isThai ? "ลดจำนวนสมาชิก" : "Remove member"}
                   style={{

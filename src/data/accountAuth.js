@@ -2,8 +2,89 @@ import { getAppStorage } from "./safeStorage.js";
 
 const ACCOUNTS_KEY = "nuvyu.accounts.v1";
 const SESSION_KEY = "nuvyu.session.v1";
+const REMEMBERED_ACCOUNTS_KEY = "nuvyu.remembered.accounts.v1";
+const REMEMBER_PREF_KEY = "nuvyu.remember.pref.v1";
 
 const listeners = new Set();
+
+export function getRememberMePref() {
+  try {
+    const v = getAppStorage().getItem(REMEMBER_PREF_KEY);
+    return v === null ? true : v !== "false";
+  } catch {
+    return true;
+  }
+}
+
+export function setRememberMePref(enabled) {
+  try {
+    getAppStorage().setItem(REMEMBER_PREF_KEY, enabled ? "true" : "false");
+  } catch {}
+}
+
+export function listRememberedAccounts() {
+  const merged = new Map();
+  try {
+    const raw = getAppStorage().getItem(REMEMBERED_ACCOUNTS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        if (item && item.email) {
+          const norm = normalizeEmail(item.email);
+          merged.set(norm, {
+            email: norm,
+            nickname: String(item.nickname || "").slice(0, 40),
+            provider: ["email", "google", "line"].includes(item.provider) ? item.provider : "email",
+            lastLoginAt: item.lastLoginAt || "",
+          });
+        }
+      }
+    }
+  } catch {}
+
+  for (const localAcc of listRecentLocalAccounts()) {
+    const norm = normalizeEmail(localAcc.email);
+    if (!merged.has(norm)) {
+      merged.set(norm, {
+        email: norm,
+        nickname: localAcc.nickname || "",
+        provider: "email",
+        lastLoginAt: localAcc.lastLoginAt || "",
+      });
+    }
+  }
+
+  return Array.from(merged.values())
+    .sort((a, b) => String(b.lastLoginAt || "").localeCompare(String(a.lastLoginAt || "")))
+    .slice(0, 5);
+}
+
+export function saveRememberedAccount({ email, nickname = "", provider = "email" }) {
+  const norm = normalizeEmail(email);
+  if (!norm) return;
+  try {
+    const existing = listRememberedAccounts().filter((a) => normalizeEmail(a.email) !== norm);
+    const next = [
+      {
+        email: norm,
+        nickname: String(nickname || "").trim().slice(0, 40),
+        provider: ["email", "google", "line"].includes(provider) ? provider : "email",
+        lastLoginAt: new Date().toISOString(),
+      },
+      ...existing,
+    ].slice(0, 5);
+    getAppStorage().setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+export function removeRememberedAccount(email) {
+  const norm = normalizeEmail(email);
+  if (!norm) return;
+  try {
+    const next = listRememberedAccounts().filter((a) => normalizeEmail(a.email) !== norm);
+    getAppStorage().setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(next));
+  } catch {}
+}
 
 export function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();

@@ -29,6 +29,7 @@ import {
   loadRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
+import { renderFormattedChatText } from "./AiFloatingWidget.jsx";
 
 const INSPIRATION_PROMPTS = [
   {
@@ -386,16 +387,10 @@ export default function AiAssistantPage({
             <i className="nvai-kicker-dot" aria-hidden="true" />
             <span>NUVYU AI · CONCIERGE</span>
           </span>
-          <span className={`nvai-status-pill ${aiStatus.provider === "gemini" || aiStatus.provider === "openai" ? "is-gpt" : ""}`}>
+          <span className="nvai-status-pill is-gpt">
             <Sparkles size={13} aria-hidden="true" />
             <span>
-              {aiStatus.provider === "gemini"
-                ? `Gemini (${aiStatus.model})`
-                : aiStatus.provider === "openai"
-                  ? `GPT (${aiStatus.model})`
-                  : isThai
-                    ? "โหมดสำรอง (รอเชื่อม AI Key)"
-                    : "Fallback Mode"}
+              {isThai ? "พร้อมช่วยจัดทริป" : "Concierge Ready"}
             </span>
           </span>
         </div>
@@ -403,13 +398,13 @@ export default function AiAssistantPage({
         <div className="nvai-hero-grid">
           <div className="nvai-hero-copy">
             <h1>
-              {isThai ? "ผู้ช่วย AI วางแผนทริป" : "AI Trip Concierge"}
+              {isThai ? "ผู้ช่วยจัดทริป Nuvyu" : "Nuvyu Trip Concierge"}
               <span className="nv-coral-dot">.</span>
             </h1>
             <p>
               {isThai
-                ? "บอกจุดหมาย จำนวนวัน และสไตล์ที่ชอบ ให้ AI จัดตารางเที่ยวรายวัน + เช็กลิสต์ + งบประมาณครบในคลิกเดียว หรือแชทปรับทริปเดิม"
-                : "Describe your destination, days, and style to generate a complete itinerary, checklist, and budget — or chat to tune existing trips."}
+                ? "บอกจุดหมาย จำนวนวัน และสไตล์ที่ชอบ ให้ Nuvyu จัดตารางเที่ยวรายวัน + รายการเตรียมตัว + งบประมาณครบในคลิกเดียว หรือแชทปรับทริปเดิม"
+                : "Describe your destination, days, and style to craft a complete itinerary, checklist, and budget — or chat to tune existing trips."}
             </p>
           </div>
 
@@ -460,7 +455,7 @@ export default function AiAssistantPage({
           onClick={() => setMode("generate")}
         >
           <Compass size={16} aria-hidden="true" />
-          <span>{isThai ? "สร้างทริปด้วย AI" : "Generate Trip"}</span>
+          <span>{isThai ? "สร้างทริปอัตโนมัติ" : "Generate Trip"}</span>
         </button>
         <button
           type="button"
@@ -887,7 +882,7 @@ export default function AiAssistantPage({
           <div className="nvai-chat-stream" id="ai-chat-stream">
             {messages.map((msg) => (
               <div key={msg.id} className={`nvai-msg ${msg.role === "user" ? "is-user" : "is-bot"}`}>
-                <div>{renderBoldText(msg.content)}</div>
+                {renderFormattedChatText(msg.content)}
 
                 {/* One-click Add Suggested Stops directly into activeTrip */}
                 {activeTrip && msg.suggestedStops?.length > 0 && (
