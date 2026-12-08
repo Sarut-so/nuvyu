@@ -44,6 +44,7 @@ import {
 } from "../data/travelerRpg.js";
 import { useTripPresence } from "../data/useTripPresence.js";
 import TravelerAvatar, { MemberBubbles } from "./TravelerAvatar.jsx";
+import CountryFlag from "./CountryFlag.jsx";
 import PresetAvatarIcon, {
   PRESET_AVATAR_ICONS,
   PRESET_ICON_MAP,
@@ -727,7 +728,16 @@ export default function ProfilePage({
                 </div>
                 {/* Back Face: Next Destination Flag & City Tag */}
                 <div className="nv-flip-face nv-flip-back">
-                  <span className="nv-flip-flag">{nextTripInfo.flag}</span>
+                  <span className="nv-flip-flag">
+                    <CountryFlag
+                      code={nextTripInfo.countryCode}
+                      alt={nextTripInfo.cityLabel}
+                      className="nv-flip-flag-img"
+                      iconClassName="nv-flip-flag-icon"
+                      iconSize={20}
+                      fallback={nextTripInfo.hasTrip ? "globe" : "plane"}
+                    />
+                  </span>
                   <span className="nv-flip-tag">{nextTripInfo.tag}</span>
                 </div>
               </div>

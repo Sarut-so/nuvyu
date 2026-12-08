@@ -163,6 +163,7 @@ export const PRESET_ICON_MAP = Object.fromEntries(
 
 export const COUNTRY_MATCHERS = {
   japan: {
+    code: "jp",
     flag: "🇯🇵",
     th: "ญี่ปุ่น (Japan)",
     en: "Japan",
@@ -173,6 +174,7 @@ export const COUNTRY_MATCHERS = {
     ],
   },
   thailand: {
+    code: "th",
     flag: "🇹🇭",
     th: "ไทย (Thailand)",
     en: "Thailand",
@@ -183,6 +185,7 @@ export const COUNTRY_MATCHERS = {
     ],
   },
   france: {
+    code: "fr",
     flag: "🇫🇷",
     th: "ฝรั่งเศส (France)",
     en: "France",
@@ -190,6 +193,7 @@ export const COUNTRY_MATCHERS = {
     keywords: ["france", "ฝรั่งเศส", "paris", "ปารีส", "lyon", "nice", "marseille", "fr"],
   },
   italy: {
+    code: "it",
     flag: "🇮🇹",
     th: "อิตาลี (Italy)",
     en: "Italy",
@@ -197,6 +201,7 @@ export const COUNTRY_MATCHERS = {
     keywords: ["italy", "อิตาลี", "rome", "โรม", "milan", "มิลาน", "venice", "เวนิส", "florence", "naples", "it"],
   },
   switzerland: {
+    code: "ch",
     flag: "🇨🇭",
     th: "สวิตเซอร์แลนด์ (Switzerland)",
     en: "Switzerland",
@@ -204,6 +209,7 @@ export const COUNTRY_MATCHERS = {
     keywords: ["switzerland", "swiss", "สวิตเซอร์แลนด์", "สวิส", "zurich", "ซูริค", "interlaken", "zermatt", "lucerne", "geneva", "grindelwald", "ch"],
   },
   korea: {
+    code: "kr",
     flag: "🇰🇷",
     th: "เกาหลีใต้ (South Korea)",
     en: "South Korea",
@@ -211,6 +217,7 @@ export const COUNTRY_MATCHERS = {
     keywords: ["korea", "south korea", "เกาหลี", "เกาหลีใต้", "seoul", "โซล", "busan", "ปูซาน", "jeju", "เชจู", "incheon", "kr"],
   },
   usa: {
+    code: "us",
     flag: "🇺🇸",
     th: "สหรัฐอเมริกา (USA)",
     en: "United States",
@@ -218,6 +225,7 @@ export const COUNTRY_MATCHERS = {
     keywords: ["usa", "u.s.a", "united states", "america", "อเมริกา", "สหรัฐ", "new york", "นิวยอร์ก", "los angeles", "san francisco", "chicago", "las vegas", "seattle", "hawaii"],
   },
   singapore: {
+    code: "sg",
     flag: "🇸🇬",
     th: "สิงคโปร์ (Singapore)",
     en: "Singapore",

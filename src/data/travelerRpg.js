@@ -1,4 +1,5 @@
 import { getAppStorage } from "./safeStorage.js";
+import { findDestinationByPlace } from "./destinations.js";
 import { COUNTRY_MATCHERS, detectTripCountryKey } from "../components/PresetAvatarIcons.jsx";
 
 /**
@@ -280,6 +281,74 @@ export function computeTravelerTier({ tripCount = 0, totalDays = 0, countryCount
   };
 }
 
+const EXTRA_COUNTRY_CODE_MATCHERS = [
+  ["vn", ["vietnam", "เวียดนาม", "hanoi", "ฮานอย", "ho chi minh", "โฮจิมินห์", "da nang", "ดานัง", "sapa", "ซาปา", "phu quoc", "ฟูก๊วก"]],
+  ["tw", ["taiwan", "ไต้หวัน", "taipei", "ไทเป", "taichung", "kaohsiung", "jiufen"]],
+  ["hk", ["hong kong", "hongkong", "ฮ่องกง"]],
+  ["cn", ["china", "จีน", "beijing", "ปักกิ่ง", "shanghai", "เซี่ยงไฮ้", "chengdu", "เฉิงตู", "guangzhou", "shenzhen", "harbin", "chongqing"]],
+  ["gb", ["united kingdom", "britain", "england", "scotland", "อังกฤษ", "สหราชอาณาจักร", "london", "ลอนดอน", "edinburgh", "manchester"]],
+  ["de", ["germany", "เยอรมนี", "เยอรมัน", "berlin", "เบอร์ลิน", "munich", "มิวนิก", "frankfurt"]],
+  ["es", ["spain", "สเปน", "barcelona", "บาร์เซโลนา", "madrid", "มาดริด", "seville"]],
+  ["pt", ["portugal", "โปรตุเกส", "lisbon", "ลิสบอน", "porto"]],
+  ["id", ["indonesia", "อินโดนีเซีย", "bali", "บาหลี", "jakarta", "ubud"]],
+  ["my", ["malaysia", "มาเลเซีย", "kuala lumpur", "กัวลาลัมเปอร์", "penang", "ปีนัง"]],
+  ["la", ["laos", "ลาว", "vientiane", "เวียงจันทน์", "luang prabang", "หลวงพระบาง"]],
+  ["au", ["australia", "ออสเตรเลีย", "sydney", "ซิดนีย์", "melbourne", "เมลเบิร์น"]],
+  ["nz", ["new zealand", "นิวซีแลนด์", "auckland", "โอ๊คแลนด์", "queenstown"]],
+  ["ca", ["canada", "แคนาดา", "toronto", "vancouver", "banff", "แบนฟ์"]],
+  ["nl", ["netherlands", "holland", "เนเธอร์แลนด์", "amsterdam", "อัมสเตอร์ดัม"]],
+  ["gr", ["greece", "กรีซ", "santorini", "ซานโตรินี", "athens", "เอเธนส์"]],
+  ["no", ["norway", "นอร์เวย์", "oslo", "tromso", "geiranger"]],
+  ["is", ["iceland", "ไอซ์แลนด์", "reykjavik"]],
+  ["cz", ["czech", "czechia", "เช็ก", "prague", "ปราก"]],
+  ["tr", ["turkey", "türkiye", "ตุรกี", "istanbul", "อิสตันบูล", "cappadocia", "คัปปาโดเกีย"]],
+  ["ae", ["united arab emirates", "uae", "อาหรับเอมิเรตส์", "dubai", "ดูไบ", "abu dhabi"]],
+  ["in", ["india", "อินเดีย", "delhi", "mumbai", "agra", "jaipur"]],
+  ["mv", ["maldives", "มัลดีฟส์", "male"]],
+  ["eg", ["egypt", "อียิปต์", "cairo", "ไคโร", "giza"]],
+  ["ma", ["morocco", "โมร็อกโก", "marrakech", "มาร์ราเกช", "casablanca"]],
+  ["jo", ["jordan", "จอร์แดน", "petra", "เพตรา", "amman"]],
+  ["pe", ["peru", "เปรู", "cusco", "machu picchu", "มาชูปิกชู", "lima"]],
+  ["br", ["brazil", "บราซิล", "rio", "ริโอ", "sao paulo"]],
+  ["at", ["austria", "ออสเตรีย", "vienna", "เวียนนา", "hallstatt", "salzburg"]],
+  ["be", ["belgium", "เบลเยียม", "brussels", "bruges"]],
+  ["se", ["sweden", "สวีเดน", "stockholm"]],
+  ["dk", ["denmark", "เดนมาร์ก", "copenhagen"]],
+  ["fi", ["finland", "ฟินแลนด์", "helsinki", "rovaniemi"]],
+];
+
+export function resolveTripCountryCode(trip) {
+  if (!trip) return null;
+  const key = detectTripCountryKey(trip);
+  if (key && COUNTRY_MATCHERS[key]?.code) {
+    return COUNTRY_MATCHERS[key].code;
+  }
+
+  const rawCountry = String(trip.country || "").trim();
+  if (/^[a-zA-Z]{2}$/.test(rawCountry)) {
+    const lower = rawCountry.toLowerCase();
+    return lower === "uk" ? "gb" : lower;
+  }
+
+  const cities = Array.isArray(trip.cities) ? trip.cities : [];
+  for (const city of cities) {
+    const hit = findDestinationByPlace(city);
+    if (hit?.country) return hit.country.toLowerCase();
+  }
+  const nameHit = findDestinationByPlace(trip.name);
+  if (nameHit?.country) return nameHit.country.toLowerCase();
+
+  const haystack = [rawCountry, trip.name || "", ...cities].join(" ").toLowerCase();
+  if (!haystack.trim()) return null;
+
+  for (const [code, keywords] of EXTRA_COUNTRY_CODE_MATCHERS) {
+    if (keywords.some((kw) => haystack.includes(kw))) {
+      return code;
+    }
+  }
+  return null;
+}
+
 /**
  * Computes visited countries breakdown for the interactive Countries Popover.
  */
@@ -293,6 +362,7 @@ export function getVisitedCountriesBreakdown(trips = [], locale = "th") {
       const info = COUNTRY_MATCHERS[key];
       const existing = counts.get(key) || {
         key,
+        countryCode: info.code || null,
         flag: info.flag,
         label: locale === "th" ? info.th : info.en,
         count: 0,
@@ -304,6 +374,7 @@ export function getVisitedCountriesBreakdown(trips = [], locale = "th") {
       const norm = raw.toLowerCase();
       const existing = counts.get(norm) || {
         key: norm,
+        countryCode: resolveTripCountryCode(trip),
         flag: "🌍",
         label: raw,
         count: 0,
@@ -325,6 +396,7 @@ export function getNextTripInfo(trips = []) {
   if (safeTrips.length === 0) {
     return {
       hasTrip: false,
+      countryCode: null,
       flag: "✈️",
       tag: "NUVYU",
       cityLabel: "Next Trip",
@@ -354,6 +426,7 @@ export function getNextTripInfo(trips = []) {
 
   const countryKey = detectTripCountryKey(chosen);
   const matcher = countryKey ? COUNTRY_MATCHERS[countryKey] : null;
+  const countryCode = matcher?.code || resolveTripCountryCode(chosen);
   const firstCity =
     (Array.isArray(chosen?.cities) && chosen.cities[0]) ||
     chosen?.country ||
@@ -367,6 +440,7 @@ export function getNextTripInfo(trips = []) {
 
   return {
     hasTrip: true,
+    countryCode,
     flag: matcher?.flag || "🌍",
     tag: String(firstCity).trim().slice(0, 10).toUpperCase(),
     cityLabel: String(firstCity).trim(),
