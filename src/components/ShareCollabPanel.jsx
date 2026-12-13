@@ -61,9 +61,45 @@ export default function ShareCollabPanel({
     return subscribeShareRegistry(sync);
   }, [trip.id, isCloud, supabase]);
 
-  // Regenerate compact share URL whenever trip or link permission changes
+  // Regenerate share URL: prefer short signed live-sync URL when in cloud mode so friends auto-join the live trip
   useEffect(() => {
     let active = true;
+    let resolvedLive = false;
+
+    if (isCloud && trip?.id) {
+      supabase.auth
+        .getSession()
+        .then(async ({ data }) => {
+          const accessToken = data?.session?.access_token;
+          if (!accessToken || !active) return;
+          const supaUrl = (
+            import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
+          )
+            .trim()
+            .replace(/\/+$/, "");
+          const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify({ id: trip.id, role: linkPerm }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (active && res.ok && json?.ok && json?.sig) {
+            resolvedLive = true;
+            const base = (import.meta.env?.BASE_URL || "/").replace(/\/?$/, "/");
+            const qs = new URLSearchParams({
+              live: trip.id,
+              sig: json.sig,
+            });
+            if (linkPerm === "viewer") qs.set("role", "viewer");
+            setShareUrl(`${window.location.origin}${base}shared?${qs.toString()}`);
+          }
+        })
+        .catch(() => {});
+    }
+
     encodeTripShareToken({
       trip,
       ownerEmail,
@@ -71,15 +107,15 @@ export default function ShareCollabPanel({
       permission: linkPerm,
     })
       .then((token) => {
-        if (active) setShareUrl(buildTripShareUrl(token));
+        if (active && !resolvedLive) setShareUrl(buildTripShareUrl(token));
       })
       .catch(() => {
-        if (active) setShareUrl("");
+        if (active && !resolvedLive) setShareUrl("");
       });
     return () => {
       active = false;
     };
-  }, [trip, ownerEmail, ownerName, linkPerm]);
+  }, [trip, isCloud, supabase, ownerEmail, ownerName, linkPerm]);
 
   const members = shareRecord?.members || [];
   const isOwner =

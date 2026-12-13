@@ -37,13 +37,14 @@ function formatMoney(amount, currency) {
   }
 }
 
-export default function LineTripButton({ trip, user, nickname, locale = "th" }) {
+export default function LineTripButton({ trip, user, nickname, locale = "th", supabase = null }) {
   const isThai = locale === "th";
   const dialogRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [lineState, setLineState] = useState(() => getLineState());
   const [permission, setPermission] = useState("editor");
   const [shareToken, setShareToken] = useState("");
+  const [liveSig, setLiveSig] = useState("");
   const [liffInput, setLiffInput] = useState(() => getStoredLiffId());
   const [statusMsg, setStatusMsg] = useState("");
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -51,6 +52,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const isCloud = Boolean(supabase && user?.id && !user?.isLocalAuth);
   const ownerEmail = user?.email || "";
   const ownerName =
     nickname ||
@@ -64,6 +66,36 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
   useEffect(() => {
     if (!open || !trip) return;
     let active = true;
+    setLiveSig("");
+
+    // Prefer short signed live-sync link when trip is in Supabase Cloud
+    if (isCloud && trip.id) {
+      supabase.auth
+        .getSession()
+        .then(async ({ data }) => {
+          const token = data?.session?.access_token;
+          if (!token || !active) return;
+          const supaUrl = (
+            import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
+          )
+            .trim()
+            .replace(/\/+$/, "");
+          const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ id: trip.id, role: permission }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (active && res.ok && json?.ok && json?.sig) {
+            setLiveSig(json.sig);
+          }
+        })
+        .catch(() => {});
+    }
+
     encodeTripShareToken({
       trip,
       ownerEmail,
@@ -79,10 +111,16 @@ export default function LineTripButton({ trip, user, nickname, locale = "th" }) 
     return () => {
       active = false;
     };
-  }, [open, trip, ownerEmail, ownerName, permission]);
+  }, [open, trip, isCloud, supabase, ownerEmail, ownerName, permission]);
 
   const activeLiffId = lineState.liffId || getStoredLiffId();
-  const sharePath = shareToken ? `/shared?t=${encodeURIComponent(shareToken)}` : `/trips/${encodeURIComponent(trip.id)}`;
+  const sharePath = liveSig
+    ? `/shared?live=${encodeURIComponent(trip.id)}&sig=${encodeURIComponent(liveSig)}${
+        permission === "viewer" ? "&role=viewer" : ""
+      }`
+    : shareToken
+      ? `/shared?t=${encodeURIComponent(shareToken)}`
+      : `/trips/${encodeURIComponent(trip.id)}`;
   const shareUrl = buildLiffOrWebUrl(sharePath, activeLiffId);
   const groupLinkCommand = `เชื่อมทริป ${shareUrl}`;
   const endpointUrl = getEndpointUrl();

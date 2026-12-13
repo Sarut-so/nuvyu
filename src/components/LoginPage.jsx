@@ -410,6 +410,18 @@ export default function LoginPage({
         </div>
 
         <div className="nva-login-body">
+          {nextPath.startsWith("/shared") && nextPath.includes("live=") && (
+            <div
+              className="nva-feedback is-info"
+              role="status"
+              style={{ marginBottom: 14 }}
+            >
+              {isThai
+                ? "กำลังเชื่อมบัญชีเข้าทริปจากกลุ่ม LINE — เมื่อเข้าสู่ระบบด้วย LINE, Google หรืออีเมล ระบบจะเพิ่มคุณเป็นสมาชิกทริปนี้และซิงก์แผนเที่ยวร่วมกันทันที"
+                : "Joining a LINE group trip — once signed in with LINE, Google, or email, you will automatically become a live synced member of this trip."}
+            </div>
+          )}
+
           <div className="nva-auth-tabs" role="tablist">
           <button
             type="button"

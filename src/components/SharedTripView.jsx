@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Check,
@@ -6,6 +6,7 @@ import {
   Eye,
   LogIn,
   Plus,
+  RefreshCw,
   Users,
 } from "lucide-react";
 import {
@@ -14,11 +15,22 @@ import {
   upsertTripCollaborator,
 } from "../data/tripSharing.js";
 
+const DEFAULT_SUPA_URL = "https://xaelhvyxoawbibfloiue.supabase.co";
+
+function getWebhookBaseUrl() {
+  const supaUrl = (import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPA_URL)
+    .trim()
+    .replace(/\/+$/, "");
+  return `${supaUrl}/functions/v1/line-webhook`;
+}
+
 export default function SharedTripView({
   user,
   locale,
   trips,
   saveTrip,
+  refreshTrips,
+  supabase,
   TripReadOnlyProvider,
   TripDetailComponent,
 }) {
@@ -33,29 +45,53 @@ export default function SharedTripView({
   const token = rawToken.trim().replace(/\s+/g, "");
   const liveId = (searchParams.get("live") || hashParams.get("live") || "").trim();
   const liveSig = (searchParams.get("sig") || hashParams.get("sig") || "").trim();
+  const liveRole = (searchParams.get("role") || hashParams.get("role") || "").trim().toLowerCase();
+  const requestedTab = (searchParams.get("tab") || "").trim();
+  const requestedDay = (searchParams.get("day") || "").trim();
+
+  const isLiveLink = Boolean(liveId && liveSig);
+  const isCloudUser = Boolean(supabase && user?.id && !user?.isLocalAuth);
 
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [joiningLive, setJoiningLive] = useState(false);
+  const [joinError, setJoinError] = useState("");
+  const autoJoinAttemptedRef = useRef("");
+
   const returnPath = `${location.pathname}${location.search}${location.hash}`;
 
-  // Ensure signing in from ANY button (banner, top navbar, or profile) returns to this shared trip
+  const buildLiveDestination = useCallback(
+    (tripId) => {
+      const nextParams = new URLSearchParams();
+      nextParams.set("tab", requestedTab || "itinerary");
+      if (requestedDay) nextParams.set("day", requestedDay);
+      return `/trips/${encodeURIComponent(tripId)}?${nextParams.toString()}`;
+    },
+    [requestedTab, requestedDay]
+  );
+
+  // Persist return path immediately when unauthenticated so signing in via LINE/Google/Email returns right here
   useEffect(() => {
-    if (!user && state.status === "ready" && returnPath.startsWith("/shared")) {
+    if (!user && returnPath.startsWith("/shared") && (isLiveLink || state.status === "ready")) {
       try {
         window.localStorage.setItem("nuvyu.auth.next", returnPath);
       } catch {}
     }
-  }, [user, state.status, returnPath]);
+  }, [user, isLiveLink, state.status, returnPath]);
 
+  // Fetch live trip (or decode token share link)
   useEffect(() => {
     let active = true;
 
-    if (liveId && liveSig) {
-      const supaUrl = (import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co")
-        .trim()
-        .replace(/\/+$/, "");
-      const endpoint = `${supaUrl}/functions/v1/line-webhook?action=live-trip&id=${encodeURIComponent(liveId)}&sig=${encodeURIComponent(liveSig)}`;
+    if (isLiveLink) {
+      const params = new URLSearchParams({
+        action: "live-trip",
+        id: liveId,
+        sig: liveSig,
+      });
+      if (liveRole === "viewer") params.set("role", "viewer");
+      const endpoint = `${getWebhookBaseUrl()}?${params.toString()}`;
       setState({ status: "loading", data: null, error: "" });
       fetch(endpoint, { headers: { Accept: "application/json" } })
         .then(async (res) => {
@@ -65,7 +101,8 @@ export default function SharedTripView({
           }
           return {
             trip: json.trip,
-            permission: json.permission === "editor" ? "editor" : "viewer",
+            isLiveCloud: Boolean(json.isLiveCloud),
+            permission: json.permission === "viewer" ? "viewer" : "editor",
             sharedByEmail: json.sharedByEmail || "",
             sharedByName: json.sharedByName || "Nuvyu LINE Group",
             sharedAt: json.sharedAt || "",
@@ -116,7 +153,87 @@ export default function SharedTripView({
     return () => {
       active = false;
     };
-  }, [token, liveId, liveSig, isThai]);
+  }, [token, isLiveLink, liveId, liveSig, liveRole, isThai]);
+
+  // Join the real live cloud trip in `public.trip_members` and open it directly!
+  const performLiveJoin = useCallback(async () => {
+    if (!isLiveLink || !isCloudUser) return false;
+    setJoiningLive(true);
+    setJoinError("");
+    try {
+      try {
+        window.localStorage.removeItem("nuvyu.auth.next");
+      } catch {}
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) {
+        throw new Error("Missing auth session");
+      }
+
+      const res = await fetch(`${getWebhookBaseUrl()}?action=join-live-trip`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          id: liveId,
+          sig: liveSig,
+          role: liveRole === "viewer" ? "viewer" : "editor",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || "Could not join live trip");
+      }
+
+      if (typeof refreshTrips === "function") {
+        await refreshTrips();
+      }
+      navigate(buildLiveDestination(json.tripId || liveId), { replace: true });
+      return true;
+    } catch {
+      setJoinError(
+        isThai
+          ? "ยังเชื่อมต่อเข้าเป็นสมาชิกทริปนี้ไม่สำเร็จ กรุณาลองกดเข้าร่วมอีกครั้ง"
+          : "Could not join this trip right now. Please try again."
+      );
+      return false;
+    } finally {
+      setJoiningLive(false);
+    }
+  }, [
+    isLiveLink,
+    isCloudUser,
+    supabase,
+    liveId,
+    liveSig,
+    liveRole,
+    refreshTrips,
+    navigate,
+    buildLiveDestination,
+    isThai,
+  ]);
+
+  // Auto-join immediately once a cloud user opens or returns from sign-in on a LINE group live link!
+  useEffect(() => {
+    if (!isLiveLink || !isCloudUser) return;
+    const key = `${liveId}:${liveSig}:${user.id}`;
+    if (autoJoinAttemptedRef.current === key) return;
+    autoJoinAttemptedRef.current = key;
+    performLiveJoin();
+  }, [isLiveLink, isCloudUser, liveId, liveSig, user?.id, performLiveJoin]);
+
+  if (joiningLive) {
+    return (
+      <main className="page" role="status">
+        {isThai
+          ? "กำลังเชื่อมบัญชีของคุณเข้าเป็นสมาชิกทริปจากกลุ่ม LINE…"
+          : "Connecting your account as a member of this LINE group trip…"}
+      </main>
+    );
+  }
 
   if (state.status === "loading") {
     return (
@@ -144,6 +261,13 @@ export default function SharedTripView({
 
   async function handleJoinOrSave() {
     if (saving) return;
+
+    // If this is a signed LINE group live link and user is signed into cloud, join as real member!
+    if (isLiveLink && isCloudUser) {
+      await performLiveJoin();
+      return;
+    }
+
     setSaving(true);
     setSaveError("");
     try {
@@ -165,7 +289,7 @@ export default function SharedTripView({
         return;
       }
 
-      // Otherwise save a clean copy (WebView-safe clone, keeping same ID if not already in user's trips)
+      // Otherwise save a clean personal copy with a unique ID so it never collides with cloud membership
       const VALID_CATS = new Set([
         "flights", "hotel", "train", "tickets", "rentalCar",
         "rentalGear", "rentalClothes", "insurance", "sim", "documents", "other",
@@ -217,7 +341,13 @@ export default function SharedTripView({
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span className={`nvc-shared-badge ${permission === "viewer" ? "is-viewer" : ""}`}>
                 <Users size={12} aria-hidden="true" />
-                {isThai ? "ทริปที่แชร์ร่วมกัน" : "Shared Trip"}
+                {isLiveLink
+                  ? isThai
+                    ? "ทริปกลุ่ม LINE · ซิงก์สด"
+                    : "LINE Group Trip · Live Sync"
+                  : isThai
+                    ? "ทริปที่แชร์ร่วมกัน"
+                    : "Shared Trip"}
               </span>
               <span className={`nvc-shared-badge ${permission === "viewer" ? "is-viewer" : ""}`}>
                 {permission === "viewer" ? (
@@ -236,62 +366,98 @@ export default function SharedTripView({
 
             <h2>{trip.name}</h2>
             <p>
-              {isThai
-                ? `แชร์โดย ${sharedByName}${sharedByEmail && sharedByEmail !== sharedByName ? ` (${sharedByEmail})` : ""}${sharedAt ? ` · ${sharedAt}` : ""}`
-                : `Shared by ${sharedByName}${sharedByEmail && sharedByEmail !== sharedByName ? ` (${sharedByEmail})` : ""}${sharedAt ? ` · ${sharedAt}` : ""}`}
+              {isLiveLink && !user
+                ? isThai
+                  ? "เข้าสู่ระบบด้วย LINE, Google หรืออีเมล เพื่อเข้าร่วมเป็นสมาชิกทริปนี้ทันที — อัปเดตซิงก์กับเพื่อนในกลุ่มและทุกอุปกรณ์อัตโนมัติ"
+                  : "Sign in with LINE, Google, or email to automatically become a member of this live trip across all your devices."
+                : isThai
+                  ? `แชร์โดย ${sharedByName}${sharedByEmail && sharedByEmail !== sharedByName ? ` (${sharedByEmail})` : ""}${sharedAt ? ` · ${sharedAt}` : ""}`
+                  : `Shared by ${sharedByName}${sharedByEmail && sharedByEmail !== sharedByName ? ` (${sharedByEmail})` : ""}${sharedAt ? ` · ${sharedAt}` : ""}`}
             </p>
-            {saveError && (
+            {(joinError || saveError) && (
               <p className="trip-alert" role="alert">
-                {saveError}
+                {joinError || saveError}
               </p>
             )}
           </div>
 
           <div className="nvc-shared-banner-actions">
-            {!user && (
+            {isLiveLink && !user ? (
               <Link
                 to={`/login?next=${encodeURIComponent(returnPath)}`}
-                className="nvc-btn-outline"
-              >
-                <LogIn size={15} aria-hidden="true" />
-                <span>{isThai ? "เข้าสู่ระบบ" : "Sign in"}</span>
-              </Link>
-            )}
-
-            {alreadyInMyTrips && (
-              <Link
-                to={`/trips/${encodeURIComponent(trip.id)}?tab=itinerary`}
+                id="shared-trip-join-login-btn"
                 className="nvc-btn-dark"
               >
-                <Check size={15} aria-hidden="true" />
-                <span>{isThai ? "เปิดทริปในบัญชีของฉัน" : "Open in My Trips"}</span>
+                <LogIn size={15} aria-hidden="true" />
+                <span>
+                  {isThai ? "เข้าสู่ระบบเพื่อเข้าร่วมทริปนี้เลย" : "Sign in to join this trip"}
+                </span>
               </Link>
-            )}
+            ) : (
+              <>
+                {!user && (
+                  <Link
+                    to={`/login?next=${encodeURIComponent(returnPath)}`}
+                    className="nvc-btn-outline"
+                  >
+                    <LogIn size={15} aria-hidden="true" />
+                    <span>{isThai ? "เข้าสู่ระบบ" : "Sign in"}</span>
+                  </Link>
+                )}
 
-            <button
-              type="button"
-              id="shared-trip-save-btn"
-              className={alreadyInMyTrips ? "nvc-btn-outline" : "nvc-btn-dark"}
-              disabled={saving}
-              onClick={handleJoinOrSave}
-            >
-              {alreadyInMyTrips ? <Plus size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-              <span>
-                {saving
-                  ? "…"
-                  : alreadyInMyTrips
-                    ? isThai
-                      ? "บันทึกเป็นสำเนาใหม่"
-                      : "Save a new copy"
-                    : user
-                      ? isThai
-                        ? `เพิ่มเข้าทริปของ ${user.email}`
-                        : "Add to My Trips"
-                      : isThai
-                        ? "เพิ่มเข้าทริปของฉัน"
-                        : "Save to My Trips"}
-              </span>
-            </button>
+                {isLiveLink && isCloudUser ? (
+                  <button
+                    type="button"
+                    id="shared-trip-retry-join-btn"
+                    className="nvc-btn-dark"
+                    disabled={joiningLive}
+                    onClick={performLiveJoin}
+                  >
+                    <RefreshCw size={15} aria-hidden="true" />
+                    <span>
+                      {isThai ? "เข้าร่วมเป็นสมาชิกทริปนี้" : "Join as trip member"}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    {alreadyInMyTrips && (
+                      <Link
+                        to={buildLiveDestination(trip.id)}
+                        className="nvc-btn-dark"
+                      >
+                        <Check size={15} aria-hidden="true" />
+                        <span>{isThai ? "เปิดทริปในบัญชีของฉัน" : "Open in My Trips"}</span>
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      id="shared-trip-save-btn"
+                      className={alreadyInMyTrips ? "nvc-btn-outline" : "nvc-btn-dark"}
+                      disabled={saving}
+                      onClick={handleJoinOrSave}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      <span>
+                        {saving
+                          ? "…"
+                          : alreadyInMyTrips
+                            ? isThai
+                              ? "บันทึกเป็นสำเนาใหม่"
+                              : "Save a new copy"
+                            : user
+                              ? isThai
+                                ? `เพิ่มเข้าทริปของ ${user.email}`
+                                : "Add to My Trips"
+                              : isThai
+                                ? "เพิ่มเข้าทริปของฉัน"
+                                : "Save to My Trips"}
+                      </span>
+                    </button>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </section>
       </div>

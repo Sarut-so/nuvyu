@@ -24,7 +24,16 @@ const CORS_HEADERS = {
 
 let activeDefaultTripSig = "";
 
-async function signLiveTripId(tripId: string, secret: string): Promise<string> {
+function constantTimeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function signLiveTripId(tripId: string, secret: string, role = ""): Promise<string> {
   const enc = new TextEncoder();
   const keyMaterial = secret || "nuvyu-line-live-fallback";
   const key = await crypto.subtle.importKey(
@@ -34,20 +43,49 @@ async function signLiveTripId(tripId: string, secret: string): Promise<string> {
     false,
     ["sign"]
   );
-  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`live:${tripId}`));
+  const message = role === "viewer" ? `live:${tripId}:viewer` : `live:${tripId}`;
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(message));
   return Array.from(new Uint8Array(sigBuf))
     .slice(0, 10)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
-async function fetchLiveTripById(tripId: string): Promise<TripPayload | null> {
-  const supabaseUrl = getEnv("SUPABASE_URL");
+async function verifyLiveTripSig(
+  tripId: string,
+  sig: string,
+  secret: string,
+  roleParam = ""
+): Promise<{ valid: boolean; role: "editor" | "viewer" }> {
+  const cleanRole = roleParam === "viewer" ? "viewer" : "editor";
+  if (cleanRole === "viewer") {
+    const expectedViewer = await signLiveTripId(tripId, secret, "viewer");
+    if (constantTimeEqual(sig, expectedViewer)) {
+      return { valid: true, role: "viewer" };
+    }
+    return { valid: false, role: "viewer" };
+  }
+  const expectedEditor = await signLiveTripId(tripId, secret, "");
+  if (constantTimeEqual(sig, expectedEditor)) {
+    return { valid: true, role: "editor" };
+  }
+  return { valid: false, role: "editor" };
+}
+
+interface CloudTripRecord {
+  owner_id: string;
+  id: string;
+  payload: TripPayload;
+  revision?: number;
+}
+
+async function fetchLiveTripRecord(tripId: string): Promise<CloudTripRecord | null> {
+  const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
   const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (supabaseUrl && serviceKey) {
+  if (supabaseUrl && serviceKey && tripId) {
     try {
       const res = await fetch(
-        `${supabaseUrl}/rest/v1/trips?id=eq.${encodeURIComponent(tripId)}&select=payload&limit=1`,
+        `${supabaseUrl}/rest/v1/trips?id=eq.${encodeURIComponent(tripId)}&select=owner_id,id,payload,revision&order=revision.desc&limit=1`,
         {
           headers: {
             apikey: serviceKey,
@@ -57,16 +95,150 @@ async function fetchLiveTripById(tripId: string): Promise<TripPayload | null> {
       );
       if (res.ok) {
         const rows = await res.json();
-        if (Array.isArray(rows) && rows[0]?.payload) {
-          return rows[0].payload as TripPayload;
+        if (Array.isArray(rows) && rows[0]?.payload && rows[0]?.owner_id) {
+          return rows[0] as CloudTripRecord;
         }
       }
     } catch {}
   }
+  return null;
+}
+
+async function fetchLiveTripById(tripId: string): Promise<TripPayload | null> {
+  const record = await fetchLiveTripRecord(tripId);
+  if (record?.payload) return record.payload;
   if (tripId === defaultTokyoTrip.id) {
     return defaultTokyoTrip as TripPayload;
   }
   return null;
+}
+
+async function fetchOwnerProfile(ownerId: string): Promise<{ email: string; name: string }> {
+  const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+  const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey || !ownerId) return { email: "", name: "Nuvyu Traveler" };
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(ownerId)}`, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+      },
+    });
+    if (res.ok) {
+      const u = await res.json();
+      const email = String(u?.email || "").trim().toLowerCase();
+      const name = String(
+        u?.user_metadata?.nickname ||
+          u?.user_metadata?.full_name ||
+          u?.user_metadata?.name ||
+          email ||
+          "Nuvyu Traveler"
+      )
+        .trim()
+        .slice(0, 80);
+      return { email, name };
+    }
+  } catch {}
+  return { email: "", name: "Nuvyu Traveler" };
+}
+
+async function verifySupabaseAuthUser(
+  authHeader: string
+): Promise<{ id: string; email: string; name: string } | null> {
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+  const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (!token || !supabaseUrl || !serviceKey) return null;
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!res.ok) return null;
+    const u = await res.json();
+    const id = String(u?.id || "").trim();
+    const email = String(u?.email || "").trim().toLowerCase();
+    if (!id || !email) return null;
+    const name = String(
+      u?.user_metadata?.nickname || u?.user_metadata?.full_name || u?.user_metadata?.name || email
+    )
+      .trim()
+      .slice(0, 80);
+    return { id, email, name };
+  } catch {
+    return null;
+  }
+}
+
+async function ensureCloudTripMember({
+  ownerId,
+  tripId,
+  memberEmail,
+  role,
+  ownerEmail,
+  ownerName,
+}: {
+  ownerId: string;
+  tripId: string;
+  memberEmail: string;
+  role: "editor" | "viewer";
+  ownerEmail: string;
+  ownerName: string;
+}): Promise<{ ok: boolean; role: "editor" | "viewer"; alreadyMember: boolean }> {
+  const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+  const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const normMember = memberEmail.trim().toLowerCase();
+  if (!supabaseUrl || !serviceKey || !ownerId || !tripId || !normMember) {
+    return { ok: false, role, alreadyMember: false };
+  }
+
+  // Check if member row already exists (so we preserve any role customized by owner)
+  try {
+    const checkRes = await fetch(
+      `${supabaseUrl}/rest/v1/trip_members?owner_id=eq.${encodeURIComponent(ownerId)}&trip_id=eq.${encodeURIComponent(tripId)}&member_email=eq.${encodeURIComponent(normMember)}&select=role&limit=1`,
+      {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+        },
+      }
+    );
+    if (checkRes.ok) {
+      const existing = await checkRes.json();
+      if (Array.isArray(existing) && existing[0]?.role) {
+        const existingRole = existing[0].role === "viewer" ? "viewer" : "editor";
+        return { ok: true, role: existingRole, alreadyMember: true };
+      }
+    }
+  } catch {}
+
+  const insertRes = await fetch(
+    `${supabaseUrl}/rest/v1/trip_members?on_conflict=owner_id,trip_id,member_email`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        Prefer: "resolution=ignore-duplicates,return=representation",
+      },
+      body: JSON.stringify({
+        owner_id: ownerId,
+        trip_id: tripId,
+        member_email: normMember,
+        role,
+        owner_email: ownerEmail,
+        owner_name: ownerName,
+        invited_by: ownerId,
+      }),
+    }
+  );
+  if (!insertRes.ok) {
+    return { ok: false, role, alreadyMember: false };
+  }
+  return { ok: true, role, alreadyMember: false };
 }
 
 interface TripActivity {
@@ -175,7 +347,9 @@ async function decodeNuvyuShareToken(token: string): Promise<TripPayload | null>
   }
 }
 
-function extractShareUrlAndToken(text: string): { url: string; token: string } | null {
+function extractShareUrlAndToken(
+  text: string
+): { url: string; token: string; liveId?: string; liveSig?: string; role?: string } | null {
   const match = text.match(/https?:\/\/[^\s]+/i);
   if (!match) return null;
   const rawUrl = match[0].replace(/[),.;]+$/, "");
@@ -183,11 +357,33 @@ function extractShareUrlAndToken(text: string): { url: string; token: string } |
     const parsed = new URL(rawUrl);
     const directToken = parsed.searchParams.get("t");
     if (directToken) return { url: rawUrl, token: directToken };
+    const directLive = parsed.searchParams.get("live");
+    const directSig = parsed.searchParams.get("sig");
+    if (directLive && directSig) {
+      return {
+        url: rawUrl,
+        token: "",
+        liveId: directLive,
+        liveSig: directSig,
+        role: parsed.searchParams.get("role") || "",
+      };
+    }
     const liffState = parsed.searchParams.get("liff.state");
     if (liffState) {
       const nested = new URL(liffState, "https://nuvyu.local");
       const nestedToken = nested.searchParams.get("t");
       if (nestedToken) return { url: rawUrl, token: nestedToken };
+      const nestedLive = nested.searchParams.get("live");
+      const nestedSig = nested.searchParams.get("sig");
+      if (nestedLive && nestedSig) {
+        return {
+          url: rawUrl,
+          token: "",
+          liveId: nestedLive,
+          liveSig: nestedSig,
+          role: nested.searchParams.get("role") || "",
+        };
+      }
     }
   } catch {}
   return null;
@@ -1325,55 +1521,166 @@ Deno.serve(async (req: Request) => {
     activeDefaultTripSig = await signLiveTripId(defaultTokyoTrip.id, channelSecret);
   }
 
-  if (req.method === "GET") {
-    const url = new URL(req.url);
-    const action = url.searchParams.get("action") || "";
+  const url = new URL(req.url);
+  const queryAction = (url.searchParams.get("action") || "").trim().toLowerCase();
 
-    if (action === "live-trip") {
-      const tripId = (url.searchParams.get("id") || "").trim();
-      const sig = (url.searchParams.get("sig") || "").trim();
-      if (!tripId || !sig) {
-        return new Response(JSON.stringify({ ok: false, error: "Missing id or sig" }), {
-          status: 400,
-          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-        });
-      }
-      const expected = await signLiveTripId(tripId, channelSecret);
-      if (sig !== expected) {
-        return new Response(JSON.stringify({ ok: false, error: "Invalid link signature" }), {
-          status: 403,
-          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-        });
-      }
-      const trip = await fetchLiveTripById(tripId);
-      if (!trip) {
-        return new Response(JSON.stringify({ ok: false, error: "Trip not found" }), {
-          status: 404,
-          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-        });
-      }
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          trip,
-          permission: "viewer",
-          sharedByName: "Nuvyu LINE Group",
-          sharedByEmail: "",
-          sharedAt: new Date().toISOString().slice(0, 10),
-        }),
-        {
-          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    return new Response(JSON.stringify({ ok: true, service: "nuvyu-line-webhook" }), {
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
+
+  if (req.method === "GET") {
+    if (queryAction === "live-trip") {
+      const tripId = (url.searchParams.get("id") || "").trim();
+      const sig = (url.searchParams.get("sig") || "").trim();
+      const roleParam = (url.searchParams.get("role") || "").trim().toLowerCase();
+      if (!tripId || !sig) {
+        return jsonResponse({ ok: false, error: "Missing id or sig" }, 400);
+      }
+      const verified = await verifyLiveTripSig(tripId, sig, channelSecret, roleParam);
+      if (!verified.valid) {
+        return jsonResponse({ ok: false, error: "Invalid link signature" }, 403);
+      }
+      const record = await fetchLiveTripRecord(tripId);
+      const trip = record?.payload || (tripId === defaultTokyoTrip.id ? (defaultTokyoTrip as TripPayload) : null);
+      if (!trip) {
+        return jsonResponse({ ok: false, error: "Trip not found" }, 404);
+      }
+      const ownerInfo = record?.owner_id
+        ? await fetchOwnerProfile(record.owner_id)
+        : { email: "", name: "Nuvyu LINE Group" };
+      return jsonResponse({
+        ok: true,
+        trip,
+        isLiveCloud: Boolean(record?.owner_id),
+        permission: verified.role,
+        sharedByName: ownerInfo.name || "Nuvyu LINE Group",
+        sharedByEmail: ownerInfo.email || "",
+        sharedAt: new Date().toISOString().slice(0, 10),
+      });
+    }
+
+    return jsonResponse({ ok: true, service: "nuvyu-line-webhook" });
   }
 
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+  }
+
+  // ── Client API actions authenticated via Supabase JWT (not LINE webhook) ──
+  if (queryAction === "join-live-trip") {
+    let payload: Record<string, unknown> = {};
+    try {
+      payload = await req.json();
+    } catch {
+      return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400);
+    }
+
+    const tripId = String(payload.id || payload.tripId || "").trim();
+    const sig = String(payload.sig || "").trim();
+    const roleParam = String(payload.role || "").trim().toLowerCase();
+    if (!tripId || !sig) {
+      return jsonResponse({ ok: false, code: "missing_params", error: "Missing trip id or signature" }, 400);
+    }
+
+    const verified = await verifyLiveTripSig(tripId, sig, channelSecret, roleParam);
+    if (!verified.valid) {
+      return jsonResponse({ ok: false, code: "invalid_signature", error: "Invalid link signature" }, 403);
+    }
+
+    const authUser = await verifySupabaseAuthUser(req.headers.get("authorization") || "");
+    if (!authUser) {
+      return jsonResponse({ ok: false, code: "unauthorized", error: "Sign in required" }, 401);
+    }
+
+    const record = await fetchLiveTripRecord(tripId);
+    if (!record) {
+      return jsonResponse({ ok: false, code: "trip_not_found", error: "Cloud trip not found" }, 404);
+    }
+
+    if (record.owner_id === authUser.id) {
+      return jsonResponse({
+        ok: true,
+        joined: true,
+        alreadyMember: true,
+        role: "owner",
+        tripId: record.id,
+        ownerId: record.owner_id,
+      });
+    }
+
+    const ownerInfo = await fetchOwnerProfile(record.owner_id);
+    const membership = await ensureCloudTripMember({
+      ownerId: record.owner_id,
+      tripId: record.id,
+      memberEmail: authUser.email,
+      role: verified.role,
+      ownerEmail: ownerInfo.email,
+      ownerName: ownerInfo.name,
+    });
+
+    if (!membership.ok) {
+      return jsonResponse({ ok: false, code: "join_failed", error: "Could not join trip" }, 500);
+    }
+
+    return jsonResponse({
+      ok: true,
+      joined: true,
+      alreadyMember: membership.alreadyMember,
+      role: membership.role,
+      tripId: record.id,
+      ownerId: record.owner_id,
+      memberEmail: authUser.email,
+    });
+  }
+
+  if (queryAction === "sign-live-link") {
+    let payload: Record<string, unknown> = {};
+    try {
+      payload = await req.json();
+    } catch {
+      return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400);
+    }
+    const tripId = String(payload.id || payload.tripId || "").trim();
+    const roleParam = String(payload.role || "editor").trim().toLowerCase() === "viewer" ? "viewer" : "editor";
+    if (!tripId) {
+      return jsonResponse({ ok: false, error: "Missing tripId" }, 400);
+    }
+    const authUser = await verifySupabaseAuthUser(req.headers.get("authorization") || "");
+    if (!authUser) {
+      return jsonResponse({ ok: false, error: "Sign in required" }, 401);
+    }
+    const record = await fetchLiveTripRecord(tripId);
+    if (!record) {
+      return jsonResponse({ ok: false, error: "Trip not found in cloud" }, 404);
+    }
+    // Allow owner or existing editor of this cloud trip to mint a live group link
+    let allowed = record.owner_id === authUser.id;
+    if (!allowed) {
+      const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+      const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+      try {
+        const res = await fetch(
+          `${supabaseUrl}/rest/v1/trip_members?owner_id=eq.${encodeURIComponent(record.owner_id)}&trip_id=eq.${encodeURIComponent(record.id)}&member_email=eq.${encodeURIComponent(authUser.email)}&select=role&limit=1`,
+          { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]?.role) allowed = true;
+        }
+      } catch {}
+    }
+    if (!allowed) {
+      return jsonResponse({ ok: false, error: "Forbidden" }, 403);
+    }
+    const sig = await signLiveTripId(record.id, channelSecret, roleParam === "viewer" ? "viewer" : "");
+    return jsonResponse({
+      ok: true,
+      tripId: record.id,
+      sig,
+      role: roleParam,
+    });
   }
 
   const accessToken = getEnv("LINE_CHANNEL_ACCESS_TOKEN");
@@ -1394,6 +1701,22 @@ Deno.serve(async (req: Request) => {
     return new Response("Bad JSON", { status: 400 });
   }
 
+  const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
+  async function resolveGroupTripState(groupId: string): Promise<{ trip: TripPayload; url: string }> {
+    const saved = await loadGroupTrip(groupId);
+    const targetId = saved?.trip_id || defaultTokyoTrip.id;
+    const liveRec = await fetchLiveTripRecord(targetId);
+    if (liveRec?.payload) {
+      const sig = await signLiveTripId(liveRec.id, channelSecret, "");
+      const liveUrl = `${appBase}shared?live=${encodeURIComponent(liveRec.id)}&sig=${encodeURIComponent(sig)}`;
+      return { trip: liveRec.payload, url: liveUrl };
+    }
+    return {
+      trip: saved?.trip_payload || (defaultTokyoTrip as TripPayload),
+      url: saved?.share_url || "",
+    };
+  }
+
   const events = Array.isArray(body?.events) ? body.events : [];
 
   for (const event of events) {
@@ -1411,9 +1734,7 @@ Deno.serve(async (req: Request) => {
 
     // 1b. Invited to a LINE Group -> send trip overview card immediately!
     if (event.type === "join") {
-      const saved = await loadGroupTrip(groupId);
-      const trip = saved?.trip_payload || (defaultTokyoTrip as TripPayload);
-      const baseUrl = saved?.share_url || "";
+      const { trip, url: baseUrl } = await resolveGroupTripState(groupId);
       const flex = buildOverviewFlex(
         trip,
         baseUrl,
@@ -1434,21 +1755,51 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      // 2b. Link a custom Nuvyu trip when someone pastes a share link or sends `เชื่อมทริป <url>`
+      // 2b. Link a custom Nuvyu trip when someone pastes a share/live link or sends `เชื่อมทริป <url>`
       const extracted = extractShareUrlAndToken(text);
-      if (extracted && (lower.includes("เชื่อมทริป") || lower.includes("/shared?t=") || lower.includes("nuvyu"))) {
-        const decodedTrip = await decodeNuvyuShareToken(extracted.token);
-        if (decodedTrip) {
+      if (
+        extracted &&
+        (lower.includes("เชื่อมทริป") ||
+          lower.includes("/shared?t=") ||
+          lower.includes("/shared?live=") ||
+          lower.includes("nuvyu"))
+      ) {
+        let linkedTrip: TripPayload | null = null;
+        let linkedUrl = extracted.url;
+
+        if (extracted.liveId && extracted.liveSig) {
+          const verified = await verifyLiveTripSig(
+            extracted.liveId,
+            extracted.liveSig,
+            channelSecret,
+            extracted.role || ""
+          );
+          if (verified.valid) {
+            linkedTrip = await fetchLiveTripById(extracted.liveId);
+          }
+        } else if (extracted.token) {
+          linkedTrip = await decodeNuvyuShareToken(extracted.token);
+          if (linkedTrip?.id) {
+            const liveRec = await fetchLiveTripRecord(linkedTrip.id);
+            if (liveRec?.payload) {
+              linkedTrip = liveRec.payload;
+              const sig = await signLiveTripId(liveRec.id, channelSecret, "");
+              linkedUrl = `${appBase}shared?live=${encodeURIComponent(liveRec.id)}&sig=${encodeURIComponent(sig)}`;
+            }
+          }
+        }
+
+        if (linkedTrip) {
           await saveGroupTrip({
             group_id: groupId,
-            trip_id: decodedTrip.id,
-            trip_payload: decodedTrip,
-            share_url: extracted.url,
+            trip_id: linkedTrip.id,
+            trip_payload: linkedTrip,
+            share_url: linkedUrl,
             linked_by: source.userId || "",
           });
           const flex = buildOverviewFlex(
-            decodedTrip,
-            extracted.url,
+            linkedTrip,
+            linkedUrl,
             "✅ เชื่อมทริปเข้ากลุ่ม LINE เรียบร้อย"
           );
           await replyLine(replyToken, [flex], accessToken);
@@ -1456,9 +1807,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const saved = await loadGroupTrip(groupId);
-      const activeTrip = saved?.trip_payload || (defaultTokyoTrip as TripPayload);
-      const activeUrl = saved?.share_url || "";
+      const { trip: activeTrip, url: activeUrl } = await resolveGroupTripState(groupId);
 
       // 2b. Overview / Open full web plan
       if (/^(แผนทริป|เปิดแผน|ดูแผน|ทริป|nuvyu|menu|เมนู)$/i.test(text)) {
