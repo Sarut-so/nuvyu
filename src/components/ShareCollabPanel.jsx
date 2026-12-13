@@ -64,54 +64,55 @@ export default function ShareCollabPanel({
   // Regenerate share URL: prefer short signed live-sync URL when in cloud mode so friends auto-join the live trip
   useEffect(() => {
     let active = true;
-    let resolvedLive = false;
 
-    if (isCloud && trip?.id) {
-      supabase.auth
-        .getSession()
-        .then(async ({ data }) => {
+    async function computeShareUrl() {
+      if (isCloud && trip?.id) {
+        try {
+          const { data } = await supabase.auth.getSession();
           const accessToken = data?.session?.access_token;
-          if (!accessToken || !active) return;
-          const supaUrl = (
-            import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
-          )
-            .trim()
-            .replace(/\/+$/, "");
-          const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${accessToken}`,
-            },
-            body: JSON.stringify({ id: trip.id, role: linkPerm }),
-          });
-          const json = await res.json().catch(() => ({}));
-          if (active && res.ok && json?.ok && json?.sig) {
-            resolvedLive = true;
-            const base = (import.meta.env?.BASE_URL || "/").replace(/\/?$/, "/");
-            const qs = new URLSearchParams({
-              live: trip.id,
-              sig: json.sig,
+          if (accessToken && active) {
+            const supaUrl = (
+              import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
+            )
+              .trim()
+              .replace(/\/+$/, "");
+            const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({ id: trip.id, role: linkPerm }),
             });
-            if (linkPerm === "viewer") qs.set("role", "viewer");
-            setShareUrl(`${window.location.origin}${base}shared?${qs.toString()}`);
+            const json = await res.json().catch(() => ({}));
+            if (active && res.ok && json?.ok && json?.sig) {
+              const base = (import.meta.env?.BASE_URL || "/").replace(/\/?$/, "/");
+              const qs = new URLSearchParams({
+                live: trip.id,
+                sig: json.sig,
+              });
+              if (linkPerm === "viewer") qs.set("role", "viewer");
+              setShareUrl(`${window.location.origin}${base}shared?${qs.toString()}`);
+              return;
+            }
           }
-        })
-        .catch(() => {});
+        } catch {}
+      }
+
+      try {
+        const token = await encodeTripShareToken({
+          trip,
+          ownerEmail,
+          ownerName,
+          permission: linkPerm,
+        });
+        if (active) setShareUrl(buildTripShareUrl(token));
+      } catch {
+        if (active) setShareUrl("");
+      }
     }
 
-    encodeTripShareToken({
-      trip,
-      ownerEmail,
-      ownerName,
-      permission: linkPerm,
-    })
-      .then((token) => {
-        if (active && !resolvedLive) setShareUrl(buildTripShareUrl(token));
-      })
-      .catch(() => {
-        if (active && !resolvedLive) setShareUrl("");
-      });
+    computeShareUrl();
     return () => {
       active = false;
     };
@@ -279,13 +280,27 @@ export default function ShareCollabPanel({
     }
   }
 
-  const lineShareHref = shareUrl
-    ? `https://line.me/R/share?text=${encodeURIComponent(
-        (isThai
-          ? `มาร่วมดูและวางแผนทริป "${trip.name}" บน Nuvyu ด้วยกัน: `
-          : `Join my Nuvyu trip "${trip.name}": `) + shareUrl
-      )}`
-    : "#";
+  async function handleShareLine() {
+    if (!shareUrl) return;
+    const msg =
+      (isThai
+        ? `มาร่วมดูและวางแผนทริป "${trip.name}" บน Nuvyu ด้วยกัน: `
+        : `Join my Nuvyu trip "${trip.name}": `) + shareUrl;
+    const href = `https://line.me/R/share?text=${encodeURIComponent(msg)}`;
+    if (href.length > 1800) {
+      try {
+        await navigator.clipboard.writeText(msg);
+        setStatusMsg({
+          type: "info",
+          text: isThai
+            ? "คัดลอกข้อความและลิงก์ทริปแล้ว วางส่งในแชทหรือกลุ่ม LINE ได้เลย"
+            : "Trip message & link copied — paste directly into LINE.",
+        });
+        return;
+      } catch {}
+    }
+    window.open(href, "_blank", "noopener,noreferrer");
+  }
 
   return (
     <div className="nvc-collab-stack" id="share-collab-panel">
@@ -346,15 +361,15 @@ export default function ShareCollabPanel({
             </span>
           </button>
 
-          <a
-            href={lineShareHref}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             className="nvc-btn-outline"
+            disabled={!shareUrl}
+            onClick={handleShareLine}
           >
             <Send size={14} aria-hidden="true" />
             <span>LINE</span>
-          </a>
+          </button>
         </div>
       </div>
 

@@ -147,29 +147,33 @@ async function verifySupabaseAuthUser(
 ): Promise<{ id: string; email: string; name: string } | null> {
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+  const anonKey = getEnv("SUPABASE_ANON_KEY");
   const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (!token || !supabaseUrl || !serviceKey) return null;
-  try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    if (!res.ok) return null;
-    const u = await res.json();
-    const id = String(u?.id || "").trim();
-    const email = String(u?.email || "").trim().toLowerCase();
-    if (!id || !email) return null;
-    const name = String(
-      u?.user_metadata?.nickname || u?.user_metadata?.full_name || u?.user_metadata?.name || email
-    )
-      .trim()
-      .slice(0, 80);
-    return { id, email, name };
-  } catch {
-    return null;
+  const apiKeys = [anonKey, serviceKey].filter(Boolean);
+  if (!token || !supabaseUrl || apiKeys.length === 0) return null;
+
+  for (const key of apiKeys) {
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!res.ok) continue;
+      const u = await res.json();
+      const id = String(u?.id || "").trim();
+      const email = String(u?.email || "").trim().toLowerCase();
+      if (!id || !email) continue;
+      const name = String(
+        u?.user_metadata?.nickname || u?.user_metadata?.full_name || u?.user_metadata?.name || email
+      )
+        .trim()
+        .slice(0, 80);
+      return { id, email, name };
+    } catch {}
   }
+  return null;
 }
 
 async function ensureCloudTripMember({

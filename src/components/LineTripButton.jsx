@@ -51,6 +51,7 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
   const [copiedGroupCmd, setCopiedGroupCmd] = useState(false);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [sending, setSending] = useState(false);
+  const liveSigCacheRef = useRef({});
 
   const isCloud = Boolean(supabase && user?.id && !user?.isLocalAuth);
   const ownerEmail = user?.email || "";
@@ -63,39 +64,62 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
 
   useEffect(() => subscribeLineState(setLineState), []);
 
+  async function requestLiveSig(targetPerm) {
+    if (!isCloud || !trip?.id) return "";
+    const cacheKey = `${trip.id}:${targetPerm}`;
+    if (liveSigCacheRef.current[cacheKey]) {
+      return liveSigCacheRef.current[cacheKey];
+    }
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return "";
+      const supaUrl = (
+        import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
+      )
+        .trim()
+        .replace(/\/+$/, "");
+      const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id: trip.id, role: targetPerm }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.ok && json?.sig) {
+        liveSigCacheRef.current[cacheKey] = json.sig;
+        return json.sig;
+      }
+    } catch {}
+    return "";
+  }
+
+  // Pre-fetch short signed live-sync link immediately when cloud trip loads (and when permission toggles)
+  useEffect(() => {
+    if (!trip?.id || !isCloud) {
+      setLiveSig("");
+      return;
+    }
+    let active = true;
+    const cacheKey = `${trip.id}:${permission}`;
+    if (liveSigCacheRef.current[cacheKey]) {
+      setLiveSig(liveSigCacheRef.current[cacheKey]);
+      return;
+    }
+    requestLiveSig(permission).then((sig) => {
+      if (active) setLiveSig(sig);
+    });
+    return () => {
+      active = false;
+    };
+  }, [trip?.id, isCloud, supabase, permission]);
+
+  // Only generate fallback compressed token when modal is open and no cloud liveSig is available
   useEffect(() => {
     if (!open || !trip) return;
     let active = true;
-    setLiveSig("");
-
-    // Prefer short signed live-sync link when trip is in Supabase Cloud
-    if (isCloud && trip.id) {
-      supabase.auth
-        .getSession()
-        .then(async ({ data }) => {
-          const token = data?.session?.access_token;
-          if (!token || !active) return;
-          const supaUrl = (
-            import.meta.env.VITE_SUPABASE_URL || "https://xaelhvyxoawbibfloiue.supabase.co"
-          )
-            .trim()
-            .replace(/\/+$/, "");
-          const res = await fetch(`${supaUrl}/functions/v1/line-webhook?action=sign-live-link`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ id: trip.id, role: permission }),
-          });
-          const json = await res.json().catch(() => ({}));
-          if (active && res.ok && json?.ok && json?.sig) {
-            setLiveSig(json.sig);
-          }
-        })
-        .catch(() => {});
-    }
-
     encodeTripShareToken({
       trip,
       ownerEmail,
@@ -111,17 +135,21 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
     return () => {
       active = false;
     };
-  }, [open, trip, isCloud, supabase, ownerEmail, ownerName, permission]);
+  }, [open, trip, ownerEmail, ownerName, permission]);
 
   const activeLiffId = lineState.liffId || getStoredLiffId();
-  const sharePath = liveSig
-    ? `/shared?live=${encodeURIComponent(trip.id)}&sig=${encodeURIComponent(liveSig)}${
-        permission === "viewer" ? "&role=viewer" : ""
-      }`
-    : shareToken
-      ? `/shared?t=${encodeURIComponent(shareToken)}`
-      : `/trips/${encodeURIComponent(trip.id)}`;
-  const shareUrl = buildLiffOrWebUrl(sharePath, activeLiffId);
+  function buildShareUrlFrom(sigValue, tokenValue) {
+    const path = sigValue
+      ? `/shared?live=${encodeURIComponent(trip.id)}&sig=${encodeURIComponent(sigValue)}${
+          permission === "viewer" ? "&role=viewer" : ""
+        }`
+      : tokenValue
+        ? `/shared?t=${encodeURIComponent(tokenValue)}`
+        : `/trips/${encodeURIComponent(trip.id)}`;
+    return buildLiffOrWebUrl(path, activeLiffId);
+  }
+
+  const shareUrl = buildShareUrlFrom(liveSig, shareToken);
   const groupLinkCommand = `เชื่อมทริป ${shareUrl}`;
   const endpointUrl = getEndpointUrl();
   const stats = computeTripLineStats(trip);
@@ -141,12 +169,23 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
     dialogRef.current?.close();
   }
 
+  async function resolveBestShareUrl() {
+    let sig = liveSig;
+    if (!sig && isCloud) {
+      sig = await requestLiveSig(permission);
+      if (sig) setLiveSig(sig);
+    }
+    return buildShareUrlFrom(sig, shareToken);
+  }
+
   async function handleSendToLine() {
-    if (!shareUrl || sending) return;
+    if (sending) return;
     setSending(true);
     setStatusMsg("");
     try {
-      const res = await shareTripToLine({ trip, shareUrl, locale });
+      const targetUrl = await resolveBestShareUrl();
+      if (!targetUrl) return;
+      const res = await shareTripToLine({ trip, shareUrl: targetUrl, locale });
       if (res.method === "liff-picker") {
         setStatusMsg(
           res.ok
@@ -157,6 +196,12 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
         );
       } else if (res.method === "liff-chat") {
         setStatusMsg(isThai ? "ส่งการ์ดแผนทริปเข้าแชทนี้แล้ว" : "Trip card sent to this LINE chat.");
+      } else if (res.method === "clipboard-fallback") {
+        setStatusMsg(
+          isThai
+            ? "คัดลอกข้อความและลิงก์ทริปให้แล้ว — วางส่งในกลุ่ม LINE ได้เลย"
+            : "Trip message & link copied — paste directly into your LINE chat."
+        );
       } else {
         setStatusMsg(
           isThai
@@ -170,7 +215,8 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
   }
 
   async function handleCopyLink() {
-    const ok = await copyTextSafe(shareUrl);
+    const targetUrl = await resolveBestShareUrl();
+    const ok = await copyTextSafe(targetUrl);
     if (ok) {
       setCopiedUrl(true);
       setStatusMsg(
@@ -183,7 +229,8 @@ export default function LineTripButton({ trip, user, nickname, locale = "th", su
   }
 
   async function handleCopyGroupCommand() {
-    const ok = await copyTextSafe(groupLinkCommand);
+    const targetUrl = await resolveBestShareUrl();
+    const ok = await copyTextSafe(`เชื่อมทริป ${targetUrl}`);
     if (ok) {
       setCopiedGroupCmd(true);
       setStatusMsg(

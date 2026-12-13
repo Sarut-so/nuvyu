@@ -508,8 +508,18 @@ export async function shareTripToLine({ trip, shareUrl, locale = "th" }) {
     }
   } catch {}
 
-  // 3. Universal LINE Share URL (works immediately on iOS, Android, and LINE Desktop)
-  const lineHref = `https://line.me/R/share?text=${encodeURIComponent(textMessage)}`;
+  // 3. Universal LINE Share URL (guard against OpenResty 414 Request-URI Too Large on line.me)
+  const MAX_LINE_SHARE_URI = 1800;
+  let lineHref = `https://line.me/R/share?text=${encodeURIComponent(textMessage)}`;
+  if (lineHref.length > MAX_LINE_SHARE_URI && shareUrl) {
+    const shortMsg = `✈️ ${trip?.name || "Nuvyu Trip"}\n${shareUrl}`;
+    lineHref = `https://line.me/R/share?text=${encodeURIComponent(shortMsg)}`;
+  }
+  if (lineHref.length > MAX_LINE_SHARE_URI) {
+    const copied = await copyTextSafe(textMessage);
+    return { ok: copied, method: "clipboard-fallback" };
+  }
+
   window.open(lineHref, "_blank", "noopener,noreferrer");
   return { ok: true, method: "line-url", href: lineHref };
 }
