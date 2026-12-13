@@ -186,17 +186,14 @@ export default function SharedTripView({
           priceType: item.priceType === "confirmed" ? "confirmed" : "estimate",
         }));
       }
-      const nextTrip = alreadyInMyTrips
-        ? {
-            ...cloned,
-            id: `${trip.id}-${Date.now().toString(36)}`,
-            name: `${trip.name} (${isThai ? "ร่วมทริป" : "Shared"})`,
-            created: new Date().toISOString(),
-          }
-        : {
-            ...cloned,
-            created: trip.created || new Date().toISOString(),
-          };
+      const nextTrip = {
+        ...cloned,
+        id: `${trip.id}-${Date.now().toString(36)}`,
+        name: alreadyInMyTrips
+          ? `${trip.name} (${isThai ? "สำเนา" : "Copy"})`
+          : trip.name,
+        created: new Date().toISOString(),
+      };
 
       const ok = await saveTrip(nextTrip);
       if (!ok) throw new Error("Save failed");
@@ -261,14 +258,24 @@ export default function SharedTripView({
               </Link>
             )}
 
+            {alreadyInMyTrips && (
+              <Link
+                to={`/trips/${encodeURIComponent(trip.id)}?tab=itinerary`}
+                className="nvc-btn-dark"
+              >
+                <Check size={15} aria-hidden="true" />
+                <span>{isThai ? "เปิดทริปในบัญชีของฉัน" : "Open in My Trips"}</span>
+              </Link>
+            )}
+
             <button
               type="button"
               id="shared-trip-save-btn"
-              className="nvc-btn-dark"
+              className={alreadyInMyTrips ? "nvc-btn-outline" : "nvc-btn-dark"}
               disabled={saving}
               onClick={handleJoinOrSave}
             >
-              {alreadyInMyTrips ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+              {alreadyInMyTrips ? <Plus size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
               <span>
                 {saving
                   ? "…"

@@ -42,6 +42,10 @@ import {
   saveRpgState,
   subscribeRpgState,
 } from "../data/travelerRpg.js";
+import {
+  saveCloudUserProfile,
+  subscribeProfileSync,
+} from "../data/cloudProfileSync.js";
 import { useTripPresence } from "../data/useTripPresence.js";
 import TravelerAvatar, { MemberBubbles } from "./TravelerAvatar.jsx";
 import CountryFlag from "./CountryFlag.jsx";
@@ -164,6 +168,9 @@ export default function ProfilePage({
   importTrips,
   tripsError,
   cloud,
+  syncState,
+  lastSyncedAt,
+  onRefreshSync,
   nickname,
   look,
   saveProfile,
@@ -246,6 +253,30 @@ export default function ProfilePage({
   }, [user?.id]);
 
   useEffect(() => {
+    if (!user?.id || user?.isLocalAuth) return;
+    return subscribeProfileSync((uid, row) => {
+      if (uid !== user.id || !row) return;
+      if (row.meta && typeof row.meta === "object" && Object.keys(row.meta).length > 0) {
+        const syncedMeta = {
+          homeCity: typeof row.meta.homeCity === "string" ? row.meta.homeCity.slice(0, 60) : "",
+          bio: typeof row.meta.bio === "string" ? row.meta.bio.slice(0, 140) : "",
+          styles: Array.isArray(row.meta.styles) ? row.meta.styles.slice(0, 4) : DEFAULT_META.styles,
+        };
+        setMeta(syncedMeta);
+        setDraftHomeCity(syncedMeta.homeCity);
+        setDraftBio(syncedMeta.bio);
+        setDraftStyles(syncedMeta.styles);
+      }
+      if (Array.isArray(row.saved_destinations)) {
+        setSavedIds(row.saved_destinations);
+      }
+      if (row.companions && typeof row.companions === "object" && Array.isArray(row.companions.companions)) {
+        setCrewState(loadRpgState(user));
+      }
+    });
+  }, [user?.id, user?.isLocalAuth]);
+
+  useEffect(() => {
     if (nickname) setDraftNickname(nickname);
     else if (user?.user_metadata?.full_name) setDraftNickname(user.user_metadata.full_name);
   }, [nickname, user?.user_metadata?.full_name]);
@@ -310,6 +341,16 @@ export default function ProfilePage({
       return [];
     }
   });
+
+  useEffect(() => {
+    try {
+      const raw = getAppStorage().getItem(savedKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setSavedIds(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setSavedIds([]);
+    }
+  }, [savedKey]);
 
   const savedPlaces = useMemo(() => {
     const list = Array.isArray(destinations) ? destinations : [];
@@ -476,6 +517,12 @@ export default function ProfilePage({
     } catch {
       // ignore
     }
+    if (supabase && user?.id && !user?.isLocalAuth) {
+      saveCloudUserProfile(supabase, user, {
+        nickname: cleanName,
+        meta: nextMeta,
+      }).catch(() => {});
+    }
     if (typeof saveProfile === "function") {
       saveProfile({
         nickname: cleanName,
@@ -494,6 +541,12 @@ export default function ProfilePage({
     });
   }
 
+  function syncCompanionsCloud(nextState) {
+    if (supabase && user?.id && !user?.isLocalAuth) {
+      saveCloudUserProfile(supabase, user, { companions: nextState }).catch(() => {});
+    }
+  }
+
   function handleAddCompanion() {
     const current = Array.isArray(crewState.companions) ? crewState.companions : [];
     if (current.length >= 5) return;
@@ -503,7 +556,9 @@ export default function ProfilePage({
       partyMode: current.length + 1 >= 2 ? "group" : "duo",
       companions: [...current, nextComp],
     };
-    setCrewState(saveRpgState(user, next));
+    const saved = saveRpgState(user, next);
+    setCrewState(saved);
+    syncCompanionsCloud(saved);
   }
 
   function handleUpdateCompanion(compId, patch) {
@@ -513,7 +568,9 @@ export default function ProfilePage({
         c.id === compId ? { ...c, ...patch } : c
       ),
     };
-    setCrewState(saveRpgState(user, next));
+    const saved = saveRpgState(user, next);
+    setCrewState(saved);
+    syncCompanionsCloud(saved);
   }
 
   function handleRemoveCompanion(compId) {
@@ -523,7 +580,9 @@ export default function ProfilePage({
       partyMode: remaining.length >= 2 ? "group" : remaining.length === 1 ? "duo" : "solo",
       companions: remaining,
     };
-    setCrewState(saveRpgState(user, next));
+    const saved = saveRpgState(user, next);
+    setCrewState(saved);
+    syncCompanionsCloud(saved);
   }
 
   function handleRemoveSavedPlace(placeId) {
@@ -533,6 +592,9 @@ export default function ProfilePage({
       getAppStorage().setItem(savedKey, JSON.stringify(next));
     } catch {
       // ignore
+    }
+    if (supabase && user?.id && !user?.isLocalAuth) {
+      saveCloudUserProfile(supabase, user, { saved_destinations: next }).catch(() => {});
     }
   }
 
@@ -591,8 +653,30 @@ export default function ProfilePage({
     if (!localOnlyTrips.length || typeof importTrips !== "function") return;
     setMigrateBusy(true);
     try {
-      await importTrips(localOnlyTrips, typeof localDocs === "function" ? localDocs() : []);
-      setMigrateDone(true);
+      if (localDocs?.readDocument && documents?.writeDocuments) {
+        const docMap = new Map(
+          localOnlyTrips.flatMap((tr) => (tr.documents || []).map((doc) => [doc.id, doc]))
+        );
+        const blobsToUpload = [];
+        for (const [docId, metaDoc] of docMap) {
+          try {
+            const blob = await localDocs.readDocument(docId);
+            if (blob && blob.type === metaDoc.type && blob.size === metaDoc.size) {
+              blobsToUpload.push({ id: docId, blob });
+            }
+          } catch {
+            // Skip missing local attachment rather than blocking trip import
+          }
+        }
+        if (blobsToUpload.length > 0) {
+          await documents.writeDocuments(blobsToUpload);
+        }
+      }
+      const ok = await importTrips(localOnlyTrips);
+      if (ok) {
+        setMigrateDone(true);
+        flashToast(isThai ? "นำเข้าทริปขึ้นบัญชีคลาวด์แล้ว ✨" : "Imported local trips to cloud ✨");
+      }
     } finally {
       setMigrateBusy(false);
     }
@@ -763,15 +847,73 @@ export default function ProfilePage({
                   <>
                     <span>{user.email}</span>
                     <span className="nv-ed-dot">·</span>
-                    <span className="nv-ed-sync-tag is-cloud">
-                      <Cloud size={12} aria-hidden="true" />
-                      {isThai ? "ซิงก์คลาวด์" : "Cloud synced"}
-                    </span>
+                    {cloud ? (
+                      <>
+                        <span className="nv-ed-sync-tag is-cloud">
+                          <Cloud size={12} aria-hidden="true" />
+                          {syncState === "syncing"
+                            ? isThai
+                              ? "กำลังซิงก์คลาวด์…"
+                              : "Syncing…"
+                            : syncState === "offline"
+                              ? isThai
+                                ? "ออฟไลน์ (แคชล่าสุด)"
+                                : "Offline (cached)"
+                              : syncState === "error"
+                                ? isThai
+                                  ? "ซิงก์ขัดข้อง"
+                                  : "Sync issue"
+                                : isThai
+                                  ? "ซิงก์คลาวด์ตามอีเมลแล้ว"
+                                  : "Cloud synced"}
+                        </span>
+                        {typeof onRefreshSync === "function" && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await onRefreshSync();
+                              flashToast(
+                                ok
+                                  ? isThai
+                                    ? "ซิงก์ข้อมูลล่าสุดกับบัญชีแล้ว ✓"
+                                    : "Synced latest account data ✓"
+                                  : isThai
+                                    ? "ไม่สามารถเชื่อมต่อคลาวด์ได้ในขณะนี้"
+                                    : "Could not reach cloud right now"
+                              );
+                            }}
+                            disabled={syncState === "syncing"}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                              marginLeft: 6,
+                              padding: "2px 8px",
+                              borderRadius: 999,
+                              border: "1px solid rgba(29,48,54,.16)",
+                              background: "rgba(255,255,255,.78)",
+                              color: "#1d3036",
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <RefreshCw size={11} aria-hidden="true" />
+                            <span>{isThai ? "ซิงก์ตอนนี้" : "Sync now"}</span>
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <span className="nv-ed-sync-tag">
+                        <HardDrive size={12} aria-hidden="true" />
+                        {isThai ? "บันทึกเฉพาะเบราว์เซอร์นี้" : "Saved in this browser only"}
+                      </span>
+                    )}
                   </>
                 ) : (
                   <span className="nv-ed-sync-tag">
                     <HardDrive size={12} aria-hidden="true" />
-                    {isThai ? "บันทึกบนอุปกรณ์นี้" : "Saved on this device"}
+                    {isThai ? "บันทึกบนอุปกรณ์นี้ · เข้าสู่ระบบเพื่อซิงก์ข้ามเครื่อง" : "Saved on this device · Sign in to sync"}
                   </span>
                 )}
               </p>
@@ -1414,9 +1556,25 @@ export default function ProfilePage({
           </section>
         )}
 
-        {typeof tripsError === "string" && tripsError.trim() && (
-          <div className="nv-ed-alert" role="alert">
-            {tripsError}
+        {Boolean(tripsError) && (
+          <div className="nv-ed-alert" role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span>
+              {typeof tripsError === "string" && tripsError.trim()
+                ? tripsError
+                : isThai
+                  ? "ซิงก์ข้อมูลกับบัญชีคลาวด์ไม่สำเร็จในขณะนี้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดลองใหม่"
+                  : "Could not sync trips with your cloud account right now. Please check your connection and retry."}
+            </span>
+            {cloud && typeof onRefreshSync === "function" && (
+              <button
+                type="button"
+                className="nv-ed-btn nv-ed-btn-ghost"
+                onClick={() => onRefreshSync()}
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+                <span>{isThai ? "ซิงก์ใหม่" : "Retry sync"}</span>
+              </button>
+            )}
           </div>
         )}
 

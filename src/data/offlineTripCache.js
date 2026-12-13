@@ -36,6 +36,13 @@ export function loadCloudTripSnapshot(ownerId) {
   }
 }
 
+export function clearCloudTripSnapshot(ownerId) {
+  if (!ownerId) return;
+  try {
+    getAppStorage().removeItem(snapshotKey(ownerId));
+  } catch {}
+}
+
 export function saveOfflineCloudUser(user) {
   if (!user || !user.id) return;
   try {
