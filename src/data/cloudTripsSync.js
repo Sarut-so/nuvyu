@@ -336,14 +336,33 @@ export function startCloudTripsRealtime({
 }
 
 /**
- * Create a collaborator-aware Supabase Storage document client.
- * Reads from the trip owner's folder when viewing a shared trip.
+ * Create a collaborator-aware, offline-first Supabase Storage document client.
+ * - Reads cached immutable documents from IndexedDB first (instant online + works 100% offline).
+ * - Automatically saves downloaded/uploaded files into IndexedDB for airplane/offline viewing.
+ * - Supports background prefetching of all trip documents while online.
  */
-export function createCloudDocumentsStore(supabase, currentOwnerId, findDocOwnerId, validateDocBlob) {
+export function createCloudDocumentsStore(
+  supabase,
+  currentOwnerId,
+  findDocOwnerId,
+  validateDocBlob,
+  localCache = null
+) {
   const bucket = () => {
     if (!supabase) throw new Error("Account service unavailable");
     return supabase.storage.from("trip-documents");
   };
+
+  const inFlight = new Map();
+  const cacheListeners = new Set();
+
+  function emitCacheUpdate() {
+    cacheListeners.forEach((fn) => {
+      try {
+        fn();
+      } catch {}
+    });
+  }
 
   function docPath(ownerId, docId) {
     if (!/^[a-zA-Z0-9_-]{1,200}$/.test(docId)) {
@@ -352,17 +371,66 @@ export function createCloudDocumentsStore(supabase, currentOwnerId, findDocOwner
     return `${ownerId}/${docId}`;
   }
 
-  return {
-    async readDocument(docId) {
+  async function readLocalBlob(docId) {
+    if (!localCache?.readDocument) return null;
+    try {
+      const blob = await localCache.readDocument(docId);
+      return blob instanceof Blob && blob.size > 0 ? blob : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function writeLocalBlob(docId, blob) {
+    if (!localCache?.writeDocuments || !(blob instanceof Blob)) return;
+    try {
+      await localCache.writeDocuments([{ id: docId, blob }]);
+      emitCacheUpdate();
+    } catch {
+      // Ignore quota or private-mode IndexedDB errors gracefully
+    }
+  }
+
+  async function downloadFromCloud(docId) {
+    if (inFlight.has(docId)) return inFlight.get(docId);
+
+    const job = (async () => {
       const resolvedOwner =
         (typeof findDocOwnerId === "function" && findDocOwnerId(docId)) || currentOwnerId;
       const first = await bucket().download(docPath(resolvedOwner, docId));
-      if (!first.error && first.data) return first.data;
+      if (!first.error && first.data) {
+        await writeLocalBlob(docId, first.data);
+        return first.data;
+      }
       if (resolvedOwner !== currentOwnerId) {
         const second = await bucket().download(docPath(currentOwnerId, docId));
-        if (!second.error && second.data) return second.data;
+        if (!second.error && second.data) {
+          await writeLocalBlob(docId, second.data);
+          return second.data;
+        }
       }
-      throw first.error;
+      throw first.error || new Error("Document unavailable");
+    })().finally(() => {
+      inFlight.delete(docId);
+    });
+
+    inFlight.set(docId, job);
+    return job;
+  }
+
+  return {
+    async readDocument(docId) {
+      // 1. Check offline IndexedDB cache first (UUID document IDs are immutable)
+      const cached = await readLocalBlob(docId);
+      if (cached) return cached;
+
+      // 2. If offline and not yet cached, fail fast
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Offline: document not cached on this device yet");
+      }
+
+      // 3. Download from Supabase Storage and cache to IndexedDB
+      return downloadFromCloud(docId);
     },
     async writeDocuments(items) {
       for (const { blob } of items) {
@@ -374,7 +442,10 @@ export function createCloudDocumentsStore(supabase, currentOwnerId, findDocOwner
           contentType: blob.type,
           upsert: false,
         });
-        if (!error) continue;
+        if (!error) {
+          await writeLocalBlob(id, blob);
+          continue;
+        }
         const existing = await bucket().download(path);
         if (existing.error || existing.data.type !== blob.type || existing.data.size !== blob.size) {
           throw error;
@@ -382,12 +453,43 @@ export function createCloudDocumentsStore(supabase, currentOwnerId, findDocOwner
         const a = new Uint8Array(await existing.data.arrayBuffer());
         const b = new Uint8Array(await blob.arrayBuffer());
         if (a.some((v, idx) => v !== b[idx])) throw error;
+        await writeLocalBlob(id, blob);
       }
     },
     async deleteDocuments(ids) {
       if (!ids.length) return;
       const { error } = await bucket().remove(ids.map((id) => docPath(currentOwnerId, id)));
       if (error) throw error;
+      if (localCache?.deleteDocuments) {
+        try {
+          await localCache.deleteDocuments(ids);
+          emitCacheUpdate();
+        } catch {}
+      }
+    },
+    async hasOfflineDocument(docId) {
+      return Boolean(await readLocalBlob(docId));
+    },
+    async prefetchDocuments(docIds = []) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return 0;
+      const uniqueIds = Array.from(new Set((Array.isArray(docIds) ? docIds : []).filter(Boolean)));
+      let newlyCached = 0;
+      for (const docId of uniqueIds) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) break;
+        const cached = await readLocalBlob(docId);
+        if (cached) continue;
+        try {
+          await downloadFromCloud(docId);
+          newlyCached += 1;
+        } catch {
+          // Best-effort prefetch; continue caching remaining files
+        }
+      }
+      return newlyCached;
+    },
+    subscribeOfflineCache(listener) {
+      cacheListeners.add(listener);
+      return () => cacheListeners.delete(listener);
     },
   };
 }
