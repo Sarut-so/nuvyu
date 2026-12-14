@@ -72,6 +72,23 @@ async function verifyLiveTripSig(
   return { valid: false, role: "editor" };
 }
 
+async function signLiveDocId(tripId: string, docId: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const keyMaterial = secret || "nuvyu-line-live-fallback";
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(keyMaterial),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`doc:${tripId}:${docId}`));
+  return Array.from(new Uint8Array(sigBuf))
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 interface CloudTripRecord {
   owner_id: string;
   id: string;
@@ -262,7 +279,21 @@ interface TripChecklistItem {
   status?: string;
   price?: number | null;
   currency?: string;
+  serviceDate?: string;
   dueDate?: string;
+  provider?: string;
+  reference?: string;
+  url?: string;
+  notes?: string;
+}
+
+interface TripDocument {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  checklistItemId?: string;
+  uploadedBy?: string;
 }
 
 interface TripPayload {
@@ -276,6 +307,7 @@ interface TripPayload {
   currency?: string;
   days: Record<string, TripActivity[]>;
   checklist?: TripChecklistItem[];
+  documents?: TripDocument[];
 }
 
 interface StoredGroupTrip {
@@ -519,11 +551,12 @@ function computeStats(trip: TripPayload) {
 function buildQuickReply(dayCount: number) {
   const items: Array<Record<string, unknown>> = [
     { type: "action", action: { type: "message", label: "🗺️ แผนทริป", text: "แผนทริป" } },
+    { type: "action", action: { type: "message", label: "🎫 ตั๋ว/เอกสาร", text: "ตั๋วและเอกสาร" } },
     { type: "action", action: { type: "message", label: "✅ เตรียมตัว", text: "เตรียมตัว" } },
     { type: "action", action: { type: "message", label: "💰 ค่าใช้จ่าย", text: "ค่าใช้จ่าย" } },
     { type: "action", action: { type: "message", label: "📖 วิธีใช้", text: "วิธีใช้" } },
   ];
-  const maxDayButtons = Math.min(dayCount, 9);
+  const maxDayButtons = Math.min(dayCount, 8);
   for (let d = 1; d <= maxDayButtons; d += 1) {
     items.push({
       type: "action",
@@ -885,16 +918,23 @@ function buildOverviewFlex(trip: TripPayload, baseShareUrl: string, bannerText =
                 style: "secondary",
                 color: "#EFE9DC",
                 height: "sm",
-                action: { type: "uri", label: "📍 แผนที่เส้นทาง", uri: mapUrl },
+                action: { type: "message", label: "🎫 ตั๋วและเอกสาร", text: "ตั๋วและเอกสาร" },
               },
               {
                 type: "button",
                 style: "secondary",
                 color: "#EFE9DC",
                 height: "sm",
-                action: { type: "message", label: "📖 คำแนะนำ / คำสั่ง", text: "วิธีใช้" },
+                action: { type: "uri", label: "📍 แผนที่เส้นทาง", uri: mapUrl },
               },
             ],
+          },
+          {
+            type: "button",
+            style: "secondary",
+            color: "#EFE9DC",
+            height: "sm",
+            action: { type: "message", label: "📖 คำแนะนำ / คำสั่งทั้งหมด", text: "วิธีใช้" },
           },
         ],
       },
@@ -1422,6 +1462,344 @@ function buildBudgetFlex(trip: TripPayload, baseShareUrl: string) {
   };
 }
 
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function getCategoryEmoji(category = ""): string {
+  const map: Record<string, string> = {
+    flights: "✈️",
+    hotel: "🏨",
+    train: "🚆",
+    tickets: "🎫",
+    rentalCar: "🚗",
+    insurance: "🛡️",
+    sim: "📶",
+    documents: "📄",
+  };
+  return map[category] || "🎫";
+}
+
+function buildDocumentsFlex(
+  trip: TripPayload,
+  baseShareUrl: string,
+  docLinks: Record<string, string> = {}
+) {
+  const stats = computeStats(trip);
+  const docsUrl = buildWebOrLiffUrl(baseShareUrl, { tab: "documents" });
+  const docs = Array.isArray(trip.documents) ? trip.documents : [];
+  const checklistById = new Map((trip.checklist || []).map((c) => [c.id, c]));
+
+  const ticketItems = stats.activeChecklist.filter(
+    (item) =>
+      Boolean(item.reference?.trim()) ||
+      Boolean(item.url?.trim()) ||
+      ((item.status === "booked" || item.status === "completed") &&
+        ["flights", "hotel", "train", "tickets", "insurance", "documents", "rentalCar"].includes(
+          item.category || ""
+        ))
+  );
+
+  const bodyContents: Array<Record<string, unknown>> = [];
+
+  // Section 1: Attached PDF / Image files
+  bodyContents.push({
+    type: "box",
+    layout: "horizontal",
+    justifyContent: "space-between",
+    margin: "xs",
+    contents: [
+      { type: "text", text: `📎 ไฟล์ตั๋วและเอกสารแนบ (${docs.length})`, size: "xs", weight: "bold", color: "#142B35" },
+      { type: "text", text: docs.length > 0 ? "แตะเพื่อเปิดไฟล์ทันที" : "", size: "xxs", color: "#809093" },
+    ],
+  });
+
+  if (docs.length > 0) {
+    for (const doc of docs.slice(0, 12)) {
+      const isPdf = doc.type === "application/pdf";
+      const linked = doc.checklistItemId ? checklistById.get(doc.checklistItemId) : null;
+      const metaParts = [
+        linked?.title ? linked.title : "",
+        formatFileSize(doc.size),
+      ].filter(Boolean);
+      const openUri = docLinks[doc.id] || docsUrl;
+
+      bodyContents.push({
+        type: "box",
+        layout: "horizontal",
+        alignItems: "center",
+        spacing: "sm",
+        backgroundColor: "#FFFFFF",
+        cornerRadius: "10px",
+        borderWidth: "1px",
+        borderColor: "#EFE8DA",
+        paddingAll: "10px",
+        action: {
+          type: "uri",
+          label: `เปิด ${doc.name.slice(0, 30)}`,
+          uri: openUri,
+        },
+        contents: [
+          {
+            type: "box",
+            layout: "vertical",
+            backgroundColor: isPdf ? "#FCEBE3" : "#E6F4F1",
+            cornerRadius: "8px",
+            paddingStart: "8px",
+            paddingEnd: "8px",
+            paddingTop: "5px",
+            paddingBottom: "5px",
+            flex: 0,
+            contents: [
+              {
+                type: "text",
+                text: isPdf ? "PDF" : "IMG",
+                size: "xxs",
+                weight: "bold",
+                color: isPdf ? "#C44E23" : "#0F6B5D",
+              },
+            ],
+          },
+          {
+            type: "box",
+            layout: "vertical",
+            flex: 1,
+            spacing: "xs",
+            contents: [
+              {
+                type: "text",
+                text: String(doc.name || "Document").slice(0, 80),
+                size: "xs",
+                weight: "bold",
+                color: "#142B35",
+                wrap: true,
+                maxLines: 2,
+              },
+              ...(metaParts.length > 0
+                ? [
+                    {
+                      type: "text",
+                      text: metaParts.join(" · "),
+                      size: "xxs",
+                      color: "#6A7C7E",
+                      wrap: true,
+                      maxLines: 1,
+                    },
+                  ]
+                : []),
+            ],
+          },
+          {
+            type: "text",
+            text: "เปิด ›",
+            size: "xs",
+            weight: "bold",
+            color: "#C44E23",
+            flex: 0,
+          },
+        ],
+      });
+    }
+  } else {
+    bodyContents.push({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#FFFFFF",
+      cornerRadius: "10px",
+      borderWidth: "1px",
+      borderColor: "#EFE8DA",
+      paddingAll: "12px",
+      contents: [
+        {
+          type: "text",
+          text: "ยังไม่มีไฟล์ PDF หรือรูปตั๋วที่แนบไว้ในทริปนี้ — กดปุ่มด้านล่างเพื่ออัปโหลดตั๋วหรือใบจองโรงแรมได้เลย",
+          size: "xs",
+          color: "#6A7C7E",
+          wrap: true,
+        },
+      ],
+    });
+  }
+
+  // Section 2: Booked tickets / references / ticket links
+  if (ticketItems.length > 0) {
+    bodyContents.push({
+      type: "text",
+      text: `🎫 รายการตั๋วและการจอง (${ticketItems.length})`,
+      size: "xs",
+      weight: "bold",
+      color: "#142B35",
+      margin: "md",
+    });
+
+    for (const item of ticketItems.slice(0, 8)) {
+      const isDone = item.status === "booked" || item.status === "completed";
+      const subParts = [
+        isDone ? "✅ จองแล้ว" : "⏳ ยังไม่จอง",
+        item.provider ? item.provider : "",
+        item.reference ? `Ref: ${item.reference}` : "",
+        item.serviceDate ? item.serviceDate : "",
+      ].filter(Boolean);
+
+      const card: Record<string, unknown> = {
+        type: "box",
+        layout: "horizontal",
+        alignItems: "center",
+        spacing: "sm",
+        backgroundColor: "#FFFFFF",
+        cornerRadius: "10px",
+        borderWidth: "1px",
+        borderColor: "#EFE8DA",
+        paddingAll: "9px",
+        contents: [
+          {
+            type: "text",
+            text: getCategoryEmoji(item.category),
+            size: "sm",
+            flex: 0,
+          },
+          {
+            type: "box",
+            layout: "vertical",
+            flex: 1,
+            spacing: "xs",
+            contents: [
+              {
+                type: "text",
+                text: item.title,
+                size: "xs",
+                weight: "bold",
+                color: "#142B35",
+                wrap: true,
+                maxLines: 2,
+              },
+              {
+                type: "text",
+                text: subParts.join(" · "),
+                size: "xxs",
+                color: isDone ? "#0A8742" : "#6A7C7E",
+                wrap: true,
+                maxLines: 2,
+              },
+            ],
+          },
+          ...(item.url
+            ? [
+                {
+                  type: "text",
+                  text: "ลิงก์ ›",
+                  size: "xxs",
+                  weight: "bold",
+                  color: "#2B5264",
+                  flex: 0,
+                },
+              ]
+            : []),
+        ],
+      };
+
+      if (item.url && /^https?:\/\//i.test(item.url)) {
+        card.action = {
+          type: "uri",
+          label: item.title.slice(0, 35),
+          uri: item.url,
+        };
+      }
+
+      bodyContents.push(card);
+    }
+  }
+
+  return {
+    type: "flex",
+    altText: `🎫 ตั๋วและเอกสาร ${trip.name} (${docs.length} ไฟล์ · ${ticketItems.length} รายการจอง)`,
+    quickReply: buildQuickReply(stats.dayCount),
+    contents: {
+      type: "bubble",
+      size: "giga",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#142B35",
+        paddingAll: "18px",
+        spacing: "sm",
+        contents: [
+          { type: "text", text: `TICKETS & DOCS · ${trip.name}`, color: "#FF9F7A", size: "xxs", weight: "bold" },
+          {
+            type: "text",
+            text: "ตั๋วและเอกสารเดินทาง",
+            color: "#FFFFFF",
+            size: "xl",
+            weight: "bold",
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "sm",
+            backgroundColor: "#FFFFFF18",
+            cornerRadius: "10px",
+            paddingAll: "10px",
+            contents: [
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                contents: [
+                  { type: "text", text: "ไฟล์แนบ (PDF/รูป)", size: "xxs", color: "#B8CCD2" },
+                  { type: "text", text: `${docs.length} ไฟล์`, size: "sm", weight: "bold", color: "#6EE7B7" },
+                ],
+              },
+              {
+                type: "box",
+                layout: "vertical",
+                flex: 1,
+                contents: [
+                  { type: "text", text: "รายการตั๋ว/การจอง", size: "xxs", color: "#B8CCD2" },
+                  { type: "text", text: `${ticketItems.length} รายการ`, size: "sm", weight: "bold", color: "#FDE68A" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      body: {
+        type: "box",
+        layout: "vertical",
+        spacing: "xs",
+        backgroundColor: "#FBF8F1",
+        paddingAll: "14px",
+        contents: bodyContents,
+      },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        spacing: "sm",
+        backgroundColor: "#FBF8F1",
+        paddingAll: "14px",
+        paddingTop: "4px",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#F37549",
+            height: "sm",
+            action: { type: "uri", label: "📎 เปิดดู / อัปโหลดเอกสารทั้งหมด", uri: docsUrl },
+          },
+          {
+            type: "button",
+            style: "secondary",
+            color: "#EFE9DC",
+            height: "sm",
+            action: { type: "message", label: "🗺️ กลับไปภาพรวมทริป", text: "แผนทริป" },
+          },
+        ],
+      },
+    },
+  };
+}
+
 function buildPromoPosterFlex() {
   const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
   const posterImageUrl = `${appBase}images/line-promo-poster.jpg`;
@@ -1562,6 +1940,84 @@ Deno.serve(async (req: Request) => {
         sharedByName: ownerInfo.name || "Nuvyu LINE Group",
         sharedByEmail: ownerInfo.email || "",
         sharedAt: new Date().toISOString().slice(0, 10),
+      });
+    }
+
+    if (queryAction === "live-doc") {
+      const tripId = (url.searchParams.get("id") || "").trim();
+      const docId = (url.searchParams.get("doc") || "").trim();
+      const sig = (url.searchParams.get("sig") || "").trim();
+      const roleParam = (url.searchParams.get("role") || "").trim().toLowerCase();
+      const download = url.searchParams.get("dl") === "1";
+
+      if (!tripId || !docId || !sig || !/^[a-zA-Z0-9_-]{1,200}$/.test(docId)) {
+        return jsonResponse({ ok: false, error: "Invalid document request" }, 400);
+      }
+
+      // Accept either a per-document HMAC signature (from LINE Flex cards) or the trip's live link signature
+      const expectedDocSig = await signLiveDocId(tripId, docId, channelSecret);
+      const validDocSig = constantTimeEqual(sig, expectedDocSig);
+      const validTripSig = validDocSig
+        ? { valid: true }
+        : await verifyLiveTripSig(tripId, sig, channelSecret, roleParam);
+
+      if (!validDocSig && !validTripSig.valid) {
+        return jsonResponse({ ok: false, error: "Invalid document signature" }, 403);
+      }
+
+      const record = await fetchLiveTripRecord(tripId);
+      if (!record?.owner_id || !record?.payload) {
+        return jsonResponse({ ok: false, error: "Trip not found" }, 404);
+      }
+
+      const docs = Array.isArray(record.payload.documents) ? record.payload.documents : [];
+      const docMeta = docs.find((d) => d && d.id === docId);
+      if (!docMeta) {
+        return jsonResponse({ ok: false, error: "Document not found in trip" }, 404);
+      }
+
+      const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+      const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+      if (!supabaseUrl || !serviceKey) {
+        return jsonResponse({ ok: false, error: "Storage unavailable" }, 500);
+      }
+
+      const candidateOwners = Array.from(
+        new Set([record.owner_id, docMeta.uploadedBy].filter(Boolean) as string[])
+      );
+
+      let fileRes: Response | null = null;
+      for (const ownerFolder of candidateOwners) {
+        const storageUrl = `${supabaseUrl}/storage/v1/object/trip-documents/${encodeURIComponent(ownerFolder)}/${encodeURIComponent(docId)}`;
+        const res = await fetch(storageUrl, {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        });
+        if (res.ok) {
+          fileRes = res;
+          break;
+        }
+      }
+
+      if (!fileRes) {
+        return jsonResponse({ ok: false, error: "Document file missing in storage" }, 404);
+      }
+
+      const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+      const contentType = allowedTypes.has(docMeta.type) ? docMeta.type : "application/octet-stream";
+      const safeName = String(docMeta.name || "document").replace(/[\r\n"\\]/g, "_");
+      const disposition = download ? "attachment" : "inline";
+
+      return new Response(fileRes.body, {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": contentType,
+          "Content-Disposition": `${disposition}; filename*=UTF-8''${encodeURIComponent(safeName)}`,
+          "Cache-Control": "private, max-age=300",
+        },
       });
     }
 
@@ -1843,7 +2299,24 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      // 2f. Help / Complete Guide & Commands Card
+      // 2f. Tickets & Documents (PDFs, boarding passes, hotel confirmations, ticket links)
+      if (/^(ตั๋ว|เอกสาร|ตั๋วและเอกสาร|ตั๋ว\/เอกสาร|ดูตั๋ว|ดูเอกสาร|ไฟล์|บอร์ดดิ้งพาส|ใบจอง|tickets?|docs?|documents?|files?)$/i.test(text)) {
+        const supabaseUrl = getEnv("SUPABASE_URL").replace(/\/$/, "");
+        const webhookBase = supabaseUrl ? `${supabaseUrl}/functions/v1/line-webhook` : "";
+        const docLinks: Record<string, string> = {};
+        if (webhookBase && Array.isArray(activeTrip.documents)) {
+          for (const doc of activeTrip.documents) {
+            if (!doc?.id) continue;
+            const docSig = await signLiveDocId(activeTrip.id, doc.id, channelSecret);
+            docLinks[doc.id] = `${webhookBase}?action=live-doc&id=${encodeURIComponent(activeTrip.id)}&doc=${encodeURIComponent(doc.id)}&sig=${encodeURIComponent(docSig)}`;
+          }
+        }
+        const flex = buildDocumentsFlex(activeTrip, activeUrl, docLinks);
+        await replyLine(replyToken, [flex], accessToken);
+        continue;
+      }
+
+      // 2g. Help / Complete Guide & Commands Card
       if (/^(วิธีใช้|คำสั่ง|ช่วยเหลือ|คู่มือ|คำแนะนำ|แนะนำ|help|guide|วิธีเชื่อมทริป|วิธีแชร์)$/i.test(text)) {
         const appBase = getEnv("APP_BASE_URL", DEFAULT_APP_BASE).replace(/\/?$/, "/");
         const createUrl = buildWebOrLiffUrl(`${appBase}plan`);
@@ -1915,6 +2388,7 @@ Deno.serve(async (req: Request) => {
                     { type: "text", text: "1. คำสั่งที่ใช้ได้ในแชทนี้ (แตะลองได้เลย)", size: "xs", weight: "bold", color: "#142B35" },
                     cmdRow("แผนทริป", "ดูภาพรวมทั้งทริป ทุกวัน และปุ่มเปิดหน้าเว็บเต็มจอ", "แผนทริป"),
                     cmdRow(`ดูแผน 1-${dayCount}`, "ดูตารางเที่ยวรายวัน แตะแต่ละสถานที่เพื่อเปิด Google Maps", "ดูแผน 1"),
+                    cmdRow("ตั๋วและเอกสาร", "ดูและเปิดไฟล์ตั๋ว PDF ใบจองโรงแรม และลิงก์ตั๋วทันที", "ตั๋วและเอกสาร"),
                     cmdRow("เตรียมตัว", "ดูเช็กลิสต์การจอง สถานะ และความคืบหน้าทั้งทริป", "เตรียมตัว"),
                     cmdRow("ค่าใช้จ่าย", "ดูสรุปงบประมาณแยกยอดราคายืนยันและประมาณการ", "ค่าใช้จ่าย"),
                     cmdRow("แนะนำ Nuvyu", "ดูโปสเตอร์แนะนำฟีเจอร์และลิงก์ชวนเพื่อนสร้างทริป", "แนะนำ Nuvyu"),

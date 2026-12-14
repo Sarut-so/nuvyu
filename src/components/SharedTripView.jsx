@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Check,
@@ -224,6 +224,30 @@ export default function SharedTripView({
     autoJoinAttemptedRef.current = key;
     performLiveJoin();
   }, [isLiveLink, isCloudUser, liveId, liveSig, user?.id, performLiveJoin]);
+
+  const liveDocumentsStore = useMemo(() => {
+    if (!isLiveLink) return undefined;
+    return {
+      async readDocument(docId) {
+        const params = new URLSearchParams({
+          action: "live-doc",
+          id: liveId,
+          doc: docId,
+          sig: liveSig,
+        });
+        if (liveRole === "viewer") params.set("role", "viewer");
+        const res = await fetch(`${getWebhookBaseUrl()}?${params.toString()}`);
+        if (!res.ok) throw new Error("Document unavailable");
+        return res.blob();
+      },
+      async writeDocuments() {
+        throw new Error("Read only");
+      },
+      async deleteDocuments() {
+        throw new Error("Read only");
+      },
+    };
+  }, [isLiveLink, liveId, liveSig, liveRole]);
 
   if (joiningLive) {
     return (
@@ -463,7 +487,7 @@ export default function SharedTripView({
       </div>
 
       {/* Interactive read-only preview of the full shared trip */}
-      <TripReadOnlyProvider trip={trip}>
+      <TripReadOnlyProvider trip={trip} documents={liveDocumentsStore}>
         <TripDetailComponent tripId={trip.id} example={false} readOnlyOverride={true} />
       </TripReadOnlyProvider>
     </div>
