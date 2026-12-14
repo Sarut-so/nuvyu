@@ -1511,8 +1511,17 @@ function buildDocumentsFlex(
     justifyContent: "space-between",
     margin: "xs",
     contents: [
-      { type: "text", text: `📎 ไฟล์ตั๋วและเอกสารแนบ (${docs.length})`, size: "xs", weight: "bold", color: "#142B35" },
-      { type: "text", text: docs.length > 0 ? "แตะเพื่อเปิดไฟล์ทันที" : "", size: "xxs", color: "#809093" },
+      {
+        type: "text",
+        text: `📎 ไฟล์ตั๋วและเอกสารแนบ (${docs.length})`,
+        size: "xs",
+        weight: "bold",
+        color: "#142B35",
+        flex: 1,
+      },
+      ...(docs.length > 0
+        ? [{ type: "text", text: "แตะเปิดไฟล์", size: "xxs", color: "#809093", flex: 0 }]
+        : []),
     ],
   });
 
@@ -1521,10 +1530,11 @@ function buildDocumentsFlex(
       const isPdf = doc.type === "application/pdf";
       const linked = doc.checklistItemId ? checklistById.get(doc.checklistItemId) : null;
       const metaParts = [
-        linked?.title ? linked.title : "",
+        linked?.title ? String(linked.title).trim() : "",
         formatFileSize(doc.size),
       ].filter(Boolean);
       const openUri = docLinks[doc.id] || docsUrl;
+      const docDisplayName = String(doc.name || "Document").trim().slice(0, 80) || "Document";
 
       bodyContents.push({
         type: "box",
@@ -1538,7 +1548,7 @@ function buildDocumentsFlex(
         paddingAll: "10px",
         action: {
           type: "uri",
-          label: `เปิด ${doc.name.slice(0, 30)}`,
+          label: "เปิดไฟล์",
           uri: openUri,
         },
         contents: [
@@ -1570,7 +1580,7 @@ function buildDocumentsFlex(
             contents: [
               {
                 type: "text",
-                text: String(doc.name || "Document").slice(0, 80),
+                text: docDisplayName,
                 size: "xs",
                 weight: "bold",
                 color: "#142B35",
@@ -1638,10 +1648,13 @@ function buildDocumentsFlex(
       const isDone = item.status === "booked" || item.status === "completed";
       const subParts = [
         isDone ? "✅ จองแล้ว" : "⏳ ยังไม่จอง",
-        item.provider ? item.provider : "",
-        item.reference ? `Ref: ${item.reference}` : "",
-        item.serviceDate ? item.serviceDate : "",
+        item.provider ? String(item.provider).trim() : "",
+        item.reference ? `Ref: ${String(item.reference).trim()}` : "",
+        item.serviceDate ? String(item.serviceDate).trim() : "",
       ].filter(Boolean);
+      const itemTitle = String(item.title || "รายการจอง").trim().slice(0, 80) || "รายการจอง";
+      const cleanUrl = typeof item.url === "string" ? item.url.trim() : "";
+      const hasValidUrl = /^https?:\/\/[^\s]+$/i.test(cleanUrl);
 
       const card: Record<string, unknown> = {
         type: "box",
@@ -1668,7 +1681,7 @@ function buildDocumentsFlex(
             contents: [
               {
                 type: "text",
-                text: item.title,
+                text: itemTitle,
                 size: "xs",
                 weight: "bold",
                 color: "#142B35",
@@ -1677,7 +1690,7 @@ function buildDocumentsFlex(
               },
               {
                 type: "text",
-                text: subParts.join(" · "),
+                text: subParts.join(" · ") || (isDone ? "✅ จองแล้ว" : "⏳ รอดำเนินการ"),
                 size: "xxs",
                 color: isDone ? "#0A8742" : "#6A7C7E",
                 wrap: true,
@@ -1685,7 +1698,7 @@ function buildDocumentsFlex(
               },
             ],
           },
-          ...(item.url
+          ...(hasValidUrl
             ? [
                 {
                   type: "text",
@@ -1700,11 +1713,11 @@ function buildDocumentsFlex(
         ],
       };
 
-      if (item.url && /^https?:\/\//i.test(item.url)) {
+      if (hasValidUrl) {
         card.action = {
           type: "uri",
-          label: item.title.slice(0, 35),
-          uri: item.url,
+          label: "เปิดลิงก์",
+          uri: cleanUrl,
         };
       }
 
@@ -1878,7 +1891,7 @@ function buildPromoPosterFlex() {
 
 async function replyLine(replyToken: string, messages: unknown[], accessToken: string) {
   if (!replyToken || !accessToken) return;
-  await fetch(LINE_REPLY_ENDPOINT, {
+  const res = await fetch(LINE_REPLY_ENDPOINT, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1889,6 +1902,10 @@ async function replyLine(replyToken: string, messages: unknown[], accessToken: s
       messages: messages.slice(0, 5),
     }),
   });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[Nuvyu LINE Reply Error]", res.status, errText);
+  }
 }
 
 // ── Main Webhook HTTP Handler ───────────────────────────────────────────────
