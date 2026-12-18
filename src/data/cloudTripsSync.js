@@ -3,6 +3,21 @@ import { fetchCloudTripMembers, removeCloudCollaborator } from "./tripSharing.js
 const SELECT_COLS = "owner_id, id, payload, revision, updated_at";
 
 /**
+ * Lightweight deterministic signature for a list of cloud trip rows so callers
+ * can skip redundant React re-renders and localStorage writes when nothing changed.
+ */
+export function computeRowsSignature(rows) {
+  if (!Array.isArray(rows) || !rows.length) return "";
+  return rows
+    .map(
+      (r) =>
+        `${r?.owner_id || ""}:${r?.id || ""}:${r?.revision || 0}:${r?.updated_at || ""}`
+    )
+    .sort()
+    .join("|");
+}
+
+/**
  * Validate and deduplicate cloud trip rows safely so a single malformed row
  * or a duplicate trip ID across (owner_id, id) never breaks the entire account.
  */
@@ -222,12 +237,16 @@ export function startCloudTripsRealtime({
   supabase,
   ownerId,
   onRefreshNeeded,
+  shouldRefreshFromEvent,
+  focusCooldownMs = 15000,
 }) {
   if (!supabase || !ownerId) return () => {};
 
   let active = true;
   let debounceTimer = null;
   let lastTriggerMs = 0;
+  let lastSoftRefreshMs = Date.now();
+  let hasSubscribedOnce = false;
 
   const triggerRefresh = (immediate = false) => {
     if (!active) return;
@@ -238,6 +257,7 @@ export function startCloudTripsRealtime({
         debounceTimer = null;
       }
       lastTriggerMs = Date.now();
+      lastSoftRefreshMs = lastTriggerMs;
       onRefreshNeeded();
       return;
     }
@@ -248,8 +268,15 @@ export function startCloudTripsRealtime({
       debounceTimer = null;
       if (!active) return;
       lastTriggerMs = Date.now();
+      lastSoftRefreshMs = lastTriggerMs;
       onRefreshNeeded();
     }, 300);
+  };
+
+  const triggerSoftRefresh = () => {
+    const now = Date.now();
+    if (now - lastSoftRefreshMs < focusCooldownMs) return;
+    triggerRefresh(false);
   };
 
   let channel = null;
@@ -259,7 +286,14 @@ export function startCloudTripsRealtime({
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trips" },
-        () => triggerRefresh(false)
+        (payload) => {
+          if (typeof shouldRefreshFromEvent === "function") {
+            try {
+              if (!shouldRefreshFromEvent(payload)) return;
+            } catch {}
+          }
+          triggerRefresh(false);
+        }
       )
       .on(
         "postgres_changes",
@@ -272,18 +306,23 @@ export function startCloudTripsRealtime({
       .subscribe((status) => {
         if (!active) return;
         if (status === "SUBSCRIBED") {
-          // Ensure fresh state right after channel reconnects
-          triggerRefresh(false);
+          // Skip redundant double-fetch on initial mount (mount already calls _refresh),
+          // but still refresh on subsequent reconnects after network drops.
+          if (hasSubscribedOnce) {
+            triggerRefresh(false);
+          } else {
+            hasSubscribedOnce = true;
+          }
         }
       });
   }
 
   const onVisible = () => {
     if (typeof document !== "undefined" && document.visibilityState === "visible") {
-      triggerRefresh(false);
+      triggerSoftRefresh();
     }
   };
-  const onFocus = () => triggerRefresh(false);
+  const onFocus = () => triggerSoftRefresh();
   const onOnline = () => triggerRefresh(true);
 
   if (typeof window !== "undefined") {
@@ -299,8 +338,8 @@ export function startCloudTripsRealtime({
     if (!active) return;
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-    triggerRefresh(false);
-  }, 45000);
+    triggerSoftRefresh();
+  }, 60000);
 
   let authSub = null;
   if (supabase.auth?.onAuthStateChange) {

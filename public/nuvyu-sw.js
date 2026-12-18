@@ -1,6 +1,6 @@
 /* Nuvyu Offline-First Service Worker (supports root "/" and GitHub Pages "/nuvyu/") */
-const CACHE_NAME = "nuvyu-shell-v6";
-const RUNTIME_CACHE = "nuvyu-runtime-v6";
+const CACHE_NAME = "nuvyu-shell-v7";
+const RUNTIME_CACHE = "nuvyu-runtime-v7";
 
 function getScopeBase() {
   return (self.registration?.scope || self.location.origin + "/").replace(/\/?$/, "/");
@@ -55,6 +55,11 @@ function isBypassHost(url) {
   return false;
 }
 
+function isImmutableHashedAsset(url) {
+  // Vite emits content-hashed bundles under /assets/<name>-<hash>.(js|css|woff2)
+  return /\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css|woff2?)$/i.test(url.pathname);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -90,11 +95,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Same-origin static assets (JS, CSS, SVG, PNG, JSON, fonts): Cache-first + background refresh
+  // 2. Same-origin static assets (JS, CSS, SVG, PNG, JSON, fonts):
+  // Content-hashed Vite bundles are immutable -> pure cache-first (zero wasted network requests).
+  // Other static files -> cache-first + background refresh.
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.open(RUNTIME_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
+        if (cached && isImmutableHashedAsset(url)) {
+          return cached;
+        }
         const fetchPromise = fetch(req)
           .then((res) => {
             if (res && res.ok) {
