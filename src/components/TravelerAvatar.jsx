@@ -164,14 +164,22 @@ export function MemberBubbles({
             <span
               className="nv-member-bubble-circle"
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
                 width: size,
                 height: size,
+                borderRadius: "999px",
+                overflow: "hidden",
+                flexShrink: 0,
+                boxSizing: "border-box",
                 border: `2px solid ${borderColor}`,
               }}
             >
               <TravelerAvatar
                 look={mb.look}
                 name={mb.name}
+                size={size}
                 ring={false}
                 style={{ fontSize: Math.max(10, Math.round(size * 0.42)) }}
               />
