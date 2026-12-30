@@ -12,8 +12,8 @@ const PRIVATE_SEED_IDS = new Set([
  * Initialize default guest preferences and ensure private TOKYO 2026 trips
  * are never exposed to unauthenticated guests.
  *
- * The canonical TOKYO 2026 trip lives exclusively in Supabase (`public.trips`)
- * owned by nookersarut@gmail.com and shared only with invited emails in
+ * The user's personal trips live exclusively in Supabase (`public.trips`)
+ * owned by the signed-in account and shared only with invited emails in
  * `public.trip_members`.
  */
 export function seedTokyo2026IfEmpty() {

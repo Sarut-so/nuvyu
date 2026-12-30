@@ -1298,7 +1298,7 @@ export default function ProfilePage({
                     maxLength={40}
                     value={draftNickname}
                     onChange={(e) => setDraftNickname(e.target.value)}
-                    placeholder={isThai ? "เช่น Sarut S." : "e.g. Sarut S."}
+                    placeholder={isThai ? "เช่น นัท / Mint" : "e.g. Alex T."}
                   />
                 </label>
 
