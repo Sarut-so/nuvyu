@@ -57,6 +57,70 @@ async function storeBrowserPasswordCredential(id, password, name = "") {
   } catch {}
 }
 
+const DEFAULT_SUPABASE_URL = "https://xaelhvyxoawbibfloiue.supabase.co";
+
+function getSupabaseBaseUrl(supabase) {
+  const raw =
+    supabase?.supabaseUrl ||
+    import.meta.env.VITE_SUPABASE_URL ||
+    DEFAULT_SUPABASE_URL;
+  return String(raw || "").trim().replace(/\/+$/, "");
+}
+
+function isServerUnreachableError(err) {
+  if (!err) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  const name = String(err.name || "");
+  const msg = String(err.message || "");
+  const status = Number(err.status);
+  if (name === "AuthRetryableFetchError" || name === "AbortError") return true;
+  if (err.__isAuthError && (status === 0 || Number.isNaN(status))) return true;
+  if (status >= 500) return true;
+  return /failed to fetch|networkerror|load failed|network request failed|timeout|timed out|enotfound|nxdomain|econnrefused|err_name_not_resolved/i.test(
+    msg
+  );
+}
+
+function getServerUnreachableText(isThai) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return isThai
+      ? "อุปกรณ์ของคุณออฟไลน์อยู่ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองเข้าสู่ระบบอีกครั้ง"
+      : "You appear to be offline. Please check your internet connection and try again.";
+  }
+  return isThai
+    ? "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์บัญชีได้ในขณะนี้ (Supabase อาจถูกพักชั่วคราวหรือกำลังปลุกอยู่) กรุณารอสักครู่แล้วลองใหม่อีกครั้ง"
+    : "Cannot reach the account server right now (Supabase may be temporarily paused or waking up). Please wait a moment and try again.";
+}
+
+async function verifySupabaseReachable(supabase, timeoutMs = 6000) {
+  const baseUrl = getSupabaseBaseUrl(supabase);
+  if (!baseUrl) return true;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const headers = {};
+    const apiKey =
+      supabase?.supabaseKey ||
+      import.meta.env.VITE_SUPABASE_ANON_KEY ||
+      "";
+    if (apiKey) headers.apikey = apiKey;
+    const res = await fetch(`${baseUrl}/auth/v1/health`, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      signal: controller?.signal,
+    });
+    if (res.status >= 500) {
+      const err = new Error(`Auth health HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return true;
+  } finally {
+    if (timer !== null) window.clearTimeout(timer);
+  }
+}
+
 export default function LoginPage({
   user,
   locale,
@@ -190,7 +254,12 @@ export default function LoginPage({
           : await supabase.auth.signInWithPassword(creds);
 
         if (res.error) {
-          if (res.error.code === "email_not_confirmed") {
+          if (isServerUnreachableError(res.error)) {
+            setFeedback({
+              type: "error",
+              text: getServerUnreachableText(isThai),
+            });
+          } else if (res.error.code === "email_not_confirmed") {
             setFeedback({
               type: "error",
               text: isThai
@@ -242,28 +311,35 @@ export default function LoginPage({
         navigate(nextPath, { replace: true });
       }
     } catch (err) {
-      const code = err?.code;
-      const msgMap = {
-        invalid_email: isThai ? "รูปแบบอีเมลไม่ถูกต้อง" : "Please enter a valid email address.",
-        weak_password: isThai
-          ? "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร"
-          : "Password must be at least 6 characters.",
-        email_exists: isThai
-          ? "อีเมลนี้สมัครไว้แล้ว ลองสลับไปแท็บเข้าสู่ระบบ"
-          : "This email is already registered. Switch to Sign in.",
-        account_not_found: isThai
-          ? "ยังไม่พบบัญชีอีเมลนี้ กดแท็บ 'สมัครสมาชิก' เพื่อสร้างบัญชีใหม่ได้เลย"
-          : "No account found for this email yet. Switch to Create account.",
-        wrong_password: isThai ? "รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง" : "Incorrect password. Please try again.",
-      };
-      setFeedback({
-        type: "error",
-        text:
-          msgMap[code] ||
-          (isThai
-            ? "ดำเนินการไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน"
-            : "Could not complete sign-in. Please check your email and password."),
-      });
+      if (isServerUnreachableError(err)) {
+        setFeedback({
+          type: "error",
+          text: getServerUnreachableText(isThai),
+        });
+      } else {
+        const code = err?.code;
+        const msgMap = {
+          invalid_email: isThai ? "รูปแบบอีเมลไม่ถูกต้อง" : "Please enter a valid email address.",
+          weak_password: isThai
+            ? "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร"
+            : "Password must be at least 6 characters.",
+          email_exists: isThai
+            ? "อีเมลนี้สมัครไว้แล้ว ลองสลับไปแท็บเข้าสู่ระบบ"
+            : "This email is already registered. Switch to Sign in.",
+          account_not_found: isThai
+            ? "ยังไม่พบบัญชีอีเมลนี้ กดแท็บ 'สมัครสมาชิก' เพื่อสร้างบัญชีใหม่ได้เลย"
+            : "No account found for this email yet. Switch to Create account.",
+          wrong_password: isThai ? "รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง" : "Incorrect password. Please try again.",
+        };
+        setFeedback({
+          type: "error",
+          text:
+            msgMap[code] ||
+            (isThai
+              ? "ดำเนินการไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน"
+              : "Could not complete sign-in. Please check your email and password."),
+        });
+      }
     } finally {
       setBusy("");
     }
@@ -294,12 +370,14 @@ export default function LoginPage({
           ? `ส่งลิงก์ตั้ง/รีเซ็ตรหัสผ่านไปที่ ${target} แล้ว เปิดลิงก์ในอีเมลเพื่อตั้งรหัสผ่านให้บัญชีเดียวกันได้ทันที`
           : `Password link sent to ${target}. Open it to set a password for your synced account.`,
       });
-    } catch {
+    } catch (err) {
       setFeedback({
         type: "error",
-        text: isThai
-          ? "ส่งอีเมลตั้งรหัสผ่านไม่สำเร็จ กรุณารอสักครู่แล้วลองใหม่ หรือเข้าสู่ระบบด้วย Google แล้วตั้งรหัสผ่านในหน้าโปรไฟล์"
-          : "Could not send password email right now. You can also sign in with Google and set a password in Profile.",
+        text: isServerUnreachableError(err)
+          ? getServerUnreachableText(isThai)
+          : isThai
+            ? "ส่งอีเมลตั้งรหัสผ่านไม่สำเร็จ กรุณารอสักครู่แล้วลองใหม่ หรือเข้าสู่ระบบด้วย Google แล้วตั้งรหัสผ่านในหน้าโปรไฟล์"
+            : "Could not send password email right now. You can also sign in with Google and set a password in Profile.",
       });
     } finally {
       setBusy("");
@@ -316,11 +394,16 @@ export default function LoginPage({
           window.localStorage.setItem("nuvyu.auth.next", nextPath);
         } catch {}
       }
+      await verifySupabaseReachable(supabase);
       await onGoogleSignIn();
-    } catch {
+    } catch (err) {
       setFeedback({
         type: "error",
-        text: isThai ? "เปิดเข้าสู่ระบบด้วย Google ไม่สำเร็จ" : "Could not start Google sign-in.",
+        text: isServerUnreachableError(err)
+          ? getServerUnreachableText(isThai)
+          : isThai
+            ? "เปิดเข้าสู่ระบบด้วย Google ไม่สำเร็จ"
+            : "Could not start Google sign-in.",
       });
       setBusy("");
     }
@@ -337,9 +420,17 @@ export default function LoginPage({
         } catch {}
       }
       let cfg = lineConfig;
-      if (!cfg.loaded || !cfg.channelId) {
+      if (!cfg.loaded || !cfg.channelId || cfg.networkError) {
         cfg = { loaded: true, ...(await getLineLoginConfig()) };
         setLineConfig(cfg);
+      }
+      if (cfg.networkError) {
+        setFeedback({
+          type: "error",
+          text: getServerUnreachableText(isThai),
+        });
+        setBusy("");
+        return;
       }
       if (!cfg.configured || !cfg.channelId) {
         setFeedback({
@@ -352,10 +443,14 @@ export default function LoginPage({
         return;
       }
       startLineLogin({ channelId: cfg.channelId, nextPath });
-    } catch {
+    } catch (err) {
       setFeedback({
         type: "error",
-        text: isThai ? "เปิดเข้าสู่ระบบด้วย LINE ไม่สำเร็จ" : "Could not start LINE sign-in.",
+        text: isServerUnreachableError(err)
+          ? getServerUnreachableText(isThai)
+          : isThai
+            ? "เปิดเข้าสู่ระบบด้วย LINE ไม่สำเร็จ"
+            : "Could not start LINE sign-in.",
       });
       setBusy("");
     }

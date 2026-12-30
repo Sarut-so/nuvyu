@@ -39,7 +39,13 @@ export async function getLineLoginConfig() {
       headers: { Accept: "application/json" },
     });
     if (!res.ok) {
-      return { ok: false, configured: false, channelId: null, callbackUrl: getLineRedirectUri() };
+      return {
+        ok: false,
+        configured: false,
+        channelId: null,
+        callbackUrl: getLineRedirectUri(),
+        networkError: res.status >= 500,
+      };
     }
     const data = await res.json();
     return {
@@ -47,9 +53,16 @@ export async function getLineLoginConfig() {
       configured: Boolean(data?.configured && data?.channelId),
       channelId: data?.channelId || null,
       callbackUrl: data?.callbackUrl || getLineRedirectUri(),
+      networkError: false,
     };
   } catch {
-    return { ok: false, configured: false, channelId: null, callbackUrl: getLineRedirectUri() };
+    return {
+      ok: false,
+      configured: false,
+      channelId: null,
+      callbackUrl: getLineRedirectUri(),
+      networkError: true,
+    };
   }
 }
 

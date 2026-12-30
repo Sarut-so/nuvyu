@@ -1,0 +1,79 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Run every 3 days at 03:00 UTC (10:00 ICT) to stay well within Supabase Free Plan's 7-day inactivity window
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "keep-supabase-alive"
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth & PostgREST database
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error::Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY repository variables."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+
+          echo "Checking Supabase Auth health..."
+          AUTH_STATUS=$(curl -sS -o /tmp/auth_health.txt -w "%{http_code}" --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/auth/v1/health")
+          echo "Auth health HTTP ${AUTH_STATUS}"
+          if [ "${AUTH_STATUS}" -lt 200 ] || [ "${AUTH_STATUS}" -ge 300 ]; then
+            cat /tmp/auth_health.txt
+            echo "::error::Supabase Auth health check failed (HTTP ${AUTH_STATUS}). Project may be paused."
+            exit 1
+          fi
+
+          echo "Checking Supabase Auth settings..."
+          SETTINGS_STATUS=$(curl -sS -o /tmp/auth_settings.txt -w "%{http_code}" --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/auth/v1/settings")
+          echo "Auth settings HTTP ${SETTINGS_STATUS}"
+          if [ "${SETTINGS_STATUS}" -lt 200 ] || [ "${SETTINGS_STATUS}" -ge 300 ]; then
+            cat /tmp/auth_settings.txt
+            echo "::error::Supabase Auth settings check failed (HTTP ${SETTINGS_STATUS})."
+            exit 1
+          fi
+
+          echo "Running lightweight PostgREST database query to register DB activity..."
+          REST_STATUS=$(curl -sS -o /tmp/rest_ping.txt -w "%{http_code}" --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Accept: application/json" \
+            "${BASE_URL}/rest/v1/trips?select=id&limit=1")
+          echo "PostgREST trips ping HTTP ${REST_STATUS}"
+          # 200 (public rows/empty) or 401 (Postgres RLS/grant check executed) both confirm PostgreSQL is awake
+          if [ "${REST_STATUS}" -ne 200 ] && [ "${REST_STATUS}" -ne 401 ]; then
+            cat /tmp/rest_ping.txt
+            echo "::error::Supabase PostgREST ping failed (HTTP ${REST_STATUS})."
+            exit 1
+          fi
+
+          echo "Warming line-auth Edge Function..."
+          FN_STATUS=$(curl -sS -o /tmp/fn_ping.txt -w "%{http_code}" --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/functions/v1/line-auth")
+          echo "line-auth Edge Function HTTP ${FN_STATUS}"
+          if [ "${FN_STATUS}" -lt 200 ] || [ "${FN_STATUS}" -ge 300 ]; then
+            cat /tmp/fn_ping.txt
+            echo "::warning::line-auth Edge Function returned HTTP ${FN_STATUS}."
+          fi
+
+          echo "Supabase project is awake and database activity recorded."
