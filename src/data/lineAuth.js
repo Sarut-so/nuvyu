@@ -1,3 +1,5 @@
+import { sanitizeInternalPath } from "./security.js";
+
 const DEFAULT_LINE_AUTH_URL =
   "https://xaelhvyxoawbibfloiue.supabase.co/functions/v1/line-auth";
 
@@ -83,7 +85,7 @@ export function startLineLogin({ channelId, nextPath = "/profile" }) {
       JSON.stringify({
         state,
         nonce,
-        nextPath: String(nextPath || "/profile"),
+        nextPath: sanitizeInternalPath(nextPath, "/profile"),
         redirectUri,
         ts: Date.now(),
       })
@@ -139,11 +141,21 @@ export function consumeLineOAuthCallback() {
     window.history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
   } catch {}
 
+  const safeNext = sanitizeInternalPath(stored.nextPath, "/profile");
+
   if (error) {
     return {
       error,
       errorDescription: errorDesc || "",
-      nextPath: stored.nextPath || "/profile",
+      nextPath: safeNext,
+    };
+  }
+
+  if (stored.ts && Date.now() - Number(stored.ts) > 10 * 60 * 1000) {
+    return {
+      error: "state_expired",
+      errorDescription: "OAuth session expired. Please sign in again.",
+      nextPath: safeNext,
     };
   }
 
@@ -151,7 +163,7 @@ export function consumeLineOAuthCallback() {
     return {
       error: "state_mismatch",
       errorDescription: "OAuth state mismatch",
-      nextPath: stored.nextPath || "/profile",
+      nextPath: safeNext,
     };
   }
 
@@ -159,7 +171,7 @@ export function consumeLineOAuthCallback() {
     code,
     nonce: stored.nonce || "",
     redirectUri: stored.redirectUri || getLineRedirectUri(),
-    nextPath: stored.nextPath || "/profile",
+    nextPath: safeNext,
   };
 }
 

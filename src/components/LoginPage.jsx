@@ -27,6 +27,7 @@ import {
   getLineLoginConfig,
   startLineLogin,
 } from "../data/lineAuth.js";
+import { sanitizeInternalPath } from "../data/security.js";
 import "../styles/auth-collab.css";
 
 function LineLogoIcon() {
@@ -130,7 +131,7 @@ export default function LoginPage({
   const isThai = locale === "th";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const nextPath = searchParams.get("next") || "/profile";
+  const nextPath = sanitizeInternalPath(searchParams.get("next"), "/profile");
   const initialMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
 
   const [rememberMe, setRememberMe] = useState(() => getRememberMePref());
@@ -204,7 +205,7 @@ export default function LoginPage({
               provider: "line",
             });
           }
-          navigate(cb.nextPath || nextPath, { replace: true });
+          navigate(sanitizeInternalPath(cb.nextPath, nextPath), { replace: true });
         }
       })
       .catch(() => {

@@ -16,11 +16,51 @@ import defaultTokyoTrip from "./tokyo2026.json" with { type: "json" };
 
 const LINE_REPLY_ENDPOINT = "https://api.line.me/v2/bot/message/reply";
 const DEFAULT_APP_BASE = "https://sarut-so.github.io/nuvyu/";
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
-};
+const TRUSTED_EXACT_ORIGINS = new Set([
+  "https://sarut-so.github.io",
+  "https://nuvyu.nuvyutravel.chatgpt.site",
+  "https://liff.line.me",
+]);
+const TRUSTED_PREVIEW_ORIGIN_RE = /^https:\/\/nuvyu(?:-[a-z0-9-]+)*\.(?:vercel\.app|pages\.dev|netlify\.app)$/i;
+const TRUSTED_LOCAL_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{2,5})?$/i;
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") || "").trim();
+  const extra = getEnv("ALLOWED_ORIGINS")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const trusted =
+    TRUSTED_EXACT_ORIGINS.has(origin) ||
+    TRUSTED_PREVIEW_ORIGIN_RE.test(origin) ||
+    TRUSTED_LOCAL_ORIGIN_RE.test(origin) ||
+    extra.includes(origin);
+  return {
+    "Access-Control-Allow-Origin": trusted ? origin : "https://nuvyu-cyan.vercel.app",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+    Vary: "Origin",
+  };
+}
+
+const CLIENT_RATE_BUCKETS = new Map<string, number[]>();
+function checkClientApiRateLimit(req: Request, maxPerMin = 60): boolean {
+  const now = Date.now();
+  const ip =
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  if (CLIENT_RATE_BUCKETS.size > 2000) CLIENT_RATE_BUCKETS.clear();
+  const hits = (CLIENT_RATE_BUCKETS.get(ip) || []).filter((ts) => now - ts < 60_000);
+  if (hits.length >= maxPerMin) {
+    CLIENT_RATE_BUCKETS.set(ip, hits);
+    return false;
+  }
+  hits.push(now);
+  CLIENT_RATE_BUCKETS.set(ip, hits);
+  return true;
+}
 
 let activeDefaultTripSig = "";
 
@@ -34,11 +74,11 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 async function signLiveTripId(tripId: string, secret: string, role = ""): Promise<string> {
+  if (!secret) return "";
   const enc = new TextEncoder();
-  const keyMaterial = secret || "nuvyu-line-live-fallback";
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(keyMaterial),
+    enc.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
@@ -58,6 +98,7 @@ async function verifyLiveTripSig(
   roleParam = ""
 ): Promise<{ valid: boolean; role: "editor" | "viewer" }> {
   const cleanRole = roleParam === "viewer" ? "viewer" : "editor";
+  if (!secret || !sig) return { valid: false, role: cleanRole };
   if (cleanRole === "viewer") {
     const expectedViewer = await signLiveTripId(tripId, secret, "viewer");
     if (constantTimeEqual(sig, expectedViewer)) {
@@ -73,11 +114,11 @@ async function verifyLiveTripSig(
 }
 
 async function signLiveDocId(tripId: string, docId: string, secret: string): Promise<string> {
+  if (!secret) return "";
   const enc = new TextEncoder();
-  const keyMaterial = secret || "nuvyu-line-live-fallback";
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(keyMaterial),
+    enc.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
@@ -1911,12 +1952,13 @@ async function replyLine(replyToken: string, messages: unknown[], accessToken: s
 // ── Main Webhook HTTP Handler ───────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: corsHeaders });
   }
 
   const channelSecret = getEnv("LINE_CHANNEL_SECRET");
-  if (!activeDefaultTripSig) {
+  if (!activeDefaultTripSig && channelSecret) {
     activeDefaultTripSig = await signLiveTripId(defaultTokyoTrip.id, channelSecret);
   }
 
@@ -1926,8 +1968,17 @@ Deno.serve(async (req: Request) => {
   const jsonResponse = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+      },
     });
+
+  if (queryAction && !checkClientApiRateLimit(req, 60)) {
+    return jsonResponse({ ok: false, error: "Too many requests" }, 429);
+  }
 
   if (req.method === "GET") {
     if (queryAction === "live-trip") {
@@ -2030,9 +2081,11 @@ Deno.serve(async (req: Request) => {
       return new Response(fileRes.body, {
         status: 200,
         headers: {
-          ...CORS_HEADERS,
+          ...corsHeaders,
           "Content-Type": contentType,
           "Content-Disposition": `${disposition}; filename*=UTF-8''${encodeURIComponent(safeName)}`,
+          "X-Content-Type-Options": "nosniff",
+          "Content-Security-Policy": "sandbox",
           "Cache-Control": "private, max-age=300",
         },
       });
@@ -2042,7 +2095,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+    return new Response("Method Not Allowed", { status: 405, headers: corsHeaders });
   }
 
   // ── Client API actions authenticated via Supabase JWT (not LINE webhook) ──
@@ -2161,14 +2214,18 @@ Deno.serve(async (req: Request) => {
   }
 
   const accessToken = getEnv("LINE_CHANNEL_ACCESS_TOKEN");
+  if (!channelSecret) {
+    return new Response("Webhook secret not configured", { status: 503 });
+  }
   const rawBody = await req.text();
+  if (rawBody.length > 256_000) {
+    return new Response("Payload Too Large", { status: 413 });
+  }
   const signature = req.headers.get("x-line-signature") || "";
 
-  if (channelSecret) {
-    const valid = await verifyLineSignature(rawBody, signature, channelSecret);
-    if (!valid) {
-      return new Response("Invalid signature", { status: 401 });
-    }
+  const valid = await verifyLineSignature(rawBody, signature, channelSecret);
+  if (!valid) {
+    return new Response("Invalid signature", { status: 401 });
   }
 
   let body: { events?: Array<Record<string, any>> };

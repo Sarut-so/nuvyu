@@ -11,11 +11,48 @@
 //   OPENAI_API_KEY  -> enables OpenAI GPT (default model: gpt-4o-mini)
 //   OPENAI_MODEL    -> override OpenAI model name (optional)
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+const TRUSTED_EXACT_ORIGINS = new Set([
+  "https://sarut-so.github.io",
+  "https://nuvyu.nuvyutravel.chatgpt.site",
+  "https://liff.line.me",
+]);
+const TRUSTED_PREVIEW_ORIGIN_RE = /^https:\/\/nuvyu(?:-[a-z0-9-]+)*\.(?:vercel\.app|pages\.dev|netlify\.app)$/i;
+const TRUSTED_LOCAL_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{2,5})?$/i;
+
+function isTrustedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  if (
+    TRUSTED_EXACT_ORIGINS.has(origin) ||
+    TRUSTED_PREVIEW_ORIGIN_RE.test(origin) ||
+    TRUSTED_LOCAL_ORIGIN_RE.test(origin)
+  ) {
+    return true;
+  }
+  const extra = getEnv("ALLOWED_ORIGINS")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return extra.includes(origin);
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") || "").trim();
+  const allowOrigin = isTrustedOrigin(origin) ? origin : "https://nuvyu-cyan.vercel.app";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+    "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining",
+    Vary: "Origin",
+  };
+}
+
+let activeCorsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "https://nuvyu-cyan.vercel.app",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
   "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining",
+  Vary: "Origin",
 };
 
 const VALID_CURRENCIES = ["USD", "THB", "JPY", "EUR", "GBP", "CNY", "TWD", "KRW", "SGD", "AUD", "CAD", "HKD"];
@@ -34,7 +71,13 @@ function getEnv(name: string, fallback = ""): string {
 function jsonResp(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json", ...extraHeaders },
+    headers: {
+      ...activeCorsHeaders,
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+      ...extraHeaders,
+    },
   });
 }
 
@@ -401,8 +444,9 @@ function buildNoKeyFallbackTrip(body: Record<string, any>) {
 // ── Main HTTP Handler ───────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
+  activeCorsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: activeCorsHeaders });
   }
 
   const active = getActiveProvider();

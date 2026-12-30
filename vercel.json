@@ -18,8 +18,16 @@
     {
       "source": "/(.*)",
       "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-DNS-Prefetch-Control", "value": "off" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.line-scdn.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org https://*.openfreemap.org https://vector.openstreetmap.org https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://open.er-api.com https://api.line.me https://liffsdk.line-scdn.net https://*.line-scdn.net https://images.unsplash.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' blob: https://access.line.me https://liff.line.me; frame-ancestors 'self' https://liff.line.me https://*.line.me; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+        }
       ]
     }
   ],

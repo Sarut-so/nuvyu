@@ -14,11 +14,13 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
-};
+const TRUSTED_EXACT_ORIGINS = new Set([
+  "https://sarut-so.github.io",
+  "https://nuvyu.nuvyutravel.chatgpt.site",
+  "https://liff.line.me",
+]);
+const TRUSTED_PREVIEW_ORIGIN_RE = /^https:\/\/nuvyu(?:-[a-z0-9-]+)*\.(?:vercel\.app|pages\.dev|netlify\.app)$/i;
+const TRUSTED_LOCAL_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{2,5})?$/i;
 
 const DEFAULT_CALLBACK_URL = "https://sarut-so.github.io/nuvyu/login";
 
@@ -31,6 +33,8 @@ const ALLOWED_REDIRECT_HOSTS = new Set([
 
 const NUVYU_PREVIEW_HOST_RE = /^nuvyu(?:-[a-z0-9-]+)*\.(?:vercel\.app|pages\.dev|netlify\.app)$/i;
 
+const AUTH_RATE_BUCKETS = new Map<string, number[]>();
+
 function getEnv(name: string, fallback = ""): string {
   try {
     return (Deno.env.get(name) || fallback).trim();
@@ -39,10 +43,59 @@ function getEnv(name: string, fallback = ""): string {
   }
 }
 
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") || "").trim();
+  const extra = getEnv("ALLOWED_ORIGINS")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const trusted =
+    TRUSTED_EXACT_ORIGINS.has(origin) ||
+    TRUSTED_PREVIEW_ORIGIN_RE.test(origin) ||
+    TRUSTED_LOCAL_ORIGIN_RE.test(origin) ||
+    extra.includes(origin);
+  return {
+    "Access-Control-Allow-Origin": trusted ? origin : "https://nuvyu-cyan.vercel.app",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+    Vary: "Origin",
+  };
+}
+
+let activeCorsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "https://nuvyu-cyan.vercel.app",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+  Vary: "Origin",
+};
+
+function checkAuthRateLimit(req: Request, maxPerMin = 15): boolean {
+  const now = Date.now();
+  const ip =
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  if (AUTH_RATE_BUCKETS.size > 2000) AUTH_RATE_BUCKETS.clear();
+  const hits = (AUTH_RATE_BUCKETS.get(ip) || []).filter((ts) => now - ts < 60_000);
+  if (hits.length >= maxPerMin) {
+    AUTH_RATE_BUCKETS.set(ip, hits);
+    return false;
+  }
+  hits.push(now);
+  AUTH_RATE_BUCKETS.set(ip, hits);
+  return true;
+}
+
 function jsonResp(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: {
+      ...activeCorsHeaders,
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -75,8 +128,9 @@ function sanitizeLineSub(sub: string): string {
 }
 
 Deno.serve(async (req) => {
+  activeCorsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: activeCorsHeaders });
   }
 
   const rawChannelId = getEnv("LINE_LOGIN_CHANNEL_ID");
@@ -97,9 +151,14 @@ Deno.serve(async (req) => {
     return jsonResp({ ok: false, error: "Method not allowed" }, 405);
   }
 
+  const rawText = await req.text();
+  if (rawText.length > 16_000) {
+    return jsonResp({ ok: false, error: "Payload too large" }, 413);
+  }
+
   let body: Record<string, unknown> = {};
   try {
-    body = await req.json();
+    body = JSON.parse(rawText || "{}");
   } catch {
     return jsonResp({ ok: false, error: "Invalid JSON body" }, 400);
   }
@@ -117,6 +176,13 @@ Deno.serve(async (req) => {
 
   if (action !== "exchange") {
     return jsonResp({ ok: false, error: `Unknown action: ${action}` }, 400);
+  }
+
+  if (!checkAuthRateLimit(req, 15)) {
+    return jsonResp(
+      { ok: false, code: "rate_limited", error: "Too many sign-in attempts. Please wait a minute." },
+      429
+    );
   }
 
   if (!configured) {
