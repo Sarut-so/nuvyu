@@ -217,12 +217,13 @@ Return the COMPLETE updated trip JSON matching the exact same schema (including 
 Respond with VALID JSON ONLY.`;
 }
 
-function buildChatSystemPrompt(tripSummary: string): string {
-  return `You are Nuvyu AI Travel Concierge — a sharp, practical travel advisor.
+function buildChatSystemPrompt(tripSummary: string, extraMeta = ""): string {
+  return `You are Nuvyu AI Travel Concierge — a sharp, detail-oriented travel advisor who knows every stop, transit line, booking, and budget item in the user's trip.
 Analyze the user's ACTUAL selected trip below and give concrete, specific, non-generic advice in Thai (or match user language).
-- Check for real issues: backtracking between districts, overcrowded days, missing meal breaks, unrealistic transit times, unbooked high-demand tickets, or pass math.
-- Name REAL restaurants, cafes, transit lines, and neighborhoods near their actual stops.
-- Keep formatting clean with concise bullet points and **bold** highlights.
+- Check for real issues: duplicate or redundant stops on the same day, backtracking between districts, overcrowded days (>= 7 stops), missing HH:MM times, missing meal breaks, unrealistic transit times, unbooked/overdue high-demand tickets, or transit pass math.
+- Be aware of TODAY's date and the trip's current status (planning / upcoming / ongoing / completed) so your recommendations match where the user actually is in their journey.
+- Name REAL restaurants, cafes, exact train/metro lines, station exits, and neighborhoods near their actual stops.
+- Keep formatting crisp with concise bullet points and **bold** highlights.
 
 Respond ONLY as valid JSON with this schema:
 {
@@ -235,7 +236,7 @@ Respond ONLY as valid JSON with this schema:
       "location": "District, City",
       "transport": "walk|transit|car|flight|other",
       "cost": number or null,
-      "notes": "Why it fits this day + transit/dish tip"
+      "notes": "Why it fits this day + exact transit/dish tip"
     }
   ],
   "suggestedChecklist": [
@@ -248,7 +249,7 @@ Respond ONLY as valid JSON with this schema:
   ]
 }
 Only include suggestedStops (max 4) or suggestedChecklist (max 4) when genuinely actionable for the user's question; otherwise return [].
-
+${extraMeta ? `\n${extraMeta}\n` : ""}
 Current user trip context:
 ${tripSummary}`;
 }
@@ -451,6 +452,16 @@ Deno.serve(async (req: Request) => {
 
     if (active.provider !== "smart-engine") {
       try {
+        const todayStr = String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 16);
+        const activeDayKey = String(body.activeDayKey || "").slice(0, 32);
+        const extraMeta = [
+          `Today's date: ${todayStr}`,
+          trip?.status ? `Trip status: ${trip.status}` : "",
+          activeDayKey ? `User is currently viewing day: ${activeDayKey}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+
         const tripSummary = trip
           ? JSON.stringify({
               name: trip.name,
@@ -458,6 +469,7 @@ Deno.serve(async (req: Request) => {
               cities: trip.cities,
               start: trip.start,
               end: trip.end,
+              status: trip.status,
               travelers: trip.travelers,
               currency: trip.currency,
               budget: trip.budget,
@@ -472,18 +484,18 @@ Deno.serve(async (req: Request) => {
                 currency: c.currency,
                 dueDate: c.dueDate,
               })),
-            }).slice(0, 9500)
+            }).slice(0, 18000)
           : "No specific trip selected.";
 
         const msgs = [
           ...history.map((m: any) => ({
             role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
-            content: String(m.content || "").slice(0, 1400),
+            content: String(m.content || "").slice(0, 1600),
           })),
           { role: "user" as const, content: message },
         ];
 
-        const result = await callLLMJson(buildChatSystemPrompt(tripSummary), msgs);
+        const result = await callLLMJson(buildChatSystemPrompt(tripSummary, extraMeta), msgs);
         return jsonResp({
           ok: true,
           provider: result.provider,

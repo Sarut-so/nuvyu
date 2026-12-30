@@ -2088,3 +2088,290 @@ select,
   }
 }
 
+/* ── Smart Trip Status Pills & One-Click Status Switcher ─────────────────── */
+.trip-status.is-planning {
+  background: #f5efe0;
+  color: #7a581c;
+}
+
+.trip-status.is-upcoming {
+  background: #e1f1f5;
+  color: #145369;
+}
+
+.trip-status.is-ongoing {
+  background: #fdeae2;
+  color: #b93d15;
+  font-weight: 700;
+}
+
+.trip-status.is-completed {
+  background: #e3efe5;
+  color: #215a36;
+}
+
+.trip-status.is-saved {
+  background: #ececf4;
+  color: #464a6b;
+}
+
+.journey-status.is-ongoing {
+  background: rgba(243, 117, 73, 0.92);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.journey-status.is-completed {
+  background: rgba(34, 108, 66, 0.88);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.journey-status.is-upcoming {
+  background: rgba(20, 83, 105, 0.88);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.journey-status-sub {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.nv-status-countdown {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #fff3ec;
+  color: #c44a1e;
+  border: 1px solid rgba(243, 117, 73, 0.22);
+}
+
+.nv-status-interactive {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding-right: 22px !important;
+}
+
+.nv-status-interactive::after {
+  content: "▾";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 10px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.nv-status-select-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: #142b35;
+  background: #ffffff;
+}
+
+.nv-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(243, 117, 73, 0.25);
+}
+
+/* ── Smart AI Audit Strip & Direct Trip Edit Preview ─────────────────────── */
+.nv-ai-audit-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #f9f6ef;
+  border-bottom: 1px solid #ebe4d5;
+}
+
+.nv-ai-audit-strip.is-page {
+  padding: 10px 12px;
+  border: 1px solid #ebe4d5;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+
+.nv-ai-audit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #dfd7c5;
+  background: #ffffff;
+  color: #142b35;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nv-ai-audit-pill:hover:not(:disabled) {
+  background: #fcf3df;
+  border-color: #d6b681;
+}
+
+.nv-ai-audit-pill.is-warn {
+  background: #fff4ee;
+  border-color: rgba(243, 117, 73, 0.35);
+  color: #b93d15;
+}
+
+.nv-ai-audit-pill.is-warn:hover:not(:disabled) {
+  background: #fde6dc;
+}
+
+.nv-ai-edit-preview {
+  background: #fffdf8;
+  border: 1.5px solid #f37549;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(243, 117, 73, 0.1);
+}
+
+.nv-ai-edit-preview-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #c84b20;
+  font-size: 13px;
+}
+
+.nv-ai-edit-preview p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #243b42;
+  line-height: 1.55;
+}
+
+.nv-ai-edit-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nv-ai-edit-diff span {
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef4f2;
+  color: #143d45;
+}
+
+.nv-ai-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.nv-ai-edit-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: #142b35;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nv-ai-edit-apply:hover:not(:disabled) {
+  background: #1e3d4b;
+}
+
+.nv-ai-edit-cancel {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #d5dcd8;
+  background: #ffffff;
+  color: #4b5e62;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nv-ai-direct-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid #142b35;
+  background: #ffffff;
+  color: #142b35;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nv-ai-direct-edit-btn:hover:not(:disabled) {
+  background: #142b35;
+  color: #ffffff;
+}
+
+.nv-ai-direct-edit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nv-ai-popup-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #142b35;
+  background: #ffffff;
+  color: #142b35;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nv-ai-popup-edit-btn:hover:not(:disabled) {
+  background: #142b35;
+  color: #ffffff;
+}
+
+.nv-ai-popup-edit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+

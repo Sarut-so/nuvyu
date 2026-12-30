@@ -1,5 +1,7 @@
+import { getEffectiveTripStatus, getLocalIsoDate } from "./tripStatus.js";
+
 const AI_ENDPOINT =
-  (import.meta.env.VITE_AI_ENDPOINT || "").trim() ||
+  (import.meta.env?.VITE_AI_ENDPOINT || "").trim() ||
   "https://xaelhvyxoawbibfloiue.supabase.co/functions/v1/ai-planner";
 
 const VALID_CURRENCIES = [
@@ -48,6 +50,244 @@ function makeId(prefix = "ai") {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function getOrderedDayKeys(daysObj) {
+  const raw = daysObj && typeof daysObj === "object" && !Array.isArray(daysObj) ? daysObj : {};
+  return Object.keys(raw).sort((a, b) => {
+    const am = a.match(/^day-(\d+)$/);
+    const bm = b.match(/^day-(\d+)$/);
+    if (am && bm) return Number(am[1]) - Number(bm[1]);
+    return a.localeCompare(b);
+  });
+}
+
+const GENERIC_VENUE_STOPWORDS = new Set([
+  "the", "and", "for", "with", "from", "near", "city", "area", "trip", "day",
+  "market", "station", "line", "metro", "train", "bus", "express", "airport",
+  "hotel", "hostel", "resort", "inn", "temple", "shrine", "park", "tower",
+  "museum", "mall", "street", "road", "bridge", "beach", "lake", "mount",
+  "check", "detail", "details", "walk", "lunch", "dinner", "breakfast", "cafe",
+  "coffee", "ramen", "sushi", "shop", "shopping",
+  "รายละเอียด", "เดินทาง", "โรงแรม", "ที่พัก", "พักผ่อน", "ฝากของ", "ฝากกระเป๋า",
+  "สนามบิน", "สถานี", "รถไฟ", "ตลาด", "ตลาดปลา", "ร้านอาหาร", "คาเฟ่", "วัด", "ศาลเจ้า",
+]);
+
+function extractVenueTokens(str, cityStopwords) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !GENERIC_VENUE_STOPWORDS.has(w) && !cityStopwords.has(w));
+}
+
+function getStopPrimaryVenue(stop, cityStopwords) {
+  const name = String(stop?.name || "").trim();
+  const loc = String(stop?.location || "").trim();
+  if (!name) return loc;
+  const normName = name.toLowerCase();
+  if (cityStopwords.has(normName) && loc) return loc;
+  return name;
+}
+
+/**
+ * Analyze a trip locally to produce instant, high-value diagnostics
+ * (overcrowded days, potential duplicates, missing times, unbooked/unpaid items, spend).
+ */
+export function analyzeTripInsights(trip, now = new Date()) {
+  if (!trip) return null;
+  const statusInfo = getEffectiveTripStatus(trip, now);
+  const dayKeys = getOrderedDayKeys(trip.days);
+  const cityStopwords = new Set(
+    [trip.country, ...(Array.isArray(trip.cities) ? trip.cities : [])]
+      .map((s) => String(s || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const overcrowdedDays = [];
+  const emptyDays = [];
+  const duplicateAlerts = [];
+  let totalStops = 0;
+  let missingTimeCount = 0;
+
+  dayKeys.forEach((dk, idx) => {
+    const stops = Array.isArray(trip.days?.[dk]) ? trip.days[dk] : [];
+    const dayNum = idx + 1;
+    totalStops += stops.length;
+    if (stops.length === 0) emptyDays.push({ dayNum, dayKey: dk });
+    if (stops.length >= 7) overcrowdedDays.push({ dayNum, dayKey: dk, count: stops.length });
+
+    const seenVenues = [];
+    for (const s of stops) {
+      if (!String(s?.time || "").trim()) missingTimeCount += 1;
+      const primary = getStopPrimaryVenue(s, cityStopwords);
+      const tokens = extractVenueTokens(primary, cityStopwords);
+      if (tokens.length > 0) {
+        const displayName = primary !== s?.name && s?.name ? `${s.name} (${primary})` : primary;
+        for (const prev of seenVenues) {
+          const overlap = tokens.filter((t) => prev.tokens.includes(t));
+          const minLen = Math.min(tokens.length, prev.tokens.length);
+          const strongOverlap =
+            overlap.length > 0 &&
+            (overlap.length / minLen >= 0.5 || overlap.some((t) => t.length >= 6));
+          if (strongOverlap) {
+            duplicateAlerts.push({
+              dayNum,
+              dayKey: dk,
+              first: prev.displayName,
+              second: displayName,
+              keyword: overlap[0],
+            });
+            break;
+          }
+        }
+        seenVenues.push({ displayName, tokens });
+      }
+    }
+  });
+
+  const checklist = Array.isArray(trip.checklist) ? trip.checklist : [];
+  const activeChecklist = checklist.filter((c) => c && c.status !== "cancelled");
+  const readyChecklist = activeChecklist.filter((c) => c.status === "booked" || c.status === "completed");
+  const pendingChecklist = activeChecklist.filter((c) => c.status !== "booked" && c.status !== "completed");
+  const today = getLocalIsoDate(now);
+  const overdueChecklist = activeChecklist.filter((c) => {
+    if (!c.dueDate) return false;
+    const hasPrice = c.price !== null && c.price > 0;
+    const unpaid = hasPrice ? c.payment !== "paid" : c.status !== "booked" && c.status !== "completed";
+    return unpaid && c.dueDate < today;
+  });
+
+  const spendByCurrency = {};
+  for (const c of activeChecklist) {
+    if (typeof c.price === "number" && Number.isFinite(c.price)) {
+      const cur = c.currency || trip.currency || "THB";
+      spendByCurrency[cur] = (spendByCurrency[cur] || 0) + c.price;
+    }
+  }
+
+  return {
+    today,
+    statusInfo,
+    dayCount: dayKeys.length,
+    totalStops,
+    missingTimeCount,
+    overcrowdedDays,
+    emptyDays,
+    duplicateAlerts: duplicateAlerts.slice(0, 6),
+    checklistTotal: activeChecklist.length,
+    checklistReady: readyChecklist.length,
+    pendingChecklistCount: pendingChecklist.length,
+    overdueChecklistCount: overdueChecklist.length,
+    spendByCurrency,
+    documentsCount: Array.isArray(trip.documents) ? trip.documents.length : 0,
+  };
+}
+
+/**
+ * Build a compact, non-truncating representation of a trip for AI chat/refine
+ * so even large 8-14 day trips + full checklists fit cleanly inside LLM context.
+ */
+export function buildCompactTripForAi(trip) {
+  if (!trip) return null;
+  const dayKeys = getOrderedDayKeys(trip.days);
+  const compactDays = {};
+  for (const dk of dayKeys) {
+    const list = Array.isArray(trip.days?.[dk]) ? trip.days[dk] : [];
+    compactDays[dk] = list.map((act) => {
+      const out = {
+        name: String(act?.name || "").trim().slice(0, 90),
+      };
+      if (act?.time) out.time = String(act.time).trim();
+      if (act?.location && act.location !== act.name) {
+        out.location = String(act.location).trim().slice(0, 90);
+      }
+      if (act?.transport && act.transport !== "other") out.transport = act.transport;
+      if (act?.cost !== null && act?.cost !== undefined) out.cost = act.cost;
+      if (act?.notes) out.notes = String(act.notes).trim().slice(0, 140);
+      return out;
+    });
+  }
+
+  const compactChecklist = (Array.isArray(trip.checklist) ? trip.checklist : [])
+    .filter((c) => c && c.status !== "cancelled")
+    .slice(0, 30)
+    .map((c) => {
+      const out = {
+        title: String(c.title || "").trim().slice(0, 80),
+        category: c.category,
+        status: c.status,
+      };
+      if (c.payment && c.payment !== "unknown") out.payment = c.payment;
+      if (c.price !== null && c.price !== undefined) {
+        out.price = c.price;
+        if (c.currency && c.currency !== trip.currency) out.currency = c.currency;
+      }
+      if (c.dueDate) out.dueDate = c.dueDate;
+      return out;
+    });
+
+  return {
+    name: trip.name,
+    country: trip.country,
+    cities: trip.cities,
+    start: trip.start || "",
+    end: trip.end || "",
+    duration: trip.duration,
+    travelers: trip.travelers,
+    currency: trip.currency,
+    budget: trip.budget,
+    pace: trip.pace,
+    status: getEffectiveTripStatus(trip).effective,
+    days: compactDays,
+    checklist: compactChecklist,
+  };
+}
+
+function buildDiagnosticHintText(trip, activeDayKey = "") {
+  const ins = analyzeTripInsights(trip);
+  if (!ins) return "";
+  const lines = [
+    `[Live Context: Today=${ins.today}, TripStatus=${ins.statusInfo.effective} (${ins.statusInfo.labelTh}${ins.statusInfo.subLabelTh ? ` · ${ins.statusInfo.subLabelTh}` : ""}), Days=${ins.dayCount}, TotalStops=${ins.totalStops}, ChecklistReady=${ins.checklistReady}/${ins.checklistTotal}, PendingBookings=${ins.pendingChecklistCount}, Overdue=${ins.overdueChecklistCount}, Docs=${ins.documentsCount}]`,
+  ];
+  if (activeDayKey && trip?.days?.[activeDayKey]) {
+    const dayKeys = getOrderedDayKeys(trip.days);
+    const idx = dayKeys.indexOf(activeDayKey);
+    lines.push(`[User is currently viewing Day ${idx + 1} (${activeDayKey})]`);
+  }
+  if (ins.overcrowdedDays.length > 0) {
+    lines.push(
+      `[Overcrowded days: ${ins.overcrowdedDays.map((d) => `Day ${d.dayNum} (${d.dayKey}: ${d.count} stops)`).join(", ")}]`
+    );
+  }
+  if (ins.duplicateAlerts.length > 0) {
+    lines.push(
+      `[Possible duplicate stops: ${ins.duplicateAlerts.map((d) => `Day ${d.dayNum}: "${d.first}" & "${d.second}"`).join("; ")}]`
+    );
+  }
+  if (ins.missingTimeCount > 0) {
+    lines.push(`[Stops missing HH:MM time: ${ins.missingTimeCount}]`);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Insert a new activity chronologically by HH:MM time (falls back to end if untimed).
+ */
+export function insertActivityChronologically(dayStops, newActivity) {
+  const list = Array.isArray(dayStops) ? [...dayStops] : [];
+  const t = String(newActivity?.time || "").trim();
+  if (!/^\d{2}:\d{2}$/.test(t)) {
+    return [...list, newActivity];
+  }
+  const idx = list.findIndex((item) => {
+    const it = String(item?.time || "").trim();
+    return /^\d{2}:\d{2}$/.test(it) && it > t;
+  });
+  if (idx === -1) {
+    return [...list, newActivity];
+  }
+  list.splice(idx, 0, newActivity);
+  return list;
+}
+
 /**
  * Strictly sanitize any AI-generated trip object so it ALWAYS passes Nuvyu's Gi() schema validator.
  */
@@ -64,12 +304,7 @@ export function sanitizeGeneratedTrip(raw, fallbackCurrency = "THB") {
     : ["sightseeing", "food"];
 
   const rawDays = raw?.days && typeof raw.days === "object" && !Array.isArray(raw.days) ? raw.days : {};
-  const orderedKeys = Object.keys(rawDays).sort((a, b) => {
-    const am = a.match(/^day-(\d+)$/);
-    const bm = b.match(/^day-(\d+)$/);
-    if (am && bm) return Number(am[1]) - Number(bm[1]);
-    return a.localeCompare(b);
-  });
+  const orderedKeys = getOrderedDayKeys(rawDays);
 
   const duration = Math.max(
     1,
@@ -164,6 +399,89 @@ export function sanitizeGeneratedTrip(raw, fallbackCurrency = "THB") {
   };
 }
 
+/**
+ * Safely merge an AI-refined trip back into an EXISTING saved trip without losing
+ * trip ID, calendar dates, bookings, documents, lists, pins, images, or actual costs.
+ */
+export function mergeRefinedExistingTrip(originalTrip, refinedRaw) {
+  const origDayKeys = getOrderedDayKeys(originalTrip?.days);
+  const rawDays =
+    refinedRaw?.days && typeof refinedRaw.days === "object" && !Array.isArray(refinedRaw.days)
+      ? refinedRaw.days
+      : {};
+  const refinedKeys = getOrderedDayKeys(rawDays);
+
+  // Index original activities by lowercase name so we can preserve pin, image, actualCost, checklistItemId
+  const origStopMeta = new Map();
+  for (const dk of origDayKeys) {
+    for (const act of originalTrip.days[dk] || []) {
+      const k = String(act?.name || "").trim().toLowerCase();
+      if (k && !origStopMeta.has(k)) {
+        origStopMeta.set(k, act);
+      }
+    }
+  }
+
+  const mergedDays = {};
+  origDayKeys.forEach((origKey, idx) => {
+    const candidateList = Array.isArray(rawDays[origKey])
+      ? rawDays[origKey]
+      : Array.isArray(rawDays[`day-${idx + 1}`])
+        ? rawDays[`day-${idx + 1}`]
+        : Array.isArray(rawDays[refinedKeys[idx]])
+          ? rawDays[refinedKeys[idx]]
+          : originalTrip.days[origKey] || [];
+
+    mergedDays[origKey] = candidateList
+      .filter((act) => act && String(act.name || "").trim())
+      .slice(0, 15)
+      .map((act) => {
+        const cleanName = String(act.name).trim().slice(0, 150);
+        const prev = origStopMeta.get(cleanName.toLowerCase()) || null;
+        const rawCost = act.cost === "" || act.cost === undefined ? null : Number(act.cost);
+        const safeCost =
+          rawCost !== null && Number.isFinite(rawCost) && rawCost >= 0 && rawCost <= 1e12
+            ? rawCost
+            : prev?.cost ?? null;
+        const nextAct = {
+          id: prev?.id || makeId("act"),
+          time: /^\d{2}:\d{2}$/.test(String(act.time || "").trim()) ? String(act.time).trim() : "",
+          name: cleanName,
+          location: String(act.location || prev?.location || cleanName).trim().slice(0, 200),
+          notes: String(act.notes || prev?.notes || "").trim().slice(0, 1500),
+          image: prev?.image && String(prev.image).startsWith("https://") ? prev.image : "",
+          cost: safeCost,
+          transport: VALID_TRANSPORTS.includes(act.transport)
+            ? act.transport
+            : prev?.transport || "transit",
+        };
+        if (prev?.pin) nextAct.pin = prev.pin;
+        if (prev?.checklistItemId) nextAct.checklistItemId = prev.checklistItemId;
+        if (prev?.actualCost !== undefined) nextAct.actualCost = prev.actualCost;
+        return nextAct;
+      });
+  });
+
+  // Preserve ALL existing checklist items (bookings, payments, due dates, references)
+  // and append only genuinely new checklist suggestions from AI
+  const existingChecklist = Array.isArray(originalTrip?.checklist) ? [...originalTrip.checklist] : [];
+  const existingTitles = new Set(existingChecklist.map((c) => String(c?.title || "").trim().toLowerCase()));
+  const aiChecklist = Array.isArray(refinedRaw?.checklist) ? refinedRaw.checklist : [];
+  for (const item of aiChecklist) {
+    const t = String(item?.title || "").trim();
+    if (!t || existingTitles.has(t.toLowerCase())) continue;
+    if (existingChecklist.length >= 40) break;
+    existingChecklist.push(createSanitizedChecklistItem(item, originalTrip.currency || "THB"));
+    existingTitles.add(t.toLowerCase());
+  }
+
+  return {
+    ...originalTrip,
+    days: mergedDays,
+    checklist: existingChecklist,
+  };
+}
+
 export async function getAiStatus() {
   try {
     const res = await fetch(AI_ENDPOINT, { method: "GET" });
@@ -197,7 +515,7 @@ export async function refineTripWithAi({ trip, instruction, currency }) {
   const res = await fetch(AI_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "refine", trip, instruction }),
+    body: JSON.stringify({ action: "refine", trip: buildCompactTripForAi(trip) || trip, instruction }),
   });
   const data = await res.json();
   if (!res.ok || !data?.ok || !data?.trip) {
@@ -212,11 +530,54 @@ export async function refineTripWithAi({ trip, instruction, currency }) {
   };
 }
 
-export async function chatWithAi({ message, trip, history }) {
+/**
+ * Directly optimize/edit an EXISTING saved trip with AI while keeping its exact ID, dates,
+ * bookings, documents, pins, and costs intact.
+ */
+export async function refineExistingTripWithAi({ trip, instruction }) {
+  const compact = buildCompactTripForAi(trip);
+  const diag = buildDiagnosticHintText(trip);
+  const fullInstruction = `${instruction}\n\nIMPORTANT: Keep the exact same number of days and the exact same day keys (${getOrderedDayKeys(trip.days).join(", ")}). Return all days with improved, non-duplicate, logically ordered stops, realistic HH:MM times, and concise local transit/food tips.\n${diag}`;
+
   const res = await fetch(AI_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "chat", message, trip, history }),
+    body: JSON.stringify({
+      action: "refine",
+      trip: compact,
+      instruction: fullInstruction,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.ok || !data?.trip) {
+    throw new Error(data?.error || "AI trip optimization failed");
+  }
+
+  const mergedTrip = mergeRefinedExistingTrip(trip, data.trip);
+  return {
+    provider: data.provider || "smart-engine",
+    model: data.model || "nuvyu-smart-planner",
+    changeSummary: String(data.changeSummary || ""),
+    trip: mergedTrip,
+  };
+}
+
+export async function chatWithAi({ message, trip, history, activeDayKey = "" }) {
+  const compactTrip = buildCompactTripForAi(trip);
+  const diagText = trip ? buildDiagnosticHintText(trip, activeDayKey) : "";
+  const enrichedMessage = diagText ? `${message}\n\n${diagText}` : message;
+
+  const res = await fetch(AI_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "chat",
+      message: enrichedMessage,
+      trip: compactTrip,
+      history,
+      activeDayKey,
+      today: getLocalIsoDate(),
+    }),
   });
   const data = await res.json();
   if (!res.ok || !data?.ok) {

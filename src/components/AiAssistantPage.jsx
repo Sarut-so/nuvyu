@@ -9,6 +9,7 @@ import {
   MapPin,
   MessageSquare,
   Plus,
+  RotateCcw,
   Send,
   Sparkles,
   Users,
@@ -16,11 +17,14 @@ import {
   Wand2,
 } from "lucide-react";
 import {
+  analyzeTripInsights,
   chatWithAi,
   createSanitizedActivity,
   createSanitizedChecklistItem,
   generateTripWithAi,
   getAiStatus,
+  insertActivityChronologically,
+  refineExistingTripWithAi,
   refineTripWithAi,
 } from "../data/aiPlanner.js";
 import { getAppStorage } from "../data/safeStorage.js";
@@ -145,14 +149,18 @@ export default function AiAssistantPage({
       id: "welcome",
       role: "assistant",
       content: isThai
-        ? "สวัสดีครับ! ผมคือผู้ช่วย AI ของ Nuvyu ✨ เลือกทริปของคุณด้านบน แล้วถามให้ช่วยตรวจแผน แนะนำร้านอาหาร วิธีเดินทาง หรือเช็กรายการที่ยังไม่ได้จองได้เลยครับ"
-        : "Hi! I'm Nuvyu AI Travel Concierge ✨ Pick one of your trips above and ask me to review your itinerary, suggest restaurants, transit passes, or missing bookings.",
+        ? "สวัสดีครับ! ผมคือผู้ช่วย AI ของ Nuvyu ✨ เลือกทริปของคุณด้านบน แล้วถามให้ช่วยตรวจแผน หาจุดซ้ำ แนะนำร้านอาหาร/สายรถไฟ หรือสั่ง **ปรับแก้ทริปนี้โดยตรง** ได้เลยครับ"
+        : "Hi! I'm Nuvyu AI Travel Concierge ✨ Pick one of your trips above to audit routes, spot duplicates, get restaurant/transit tips, or directly optimize your trip.",
       suggestedStops: [],
       suggestedChecklist: [],
     },
   ]);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [editBusy, setEditBusy] = useState(false);
+  const [pendingEdit, setPendingEdit] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [stopDayPicks, setStopDayPicks] = useState({});
   const [addedKeys, setAddedKeys] = useState({});
   const chatEndRef = useRef(null);
 
@@ -194,7 +202,7 @@ export default function AiAssistantPage({
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, chatLoading]);
+  }, [messages, chatLoading, editBusy, pendingEdit]);
 
   const savedCount = useMemo(() => {
     if (!savedKey) return 0;
@@ -218,6 +226,50 @@ export default function AiAssistantPage({
   );
 
   const activeTrip = trips.find((t) => t.id === selectedTripId) || null;
+  const activeDayKeys = useMemo(() => (activeTrip ? Object.keys(activeTrip.days || {}) : []), [activeTrip]);
+  const activeInsights = useMemo(() => (activeTrip ? analyzeTripInsights(activeTrip) : null), [activeTrip]);
+
+  // Persist chat thread per selected trip in sessionStorage
+  useEffect(() => {
+    const key = `nuvyu.ai.page.v2:${selectedTripId || "general"}`;
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          setPendingEdit(null);
+          return;
+        }
+      }
+    } catch {}
+    setMessages([
+      {
+        id: "welcome",
+        role: "assistant",
+        content: isThai
+          ? activeTrip
+            ? `พร้อมวิเคราะห์ทริป **${activeTrip.name}** ครบทั้ง ${Object.keys(activeTrip.days || {}).length} วันแล้วครับ ✨ พิมพ์ถาม หรือกดปุ่ม **ปรับแก้ทริป** ให้ผมจัดเรียงเส้นทางและลบจุดซ้ำให้อัตโนมัติได้เลย`
+            : "สวัสดีครับ! ผมคือผู้ช่วย AI ของ Nuvyu ✨ เลือกทริปของคุณด้านบน แล้วถามให้ช่วยตรวจแผน แนะนำร้านอาหาร วิธีเดินทาง หรือเช็กรายการที่ยังไม่ได้จองได้เลยครับ"
+          : activeTrip
+            ? `Ready to analyze all ${Object.keys(activeTrip.days || {}).length} days of **${activeTrip.name}** ✨ Ask a question or tap **Edit trip** to let me optimize routes and remove duplicates.`
+            : "Hi! I'm Nuvyu AI Travel Concierge ✨ Pick one of your trips above and ask me to review your itinerary, suggest restaurants, transit passes, or missing bookings.",
+        suggestedStops: [],
+        suggestedChecklist: [],
+      },
+    ]);
+    setPendingEdit(null);
+  }, [selectedTripId, isThai]);
+
+  useEffect(() => {
+    if (!messages.length) return;
+    try {
+      sessionStorage.setItem(
+        `nuvyu.ai.page.v2:${selectedTripId || "general"}`,
+        JSON.stringify(messages.slice(-24))
+      );
+    } catch {}
+  }, [messages, selectedTripId]);
 
   async function handleGenerate(e) {
     e.preventDefault();
@@ -298,9 +350,27 @@ export default function AiAssistantPage({
     }
   }
 
+  function handleClearChat() {
+    try {
+      sessionStorage.removeItem(`nuvyu.ai.page.v2:${selectedTripId || "general"}`);
+    } catch {}
+    setPendingEdit(null);
+    setMessages([
+      {
+        id: "welcome",
+        role: "assistant",
+        content: isThai
+          ? "เริ่มบทสนทนาใหม่แล้วครับ ✨ ถามเรื่องแผนเที่ยว หรือสั่งให้ผมปรับแก้ทริปนี้ได้เลย"
+          : "Started a fresh chat ✨ Ask anything about your trip or tell me how to optimize it.",
+        suggestedStops: [],
+        suggestedChecklist: [],
+      },
+    ]);
+  }
+
   async function sendChatMessage(textToSend) {
     const text = String(textToSend ?? chatInput).trim();
-    if (!text || chatLoading) return;
+    if (!text || chatLoading || editBusy) return;
     const userMsg = { id: `u-${Date.now()}`, role: "user", content: text };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
@@ -311,7 +381,10 @@ export default function AiAssistantPage({
       const res = await chatWithAi({
         message: text,
         trip: activeTrip,
-        history: nextHistory.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+        history: nextHistory
+          .filter((m) => m.id !== "welcome")
+          .slice(-8)
+          .map((m) => ({ role: m.role, content: m.content })),
       });
       setAiStatus({ provider: res.provider, model: res.model });
       setMessages((prev) => [
@@ -342,17 +415,98 @@ export default function AiAssistantPage({
     }
   }
 
+  async function handleDirectEditExistingTrip(instructionOverride) {
+    const instruction = String(instructionOverride ?? chatInput).trim();
+    if (!activeTrip || !saveTrip || !instruction || chatLoading || editBusy) return;
+    setEditBusy(true);
+    setPendingEdit(null);
+    setChatInput("");
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-edit-${Date.now()}`,
+        role: "user",
+        content: isThai ? `✨ สั่งปรับแก้ทริปโดยตรง: ${instruction}` : `✨ Direct trip edit: ${instruction}`,
+      },
+    ]);
+    try {
+      const res = await refineExistingTripWithAi({ trip: activeTrip, instruction });
+      setAiStatus({ provider: res.provider, model: res.model });
+      const beforeCounts = Object.fromEntries(
+        activeDayKeys.map((dk) => [dk, (activeTrip.days?.[dk] || []).length])
+      );
+      const afterCounts = Object.fromEntries(
+        activeDayKeys.map((dk) => [dk, (res.trip.days?.[dk] || []).length])
+      );
+      setPendingEdit({
+        trip: res.trip,
+        summary:
+          res.changeSummary ||
+          (isThai ? "ปรับปรุงและจัดเรียงแผนทริปให้เรียบร้อยแล้วครับ" : "Optimized your trip itinerary."),
+        beforeCounts,
+        afterCounts,
+      });
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-edit-${Date.now()}`,
+          role: "assistant",
+          content: isThai
+            ? "ขออภัยครับ ปรับแก้ทริปอัตโนมัติไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
+            : "Sorry, could not optimize this trip right now. Please try again.",
+          suggestedStops: [],
+          suggestedChecklist: [],
+        },
+      ]);
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function handleConfirmDirectEdit() {
+    if (!pendingEdit?.trip || !saveTrip || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const ok = await saveTrip(pendingEdit.trip);
+      if (ok) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-applied-${Date.now()}`,
+            role: "assistant",
+            content: isThai
+              ? `✅ บันทึกการปรับแก้ลงทริป **${pendingEdit.trip.name}** เรียบร้อยแล้วครับ (${pendingEdit.summary})`
+              : `✅ Saved AI edits to **${pendingEdit.trip.name}** (${pendingEdit.summary})`,
+            suggestedStops: [],
+            suggestedChecklist: [],
+          },
+        ]);
+        setPendingEdit(null);
+      }
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function handleAddSuggestedStop(key, stop) {
     if (!activeTrip || addedKeys[key]) return;
     const dayKeys = Object.keys(activeTrip.days || {});
-    const targetDay = dayKeys.includes(stop.dayKey) ? stop.dayKey : dayKeys[0];
+    const chosen = stopDayPicks[key];
+    const targetDay =
+      chosen && dayKeys.includes(chosen)
+        ? chosen
+        : dayKeys.includes(stop.dayKey)
+          ? stop.dayKey
+          : dayKeys[0];
     if (!targetDay) return;
     const newAct = createSanitizedActivity(stop);
+    const updatedDay = insertActivityChronologically(activeTrip.days[targetDay] || [], newAct);
     const updatedTrip = {
       ...activeTrip,
       days: {
         ...activeTrip.days,
-        [targetDay]: [...(activeTrip.days[targetDay] || []), newAct],
+        [targetDay]: updatedDay,
       },
     };
     const ok = await saveTrip(updatedTrip);
@@ -861,21 +1015,121 @@ export default function AiAssistantPage({
       {mode === "chat" && (
         <section className="nvai-card">
           <div className="nvai-chat-toolbar">
-            <label className="nvai-chat-trip-label">
-              <span>{isThai ? "ทริปที่กำลังปรึกษา:" : "Selected trip:"}</span>
-              <select
-                id="ai-trip-select"
-                value={selectedTripId}
-                onChange={(e) => setSelectedTripId(e.target.value)}
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <label className="nvai-chat-trip-label">
+                <span>{isThai ? "ทริปที่กำลังปรึกษา:" : "Selected trip:"}</span>
+                <select
+                  id="ai-trip-select"
+                  value={selectedTripId}
+                  onChange={(e) => setSelectedTripId(e.target.value)}
+                >
+                  {trips.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name} ({Object.keys(tr.days || {}).length} {isThai ? "วัน" : "d"})
+                    </option>
+                  ))}
+                  <option value="">{isThai ? "ถามทั่วไป (ไม่ระบุทริป)" : "General travel Q&A"}</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="nvai-chip"
+                onClick={handleClearChat}
+                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
               >
-                {trips.map((tr) => (
-                  <option key={tr.id} value={tr.id}>
-                    {tr.name} ({Object.keys(tr.days || {}).length} {isThai ? "วัน" : "d"})
-                  </option>
-                ))}
-                <option value="">{isThai ? "ถามทั่วไป (ไม่ระบุทริป)" : "General travel Q&A"}</option>
-              </select>
-            </label>
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>{isThai ? "เริ่มแชทใหม่" : "Reset chat"}</span>
+              </button>
+            </div>
+
+            {/* Live Smart Trip Audit Bar */}
+            {activeTrip && activeInsights && (
+              <div className="nv-ai-audit-strip is-page">
+                <span className={`trip-status is-${activeInsights.statusInfo.tone}`}>
+                  {isThai ? activeInsights.statusInfo.labelTh : activeInsights.statusInfo.labelEn}
+                  {activeInsights.statusInfo.subLabelTh
+                    ? ` · ${isThai ? activeInsights.statusInfo.subLabelTh : activeInsights.statusInfo.subLabelEn}`
+                    : ""}
+                </span>
+
+                {activeInsights.duplicateAlerts.length > 0 && (
+                  <button
+                    type="button"
+                    className="nv-ai-audit-pill is-warn"
+                    disabled={chatLoading || editBusy}
+                    onClick={() =>
+                      handleDirectEditExistingTrip(
+                        isThai
+                          ? `ลบจุดแวะที่ซ้ำกัน (เช่น ${activeInsights.duplicateAlerts.map((d) => `"${d.first}" / "${d.second}" วัน ${d.dayNum}`).join(", ")}) และจัดเรียงเวลาให้ลื่นไหล`
+                          : `Remove duplicate stops (${activeInsights.duplicateAlerts.map((d) => `"${d.first}" / "${d.second}" Day ${d.dayNum}`).join(", ")}) and reorder cleanly`
+                      )
+                    }
+                  >
+                    {isThai
+                      ? `🔁 พบจุดซ้ำ ${activeInsights.duplicateAlerts.length} คู่ · กดให้ AI ลบและจัดใหม่`
+                      : `🔁 ${activeInsights.duplicateAlerts.length} duplicate(s) · Auto-fix`}
+                  </button>
+                )}
+
+                {activeInsights.overcrowdedDays.length > 0 && (
+                  <button
+                    type="button"
+                    className="nv-ai-audit-pill is-warn"
+                    disabled={chatLoading || editBusy}
+                    onClick={() =>
+                      handleDirectEditExistingTrip(
+                        isThai
+                          ? `เกลี่ยตารางวันที่แน่นเกินไป (${activeInsights.overcrowdedDays.map((d) => `วันที่ ${d.dayNum} มี ${d.count} จุด`).join(", ")}) ให้สมดุลและไม่เดินย้อนไปมา`
+                          : `Rebalance overcrowded days (${activeInsights.overcrowdedDays.map((d) => `Day ${d.dayNum}: ${d.count} stops`).join(", ")}) without backtracking`
+                      )
+                    }
+                  >
+                    {isThai
+                      ? `⚠️ วันที่ ${activeInsights.overcrowdedDays.map((d) => d.dayNum).join(", ")} แน่น · เกลี่ยตาราง`
+                      : `⚠️ Day ${activeInsights.overcrowdedDays.map((d) => d.dayNum).join(", ")} packed · Rebalance`}
+                  </button>
+                )}
+
+                {activeInsights.missingTimeCount > 0 && (
+                  <button
+                    type="button"
+                    className="nv-ai-audit-pill"
+                    disabled={chatLoading || editBusy}
+                    onClick={() =>
+                      handleDirectEditExistingTrip(
+                        isThai
+                          ? "เติมเวลา HH:MM ที่สมจริงให้กับทุกกิจกรรมที่ยังไม่มีเวลา และเรียงลำดับตามเส้นทางรถไฟ"
+                          : "Fill in realistic HH:MM times for all untimed stops and sort along the transit route"
+                      )
+                    }
+                  >
+                    {isThai
+                      ? `🕒 ยังไม่ระบุเวลา ${activeInsights.missingTimeCount} จุด · ให้ AI เติมเวลา`
+                      : `🕒 ${activeInsights.missingTimeCount} untimed · Fill times`}
+                  </button>
+                )}
+
+                {activeInsights.pendingChecklistCount > 0 && (
+                  <button
+                    type="button"
+                    className="nv-ai-audit-pill"
+                    disabled={chatLoading || editBusy}
+                    onClick={() =>
+                      sendChatMessage(
+                        isThai
+                          ? "สรุปรายการที่ยังไม่ได้จองทั้งหมด และเรียงลำดับความสำคัญว่าควรรีบจองอะไรก่อน"
+                          : "Summarize all unbooked items and prioritize what I should book first"
+                      )
+                    }
+                  >
+                    {isThai
+                      ? `📋 ยังไม่ได้จอง ${activeInsights.pendingChecklistCount} รายการ`
+                      : `📋 ${activeInsights.pendingChecklistCount} unbooked`}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="nvai-chips">
               {CHAT_QUICK_PROMPTS.map((q) => (
@@ -883,7 +1137,7 @@ export default function AiAssistantPage({
                   key={q}
                   type="button"
                   className="nvai-chip"
-                  disabled={chatLoading}
+                  disabled={chatLoading || editBusy}
                   onClick={() => sendChatMessage(q)}
                 >
                   {q}
@@ -897,38 +1151,64 @@ export default function AiAssistantPage({
               <div key={msg.id} className={`nvai-msg ${msg.role === "user" ? "is-user" : "is-bot"}`}>
                 {renderFormattedChatText(msg.content)}
 
-                {/* One-click Add Suggested Stops directly into activeTrip */}
+                {/* One-click Add Suggested Stops directly into activeTrip (sorted chronologically) */}
                 {activeTrip && msg.suggestedStops?.length > 0 && (
                   <div className="nvai-suggestions">
                     <strong style={{ fontSize: 12, color: "#4b5e62" }}>
-                      {isThai ? "จุดแวะที่ AI แนะนำ (กดเพิ่มเข้าทริปได้ทันที):" : "Suggested stops:"}
+                      {isThai ? "จุดแวะที่ AI แนะนำ (เลือกวันแล้วกดเพิ่มตามลำดับเวลาได้ทันที):" : "Suggested stops:"}
                     </strong>
                     {msg.suggestedStops.map((stop, idx) => {
                       const k = `${msg.id}-stop-${idx}`;
                       const isAdded = Boolean(addedKeys[k]);
+                      const pickedDay =
+                        stopDayPicks[k] ||
+                        (activeDayKeys.includes(stop.dayKey) ? stop.dayKey : activeDayKeys[0] || "");
                       return (
                         <div key={k} className="nvai-sugg-row">
-                          <div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
                             <strong>{stop.name}</strong>
                             <div style={{ fontSize: 11.5, color: "#5e7275" }}>
                               {stop.location}
                               {stop.time ? ` · ${stop.time}` : ""}
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            className="nvai-sugg-add"
-                            disabled={isAdded}
-                            onClick={() => handleAddSuggestedStop(k, stop)}
-                          >
-                            {isAdded ? (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                <Check size={13} /> เพิ่มแล้ว
-                              </span>
-                            ) : (
-                              "+ เพิ่มเข้าทริป"
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            {activeDayKeys.length > 1 && !isAdded && (
+                              <select
+                                aria-label={isThai ? "เลือกวันที่จะเพิ่ม" : "Select day"}
+                                value={pickedDay}
+                                onChange={(e) => setStopDayPicks((prev) => ({ ...prev, [k]: e.target.value }))}
+                                style={{
+                                  border: "1px solid #d8ddd2",
+                                  borderRadius: 999,
+                                  background: "#fff",
+                                  fontSize: 12,
+                                  padding: "4px 8px",
+                                  color: "#142b35",
+                                }}
+                              >
+                                {activeDayKeys.map((dk, di) => (
+                                  <option key={dk} value={dk}>
+                                    {isThai ? `วันที่ ${di + 1}` : `Day ${di + 1}`}
+                                  </option>
+                                ))}
+                              </select>
                             )}
-                          </button>
+                            <button
+                              type="button"
+                              className="nvai-sugg-add"
+                              disabled={isAdded}
+                              onClick={() => handleAddSuggestedStop(k, stop)}
+                            >
+                              {isAdded ? (
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <Check size={13} /> เพิ่มแล้ว
+                                </span>
+                              ) : (
+                                "+ เพิ่มเข้าทริป"
+                              )}
+                            </button>
+                          </div>
                         </div>
                       );
                     })}
@@ -970,9 +1250,59 @@ export default function AiAssistantPage({
               </div>
             ))}
 
-            {chatLoading && (
-              <div className="nvai-msg is-bot" role="status">
-                {isThai ? "กำลังวิเคราะห์แผนทริปของคุณ…" : "Analyzing your trip…"}
+            {pendingEdit && (
+              <div className="nv-ai-edit-preview">
+                <div className="nv-ai-edit-preview-head">
+                  <Wand2 size={15} aria-hidden="true" />
+                  <strong>{isThai ? "AI เตรียมแผนทริปที่ปรับแก้เรียบร้อยแล้ว" : "AI trip optimization ready"}</strong>
+                </div>
+                <p>{pendingEdit.summary}</p>
+                <div className="nv-ai-edit-diff">
+                  {activeDayKeys.map((dk, idx) => {
+                    const before = pendingEdit.beforeCounts[dk] ?? 0;
+                    const after = pendingEdit.afterCounts[dk] ?? 0;
+                    if (before === after) return null;
+                    return (
+                      <span key={dk}>
+                        {isThai ? `วันที่ ${idx + 1}: ${before} → ${after} จุด` : `Day ${idx + 1}: ${before} → ${after}`}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="nv-ai-edit-actions">
+                  <button
+                    type="button"
+                    className="nv-ai-edit-apply"
+                    disabled={savingEdit}
+                    onClick={handleConfirmDirectEdit}
+                  >
+                    {savingEdit ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                    <span>{isThai ? "บันทึกการแก้ไขลงทริป" : "Save changes to trip"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nv-ai-edit-cancel"
+                    disabled={savingEdit}
+                    onClick={() => setPendingEdit(null)}
+                  >
+                    {isThai ? "ยกเลิก" : "Cancel"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(chatLoading || editBusy) && (
+              <div className="nvai-msg is-bot" role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                <span>
+                  {editBusy
+                    ? isThai
+                      ? "กำลังจัดเรียงเส้นทางและปรับแก้ทริปให้คุณ…"
+                      : "Optimizing and updating your trip…"
+                    : isThai
+                      ? "กำลังวิเคราะห์แผนทริปของคุณครบทุกวัน…"
+                      : "Analyzing your full trip itinerary…"}
+                </span>
               </div>
             )}
             <div ref={chatEndRef} />
@@ -990,18 +1320,31 @@ export default function AiAssistantPage({
               type="text"
               placeholder={
                 isThai
-                  ? "ถามผู้ช่วย AI เช่น แนะนำร้านราเม็งใกล้โรงแรม Ueno หรือ ควรใช้ JR Pass แบบไหน..."
-                  : "Ask Nuvyu AI anything about your trip..."
+                  ? "ถามผู้ช่วย AI หรือพิมพ์คำสั่งปรับแผน เช่น ลบจุดซ้ำวันที่ 3 / เพิ่มร้านราเม็งย่าน Ueno..."
+                  : "Ask Nuvyu AI or instruct direct edits e.g. Remove duplicate stops on Day 3..."
               }
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
             />
+            {activeTrip && saveTrip && (
+              <button
+                type="button"
+                id="ai-chat-direct-edit-btn"
+                className="nv-ai-direct-edit-btn"
+                disabled={chatLoading || editBusy || !chatInput.trim()}
+                title={isThai ? "ให้ AI ปรับแก้ตารางทริปนี้ตามคำสั่งโดยตรง" : "Apply this instruction directly to the trip"}
+                onClick={() => handleDirectEditExistingTrip()}
+              >
+                <Wand2 size={15} aria-hidden="true" />
+                <span>{isThai ? "ปรับแก้ทริป" : "Edit trip"}</span>
+              </button>
+            )}
             <button
               type="submit"
               id="ai-chat-send-btn"
               className="nvai-btn-coral"
               style={{ minHeight: 44, padding: "0 18px" }}
-              disabled={chatLoading || !chatInput.trim()}
+              disabled={chatLoading || editBusy || !chatInput.trim()}
             >
               <Send size={16} aria-hidden="true" />
               <span>{isThai ? "ส่ง" : "Send"}</span>
