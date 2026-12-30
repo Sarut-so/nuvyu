@@ -482,6 +482,109 @@ export function mergeRefinedExistingTrip(originalTrip, refinedRaw) {
   };
 }
 
+const AI_QUOTA_KEY = "nuvyu.ai.quota.v1";
+const CLIENT_COOLDOWN_MS = 3000;
+const CLIENT_MAX_PER_MIN = 8;
+const CLIENT_MAX_DAY_UNITS = 40;
+
+function readQuotaState() {
+  const now = Date.now();
+  const empty = { lastTs: 0, minuteHits: [], dayUnits: [] };
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return empty;
+    const raw = window.localStorage.getItem(AI_QUOTA_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    return {
+      lastTs: Number(parsed?.lastTs || 0),
+      minuteHits: Array.isArray(parsed?.minuteHits)
+        ? parsed.minuteHits.filter((ts) => typeof ts === "number" && now - ts < 60_000)
+        : [],
+      dayUnits: Array.isArray(parsed?.dayUnits)
+        ? parsed.dayUnits.filter((e) => e && typeof e.ts === "number" && now - e.ts < 86_400_000)
+        : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function writeQuotaState(state) {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(AI_QUOTA_KEY, JSON.stringify(state));
+    }
+  } catch {}
+}
+
+export function getAiQuotaStatus() {
+  const st = readQuotaState();
+  const usedDay = st.dayUnits.reduce((sum, e) => sum + (Number(e.cost) || 1), 0);
+  return {
+    usedDay,
+    limitDay: CLIENT_MAX_DAY_UNITS,
+    remainingDay: Math.max(0, CLIENT_MAX_DAY_UNITS - usedDay),
+    minuteHits: st.minuteHits.length,
+    limitPerMin: CLIENT_MAX_PER_MIN,
+  };
+}
+
+function makeRateLimitError(message, retryAfterSec = 10) {
+  const err = new Error(message);
+  err.rateLimited = true;
+  err.retryAfterSec = retryAfterSec;
+  return err;
+}
+
+function consumeClientAiQuota(action) {
+  const now = Date.now();
+  const unitCost = action === "generate" || action === "refine" ? 2 : 1;
+  const st = readQuotaState();
+
+  if (st.lastTs && now - st.lastTs < CLIENT_COOLDOWN_MS) {
+    const waitSec = Math.max(1, Math.ceil((CLIENT_COOLDOWN_MS - (now - st.lastTs)) / 1000));
+    throw makeRateLimitError(
+      `กรุณารอสักครู่ (${waitSec} วินาที) ก่อนส่งคำขอถัดไปครับ`,
+      waitSec
+    );
+  }
+
+  if (st.minuteHits.length >= CLIENT_MAX_PER_MIN) {
+    const oldest = st.minuteHits[0] || now;
+    const waitSec = Math.max(5, Math.ceil((oldest + 60_000 - now) / 1000));
+    throw makeRateLimitError(
+      `ส่งคำขอถึงผู้ช่วย AI ถี่เกินไป กรุณารออีก ${waitSec} วินาทีแล้วลองใหม่ครับ`,
+      waitSec
+    );
+  }
+
+  const usedDay = st.dayUnits.reduce((sum, e) => sum + (Number(e.cost) || 1), 0);
+  if (usedDay + unitCost > CLIENT_MAX_DAY_UNITS) {
+    throw makeRateLimitError(
+      "ใช้งานผู้ช่วย AI ครบโควต้าประจำวันแล้ว (40 เครดิต/วัน) กรุณากลับมาลองใหม่ในวันถัดไปครับ",
+      3600
+    );
+  }
+
+  st.lastTs = now;
+  st.minuteHits.push(now);
+  st.dayUnits.push({ ts: now, cost: unitCost });
+  writeQuotaState(st);
+}
+
+function throwIfAiResponseError(res, data, fallbackMsg) {
+  if (res.status === 429 || data?.rateLimited) {
+    const retryAfter = Number(data?.retryAfterSec || res.headers?.get?.("Retry-After") || 30);
+    throw makeRateLimitError(
+      data?.error || `ส่งคำขอถี่เกินไป กรุณารออีก ${retryAfter} วินาทีแล้วลองใหม่อีกครั้ง`,
+      retryAfter
+    );
+  }
+  if (!res.ok || !data?.ok) {
+    throw new Error(data?.error || fallbackMsg);
+  }
+}
+
 export async function getAiStatus() {
   try {
     const res = await fetch(AI_ENDPOINT, { method: "GET" });
@@ -493,15 +596,15 @@ export async function getAiStatus() {
 }
 
 export async function generateTripWithAi(params) {
+  consumeClientAiQuota("generate");
   const res = await fetch(AI_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "generate", ...params }),
   });
-  const data = await res.json();
-  if (!res.ok || !data?.ok || !data?.trip) {
-    throw new Error(data?.error || "AI trip generation failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  throwIfAiResponseError(res, data, "AI trip generation failed");
+  if (!data?.trip) throw new Error(data?.error || "AI trip generation failed");
   return {
     provider: data.provider || "smart-engine",
     model: data.model || "nuvyu-smart-planner",
@@ -512,15 +615,15 @@ export async function generateTripWithAi(params) {
 }
 
 export async function refineTripWithAi({ trip, instruction, currency }) {
+  consumeClientAiQuota("refine");
   const res = await fetch(AI_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "refine", trip: buildCompactTripForAi(trip) || trip, instruction }),
   });
-  const data = await res.json();
-  if (!res.ok || !data?.ok || !data?.trip) {
-    throw new Error(data?.error || "AI trip refine failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  throwIfAiResponseError(res, data, "AI trip refine failed");
+  if (!data?.trip) throw new Error(data?.error || "AI trip refine failed");
   return {
     provider: data.provider || "smart-engine",
     model: data.model || "nuvyu-smart-planner",
@@ -535,6 +638,7 @@ export async function refineTripWithAi({ trip, instruction, currency }) {
  * bookings, documents, pins, and costs intact.
  */
 export async function refineExistingTripWithAi({ trip, instruction }) {
+  consumeClientAiQuota("refine");
   const compact = buildCompactTripForAi(trip);
   const diag = buildDiagnosticHintText(trip);
   const fullInstruction = `${instruction}\n\nIMPORTANT: Keep the exact same number of days and the exact same day keys (${getOrderedDayKeys(trip.days).join(", ")}). Return all days with improved, non-duplicate, logically ordered stops, realistic HH:MM times, and concise local transit/food tips.\n${diag}`;
@@ -548,10 +652,9 @@ export async function refineExistingTripWithAi({ trip, instruction }) {
       instruction: fullInstruction,
     }),
   });
-  const data = await res.json();
-  if (!res.ok || !data?.ok || !data?.trip) {
-    throw new Error(data?.error || "AI trip optimization failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  throwIfAiResponseError(res, data, "AI trip optimization failed");
+  if (!data?.trip) throw new Error(data?.error || "AI trip optimization failed");
 
   const mergedTrip = mergeRefinedExistingTrip(trip, data.trip);
   return {
@@ -563,6 +666,7 @@ export async function refineExistingTripWithAi({ trip, instruction }) {
 }
 
 export async function chatWithAi({ message, trip, history, activeDayKey = "" }) {
+  consumeClientAiQuota("chat");
   const compactTrip = buildCompactTripForAi(trip);
   const diagText = trip ? buildDiagnosticHintText(trip, activeDayKey) : "";
   const enrichedMessage = diagText ? `${message}\n\n${diagText}` : message;
@@ -579,10 +683,8 @@ export async function chatWithAi({ message, trip, history, activeDayKey = "" }) 
       today: getLocalIsoDate(),
     }),
   });
-  const data = await res.json();
-  if (!res.ok || !data?.ok) {
-    throw new Error(data?.error || "AI chat failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  throwIfAiResponseError(res, data, "AI chat failed");
   return {
     provider: data.provider || "smart-engine",
     model: data.model || "nuvyu-smart-planner",

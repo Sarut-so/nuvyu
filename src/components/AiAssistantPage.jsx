@@ -397,15 +397,17 @@ export default function AiAssistantPage({
           suggestedChecklist: res.suggestedChecklist || [],
         },
       ]);
-    } catch {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: "assistant",
-          content: isThai
-            ? "ขออภัยครับ เชื่อมต่อผู้ช่วย AI ไม่สำเร็จชั่วคราว กรุณาลองส่งคำถามใหม่อีกครั้ง"
-            : "Sorry, could not reach Nuvyu AI right now. Please try again.",
+          content: err?.rateLimited
+            ? `⏳ ${err.message}`
+            : isThai
+              ? "ขออภัยครับ เชื่อมต่อผู้ช่วย AI ไม่สำเร็จชั่วคราว กรุณาลองส่งคำถามใหม่อีกครั้ง"
+              : "Sorry, could not reach Nuvyu AI right now. Please try again.",
           suggestedStops: [],
           suggestedChecklist: [],
         },
@@ -446,15 +448,17 @@ export default function AiAssistantPage({
         beforeCounts,
         afterCounts,
       });
-    } catch {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           id: `err-edit-${Date.now()}`,
           role: "assistant",
-          content: isThai
-            ? "ขออภัยครับ ปรับแก้ทริปอัตโนมัติไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
-            : "Sorry, could not optimize this trip right now. Please try again.",
+          content: err?.rateLimited
+            ? `⏳ ${err.message}`
+            : isThai
+              ? "ขออภัยครับ ปรับแก้ทริปอัตโนมัติไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
+              : "Sorry, could not optimize this trip right now. Please try again.",
           suggestedStops: [],
           suggestedChecklist: [],
         },

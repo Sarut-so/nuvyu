@@ -15,6 +15,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
+  "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining",
 };
 
 const VALID_CURRENCIES = ["USD", "THB", "JPY", "EUR", "GBP", "CNY", "TWD", "KRW", "SGD", "AUD", "CAD", "HKD"];
@@ -30,11 +31,94 @@ function getEnv(name: string, fallback = ""): string {
   }
 }
 
-function jsonResp(data: unknown, status = 200) {
+function jsonResp(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json", ...extraHeaders },
   });
+}
+
+// ── In-memory sliding-window Rate Limiter (protects Gemini/OpenAI quota) ────
+interface RateBucket {
+  minuteHits: number[];
+  dayUnits: Array<{ ts: number; cost: number }>;
+  lastSeen: number;
+}
+
+const RATE_BUCKETS = new Map<string, RateBucket>();
+const MAX_BUCKETS = 2000;
+
+function getClientKey(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  const ip = cfIp || xff || realIp || "unknown";
+  return `ip:${ip}`;
+}
+
+function checkServerRateLimit(
+  req: Request,
+  action: string
+): { allowed: boolean; retryAfterSec: number; remainingDay: number; limitDay: number; reason?: string } {
+  const now = Date.now();
+  const maxPerMin = Math.max(2, Number(getEnv("AI_RATE_LIMIT_PER_MIN", "8")) || 8);
+  const maxPerDay = Math.max(10, Number(getEnv("AI_RATE_LIMIT_PER_DAY", "45")) || 45);
+  const unitCost = action === "generate" || action === "refine" ? 2 : 1;
+
+  // Prune old entries if map grows large
+  if (RATE_BUCKETS.size > MAX_BUCKETS) {
+    for (const [k, b] of RATE_BUCKETS.entries()) {
+      if (now - b.lastSeen > 86400_000) RATE_BUCKETS.delete(k);
+    }
+  }
+
+  const key = getClientKey(req);
+  const bucket = RATE_BUCKETS.get(key) || { minuteHits: [], dayUnits: [], lastSeen: now };
+  bucket.lastSeen = now;
+
+  const minCutoff = now - 60_000;
+  const dayCutoff = now - 86400_000;
+  bucket.minuteHits = bucket.minuteHits.filter((ts) => ts > minCutoff);
+  bucket.dayUnits = bucket.dayUnits.filter((entry) => entry.ts > dayCutoff);
+
+  const usedDay = bucket.dayUnits.reduce((sum, e) => sum + e.cost, 0);
+
+  if (bucket.minuteHits.length >= maxPerMin) {
+    const oldest = bucket.minuteHits[0] || now;
+    const retryAfterSec = Math.max(5, Math.ceil((oldest + 60_000 - now) / 1000));
+    RATE_BUCKETS.set(key, bucket);
+    return {
+      allowed: false,
+      retryAfterSec,
+      remainingDay: Math.max(0, maxPerDay - usedDay),
+      limitDay: maxPerDay,
+      reason: `คุณส่งคำขอถึงผู้ช่วย AI ถี่เกินไป กรุณารออีก ${retryAfterSec} วินาทีแล้วลองใหม่อีกครั้ง`,
+    };
+  }
+
+  if (usedDay + unitCost > maxPerDay) {
+    const oldestDay = bucket.dayUnits[0]?.ts || now;
+    const retryAfterSec = Math.max(60, Math.ceil((oldestDay + 86400_000 - now) / 1000));
+    RATE_BUCKETS.set(key, bucket);
+    return {
+      allowed: false,
+      retryAfterSec,
+      remainingDay: 0,
+      limitDay: maxPerDay,
+      reason: "ใช้งานผู้ช่วย AI ครบโควต้าประจำวันแล้ว กรุณาลองใหม่ในวันถัดไปครับ",
+    };
+  }
+
+  bucket.minuteHits.push(now);
+  bucket.dayUnits.push({ ts: now, cost: unitCost });
+  RATE_BUCKETS.set(key, bucket);
+
+  return {
+    allowed: true,
+    retryAfterSec: 0,
+    remainingDay: Math.max(0, maxPerDay - usedDay - unitCost),
+    limitDay: maxPerDay,
+  };
 }
 
 function extractJson(raw: string): any {
@@ -331,9 +415,14 @@ Deno.serve(async (req: Request) => {
     return jsonResp({ ok: false, error: "Method not allowed" }, 405);
   }
 
+  const rawText = await req.text();
+  if (rawText.length > 48_000) {
+    return jsonResp({ ok: false, error: "Request payload too large" }, 413);
+  }
+
   let body: Record<string, any> = {};
   try {
-    body = await req.json();
+    body = JSON.parse(rawText || "{}");
   } catch {
     return jsonResp({ ok: false, error: "Invalid JSON" }, 400);
   }
@@ -342,6 +431,28 @@ Deno.serve(async (req: Request) => {
 
   if (action === "status") {
     return jsonResp({ ok: true, provider: active.provider, model: active.model });
+  }
+
+  if (action === "generate" || action === "refine" || action === "chat") {
+    const rl = checkServerRateLimit(req, action);
+    if (!rl.allowed) {
+      return jsonResp(
+        {
+          ok: false,
+          rateLimited: true,
+          retryAfterSec: rl.retryAfterSec,
+          remainingDay: rl.remainingDay,
+          limitDay: rl.limitDay,
+          error: rl.reason || "Too many AI requests. Please wait a moment.",
+        },
+        429,
+        {
+          "Retry-After": String(rl.retryAfterSec),
+          "X-RateLimit-Limit": String(rl.limitDay),
+          "X-RateLimit-Remaining": String(rl.remainingDay),
+        }
+      );
+    }
   }
 
   // ── Action 1: Generate Complete Structured Trip ───────────────────────────

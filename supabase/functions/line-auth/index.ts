@@ -29,6 +29,8 @@ const ALLOWED_REDIRECT_HOSTS = new Set([
   "127.0.0.1",
 ]);
 
+const NUVYU_PREVIEW_HOST_RE = /^nuvyu(?:-[a-z0-9-]+)*\.(?:vercel\.app|pages\.dev|netlify\.app)$/i;
+
 function getEnv(name: string, fallback = ""): string {
   try {
     return (Deno.env.get(name) || fallback).trim();
@@ -47,11 +49,19 @@ function jsonResp(data: unknown, status = 200) {
 function isAllowedRedirectUri(uri: string): boolean {
   try {
     const parsed = new URL(uri);
-    if (!ALLOWED_REDIRECT_HOSTS.has(parsed.hostname)) return false;
-    if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+    const host = parsed.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1") {
       return parsed.protocol === "http:" || parsed.protocol === "https:";
     }
-    return parsed.protocol === "https:";
+    if (parsed.protocol !== "https:") return false;
+    if (ALLOWED_REDIRECT_HOSTS.has(host) || NUVYU_PREVIEW_HOST_RE.test(host)) {
+      return true;
+    }
+    const extraHosts = getEnv("LINE_ALLOWED_HOSTS")
+      .split(",")
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean);
+    return extraHosts.includes(host);
   } catch {
     return false;
   }

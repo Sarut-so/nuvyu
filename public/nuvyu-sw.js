@@ -1,6 +1,6 @@
 /* Nuvyu Offline-First Service Worker (supports root "/" and GitHub Pages "/nuvyu/") */
-const CACHE_NAME = "nuvyu-shell-v7";
-const RUNTIME_CACHE = "nuvyu-runtime-v7";
+const CACHE_NAME = "nuvyu-shell-v8";
+const RUNTIME_CACHE = "nuvyu-runtime-v8";
 
 function getScopeBase() {
   return (self.registration?.scope || self.location.origin + "/").replace(/\/?$/, "/");

@@ -213,15 +213,17 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
           suggestedChecklist: res.suggestedChecklist || [],
         },
       ]);
-    } catch {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: "assistant",
-          content: isThai
-            ? "ขออภัยครับ เชื่อมต่อผู้ช่วยไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
-            : "Sorry, could not reach Nuvyu Concierge right now. Please try again.",
+          content: err?.rateLimited
+            ? `⏳ ${err.message}`
+            : isThai
+              ? "ขออภัยครับ เชื่อมต่อผู้ช่วยไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
+              : "Sorry, could not reach Nuvyu Concierge right now. Please try again.",
           suggestedStops: [],
           suggestedChecklist: [],
         },
@@ -262,15 +264,17 @@ export default function AiFloatingWidget({ trips = [], saveTrip, locale = "th" }
         beforeCounts,
         afterCounts,
       });
-    } catch {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           id: `err-edit-${Date.now()}`,
           role: "assistant",
-          content: isThai
-            ? "ขออภัยครับ ปรับแก้ทริปอัตโนมัติไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
-            : "Sorry, could not apply automatic trip edit right now. Please try again.",
+          content: err?.rateLimited
+            ? `⏳ ${err.message}`
+            : isThai
+              ? "ขออภัยครับ ปรับแก้ทริปอัตโนมัติไม่สำเร็จชั่วคราว กรุณาลองใหม่อีกครั้ง"
+              : "Sorry, could not apply automatic trip edit right now. Please try again.",
           suggestedStops: [],
           suggestedChecklist: [],
         },

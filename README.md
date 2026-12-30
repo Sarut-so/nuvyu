@@ -276,11 +276,17 @@ Nuvyu รองรับการใช้งานร่วมกับ LINE �
    - `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`
 4. Push โค้ดขึ้น Branch `main` → ระบบจะ Build และ Deploy ขึ้น GitHub Pages ให้อัตโนมัติ
 
-### 2. Deploy ขึ้น Vercel / Netlify / Cloudflare Pages
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Environment Variables:** ใส่ `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` และ (ถ้ามี) `VITE_LIFF_ID`
-- โปรเจกต์มีไฟล์ `vercel.json` และ `public/_redirects` รองรับ SPA Routing ไว้ให้เรียบร้อยแล้ว
+### 2. Deploy ขึ้น Vercel / Cloudflare Pages / Netlify (ได้ลิงก์สั้นแชร์ง่าย)
+- **Deploy ขึ้น Vercel ใน 1 คลิก:** [Deploy Nuvyu on Vercel](https://vercel.com/new/clone?repository-url=https://github.com/Sarut-so/nuvyu&env=VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY&project-name=nuvyu)
+  - หรือเชื่อม Repo `Sarut-so/nuvyu` ใน [Vercel](https://vercel.com/) / [Cloudflare Pages](https://pages.cloudflare.com/) / [Netlify](https://www.netlify.com/)
+  - **Build Command:** `npm run build`
+  - **Output Directory:** `dist`
+  - **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` และ (ถ้ามี) `VITE_LIFF_ID`
+  - โปรเจกต์ตั้งค่า `vercel.json`, `public/_redirects` และ `public/_headers` (SPA Routing + Cache/Security Headers) ไว้ให้พร้อมแล้ว
+- **เช็กลิสต์หลังได้โดเมนใหม่ (เช่น `https://nuvyu.vercel.app` หรือ `https://nuvyu.pages.dev`):**
+  1. ไปที่ **Supabase → Authentication → URL Configuration → Redirect URLs** แล้วเพิ่ม `https://<your-domain>/profile`
+  2. *(ถ้าใช้ LINE Login)* ไปที่ **LINE Developers Console → LINE Login → Callback URL** แล้วเพิ่ม `https://<your-domain>/login` *(โดเมน `nuvyu*.vercel.app` / `nuvyu*.pages.dev` / `nuvyu*.netlify.app` ถูกอนุญาตไว้ใน `line-auth` แล้ว หรือเพิ่มโดเมนเองผ่าน Secret `LINE_ALLOWED_HOSTS`)*
+  3. **การป้องกันโควต้า AI (Rate Limit):** ระบบจำกัดการใช้งานอัตโนมัติ (สูงสุด 8 ครั้ง/นาที และ 40–45 เครดิต/วัน) ปรับค่าบนเซิร์ฟเวอร์ได้ด้วย Secret `AI_RATE_LIMIT_PER_MIN` และ `AI_RATE_LIMIT_PER_DAY`
 
 ---
 
